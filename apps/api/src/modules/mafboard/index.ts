@@ -11,6 +11,7 @@ import { PgMafboardRepo } from './pgRepo.js'
 import { attachStudioRelay, type StudioRelay } from './relay.js'
 import { createMafboardRouter, type MafboardDeps, type RateLimiter } from './router.js'
 import { liveVkGateway } from './vk.js'
+import { liveDaGateway } from './donationalerts.js'
 import { webhookSecret } from './tokens.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -88,6 +89,7 @@ function resolveDeps(): MafboardDeps | { error: string } {
       messenger: messengerFor(config.botToken),
       limiter: redisLimiter,
       vk: liveVkGateway,
+      donationAlerts: liveDaGateway,
       firstDelivery,
       now: () => new Date(),
       background,
