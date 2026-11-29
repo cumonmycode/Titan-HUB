@@ -42,7 +42,7 @@ export interface Zone {
   aiText: string
   /** То же коротко по-английски — опора для видеомодели. */
   anchor: string
-  /** Главный игровой зал: игры в мафию по умолчанию рисуются здесь. */
+  /** Главный игровой зал — служебная настройка генерации (в базе, без экрана): игры в мафию по умолчанию рисуются здесь. */
   mainGame: boolean
   photos: ZonePhoto[]
   progress: SmmProgress | null
@@ -138,12 +138,9 @@ export async function addZone(db: Database, title: string): Promise<void> {
   await db.execute(sql`INSERT INTO smm_zones (title, sort) SELECT ${title}, coalesce(max(sort), 0) + 1 FROM smm_zones`)
 }
 
-export async function updateZone(db: Database, id: string, patch: { title?: string; ownerText?: string; mainGame?: boolean }): Promise<void> {
-  // Главный игровой зал один на клуб: отметили новый — с прежнего отметка снимается.
-  if (patch.mainGame) await db.execute(sql`UPDATE smm_zones SET main_game = false WHERE main_game AND id <> ${id}::uuid`)
+export async function updateZone(db: Database, id: string, patch: { title?: string; ownerText?: string }): Promise<void> {
   await db.execute(sql`
-    UPDATE smm_zones SET title = coalesce(${patch.title ?? null}, title), owner_text = coalesce(${patch.ownerText ?? null}, owner_text),
-      main_game = coalesce(${patch.mainGame ?? null}, main_game), updated_at = now()
+    UPDATE smm_zones SET title = coalesce(${patch.title ?? null}, title), owner_text = coalesce(${patch.ownerText ?? null}, owner_text), updated_at = now()
     WHERE id = ${id}::uuid
   `)
 }
