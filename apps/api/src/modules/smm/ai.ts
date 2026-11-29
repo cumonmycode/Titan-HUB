@@ -1,8 +1,9 @@
 /**
  * Нейросети раздела «СММ» через Polza (тот же ключ, что у Tai):
- *  - тексты, планы, отчёты и разбор скриншотов — Gemini 3.8 Flash (ответ строго JSON
- *    по схеме; план месяца ~1 мин и ~3 ₽). Claude Sonnet 5.5 в Polza всегда «думает» и на
- *    плане месяца тратил весь лимит ответа на рассуждения — ответ приходил пустым;
+ *  - тексты, планы, отчёты и разбор фото — GPT-6.2 Sol (выбор владельца 2026-11-30 по замеру
+ *    на реальном посте: 8,6 с и ~4,4 ₽ против 14,6 с и ~2,1 ₽ у Gemini 3.8 Flash, текст живее).
+ *    Claude Sonnet 5.5 в Polza всегда «думает» и на плане месяца тратил весь лимит ответа
+ *    на рассуждения — ответ приходил пустым;
  *  - картинки — Nano Banana Pro в 2K (выбор владельца 2026-11-30, качество важнее цены):
  *    13,5 ₽, до 8 референсов (фото зоны, лица людей клуба, логотип); запасная — GPT Image 2.5;
  *  - видео — Gemini Omni Video, 1080p, 8 с, 9:16, 50 ₽. Сцена в клубе — с кадра-основы:
@@ -24,7 +25,7 @@ import { SmmError } from './types.js'
 const clean = (v: string | undefined): string => (v ?? '').trim().replace(/^["']|["']$/g, '')
 
 export const SMM_MODELS = {
-  text: clean(process.env['SMM_TEXT_MODEL']) || 'google/gemini-3.8-flash',
+  text: clean(process.env['SMM_TEXT_MODEL']) || 'openai/gpt-6.2-sol',
   image: clean(process.env['SMM_IMAGE_MODEL']) || 'google/gemini-3-pro-image-preview',
   imageFallback: 'openai/gpt-image-2.5-flare',
   video: clean(process.env['SMM_VIDEO_MODEL']) || 'gemini-omni-video',
