@@ -19,6 +19,11 @@ const POLZA_BASE = clean(process.env['POLZA_BASE_URL']) || 'https://polza.ai/api
 const CHAT_MODEL = clean(process.env['TAI_CHAT_MODEL']) || 'anthropic/claude-haiku-5.5'
 /** Модели Anthropic принимают temperature только 0…1. */
 const MAX_TEMPERATURE = 1
+/**
+ * Claude через Polza по умолчанию «думает»: 100–190 токенов из лимита ответа уходят на скрытые
+ * рассуждения — реплика обрывается на полуслове и приходит медленнее. Для коротких реплик выключаем.
+ */
+const NO_REASONING = CHAT_MODEL.startsWith('anthropic/') ? { reasoning: { enabled: false } } : {}
 const REQUEST_TIMEOUT_MS = 25_000
 /** Ответ «промолчать» в реплике без обращения. */
 const SKIP = 'SKIP'
@@ -86,6 +91,7 @@ function persona(style: TaiStyle, clubName: string): string {
     'разбираешься в «Мафии» (роли: мирные, мафия, дон, шериф, доктор, любовница, маньяк; круги,',
     'дневное голосование, ночь, лучший ход, тактика, термины) — но говоришь по-своему.',
     taiStyleLine(style.preset, style.harshness, style.custom),
+    'Пишешь как человек в чате: без описаний действий в звёздочках (*ухмыляется*), без markdown и без эмодзи через слово.',
     style.profanity ? 'Мат — МОЖНО, свободно и без цензуры, это часть стиля.' : 'Мат — НЕЛЬЗЯ: обходись без мата, заменяй или обыгрывай.',
     '',
     FRAME,
@@ -166,6 +172,7 @@ export async function taiChatReply(db: Database, opts: TaiReplyOpts): Promise<st
         model: CHAT_MODEL,
         max_tokens: task.maxTokens,
         temperature: Math.min(MAX_TEMPERATURE, opts.task.kind === 'command' ? 0.9 : 1.05),
+        ...NO_REASONING,
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user.slice(0, 3000) },

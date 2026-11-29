@@ -71,6 +71,8 @@ async function* deltaStream(opts: ChatOpts, signal: AbortSignal): AsyncGenerator
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${opts.apiKey}` },
     body: JSON.stringify({
       model: opts.model ?? MODEL,
+      // Claude через Polza по умолчанию «думает» — в голосовом режиме это лишние секунды и обрывы ответа.
+      ...((opts.model ?? MODEL).startsWith('anthropic/') ? { reasoning: { enabled: false } } : {}),
       stream: true,
       max_tokens: opts.maxTokens,
       temperature: opts.temperature ?? 0.3,
