@@ -66,7 +66,9 @@ export default function RegistrationScreen() {
       await decideRegistration(r.id, action);
       invalidateLeads();
       haptic.success();
-      if (action === 'approve') router.replace({ pathname: '/manage/clients/[clientId]', params: { clientId: r.id } });
+      // Подтвердили — владелец сразу выбирает чаты (приложение у человека уже есть — его не предлагаем).
+      if (action === 'approve' && isOwner) router.replace({ pathname: '/manage/clients/chats', params: { clientId: r.id, fresh: '1', app: '0' } });
+      else if (action === 'approve') router.replace({ pathname: '/manage/clients/[clientId]', params: { clientId: r.id } });
       else router.back();
     } catch (error) {
       haptic.error();

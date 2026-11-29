@@ -252,31 +252,35 @@ export default function ClientScreen() {
               chevron
               onPress={() => router.push({ pathname: '/manage/clients/referrer', params: { clientId: data.id } })}
             />
-            {data.referral?.invited ? <InfoRow label="Привёл друзей" value={String(data.referral.invited)} /> : null}
+            {data.referral?.invited ? <InfoRow icon="person.3.fill" iconColor="#34C759" label="Привёл друзей" value={String(data.referral.invited)} /> : null}
           </Card>
         ) : null}
 
         <Card title="Контакты" footer={`В клубе с ${new Date(data.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}`}>
-          <InfoRow label="Откуда" value={signupText(data)} muted={!data.signupSource} />
+          <InfoRow icon="person.crop.circle.badge.plus" iconColor="#8E8E93" label="Откуда" value={signupText(data)} muted={!data.signupSource} />
           {taiChat.data ? (
             <InfoRow
+              icon="sparkles"
+              iconColor="#8B5CF6"
               label="Диалог с Tai"
               value={taiChat.data.needsAttention ? 'ждёт ответа' : taiChat.data.aiPaused ? 'ведёт сотрудник' : 'переписка'}
               chevron
               onPress={() => router.push({ pathname: '/tai-dialog', params: { tgId: taiChat.data!.tgId } })}
             />
           ) : null}
-          <InfoRow label="Телефон" value={data.phone || 'не указан'} muted={!data.phone} onPress={phone ? () => open(`tel:+${phone}`) : undefined} />
+          <InfoRow icon="phone.fill" iconColor="#34C759" label="Телефон" value={data.phone || 'не указан'} muted={!data.phone} onPress={phone ? () => open(`tel:+${phone}`) : undefined} />
           <InfoRow
+            icon="paperplane.fill"
+            iconColor="#2AABEE"
             label="Telegram"
             value={data.tgUsername ? `@${data.tgUsername.replace(/^@/, '')}` : data.tgId ? 'привязан' : 'не привязан'}
             muted={!data.tgId && !data.tgUsername}
             onPress={data.tgUsername && telegramUrl ? () => open(telegramUrl) : undefined}
           />
-          <InfoRow label="День рождения" value={birthdayText(data.birthday) ?? 'не указан'} muted={!data.birthday} />
-          {tags.length > 0 ? <InfoRow label="Теги" value={tags.join(', ')} /> : null}
-          {gomafiaId ? <InfoRow label="GoMafia" value={`#${gomafiaId}`} onPress={() => open(`https://gomafia.pro/stats/${gomafiaId}`)} /> : null}
-          {isOwner ? <InfoRow label="Чаты Telegram" value="доступ" chevron onPress={() => router.push({ pathname: '/manage/clients/chats', params: { clientId: data.id } })} /> : null}
+          <InfoRow icon="gift.fill" iconColor="#FF2D55" label="День рождения" value={birthdayText(data.birthday) ?? 'не указан'} muted={!data.birthday} />
+          {tags.length > 0 ? <InfoRow icon="tag.fill" iconColor="#FF9500" label="Теги" value={tags.join(', ')} /> : null}
+          {gomafiaId ? <InfoRow icon="trophy.fill" iconColor="#5856D6" label="GoMafia" value={`#${gomafiaId}`} onPress={() => open(`https://gomafia.pro/stats/${gomafiaId}`)} /> : null}
+          {isOwner ? <InfoRow icon="bubble.left.and.bubble.right.fill" iconColor="#007AFF" label="Чаты Telegram" value="доступ" chevron onPress={() => router.push({ pathname: '/manage/clients/chats', params: { clientId: data.id } })} /> : null}
         </Card>
 
         <Card title="Последние операции">
@@ -291,7 +295,7 @@ export default function ClientScreen() {
               <ClientMoveRow key={tx.id} tx={tx} onPress={tx.checkId ? () => router.push({ pathname: '/pos/[checkId]', params: { checkId: tx.checkId! } }) : undefined} />
             ))
           )}
-          {moves.length > RECENT ? <InfoRow label="Вся история" chevron onPress={() => router.push({ pathname: '/manage/clients/history', params: { clientId } })} /> : null}
+          {moves.length > RECENT ? <InfoRow icon="clock.arrow.circlepath" iconColor="#8E8E93" label="Вся история" chevron onPress={() => router.push({ pathname: '/manage/clients/history', params: { clientId } })} /> : null}
         </Card>
       </ScrollView>
     </View>

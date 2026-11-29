@@ -18,6 +18,7 @@ import { haptic } from '@/lib/haptics';
 import { KEYBOARD_DISMISS, useHeaderClearance } from '@/lib/layout';
 import { queryClient } from '@/lib/query';
 import { useClubKey } from '@/lib/queries';
+import { useSession } from '@/lib/session';
 import { newcomerToClient } from '@/lib/leads-api';
 import { pickChatPhoto } from '@/lib/photo';
 import { markTaiChatRead, resumeText, sendTaiPhoto, sendTaiPoll, sendTaiReply, setTaiPaused, taiMessagesKey, useTaiChat, useTaiMessages, useTodayPolls, type InboxMessage } from '@/lib/tai-inbox-api';
@@ -73,6 +74,7 @@ export default function TaiDialogScreen() {
   const [composerTop, setComposerTop] = useState(0);
   const scroller = useRef<ComponentRef<typeof KeyboardChatScrollView>>(null);
   const atEnd = useRef(true);
+  const isOwner = useSession((s) => s.user?.role === 'owner');
 
   const list = messages.data ?? [];
   const lastUserId = list.findLast((m) => m.role === 'user')?.id ?? null;
@@ -193,7 +195,9 @@ export default function TaiDialogScreen() {
               .then((client) => {
                 haptic.success();
                 void chat.refetch();
-                router.push({ pathname: '/manage/clients/[clientId]', params: { clientId: client.id } });
+                // Доступ к чатам клуба выдаёт только владелец — сразу в окне выбора чатов.
+                if (isOwner) router.push({ pathname: '/manage/clients/chats', params: { clientId: client.id, fresh: '1' } });
+                else router.push({ pathname: '/manage/clients/[clientId]', params: { clientId: client.id } });
               })
               .catch((error: unknown) => {
                 haptic.error();

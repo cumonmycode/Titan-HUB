@@ -293,12 +293,17 @@ export function useStreams() {
 /* ─────────────────────── Доступ клиента к чатам ─────────────────────── */
 
 export type AccessReason = 'everyone' | 'staff' | 'manual' | 'games';
-export type ClientChat = { chatId: string; title: string | null; mode: ChatMode; invite: boolean; guard: boolean; manual: boolean; reason: AccessReason | null };
-export type ClientChats = { games: 'sport' | 'city' | 'both' | null; pending: boolean; hasTelegram: boolean; items: ClientChat[] };
+export type ClientChat = { chatId: string; title: string | null; mode: ChatMode; invite: boolean; guard: boolean; manual: boolean; reason: AccessReason | null; suggested: boolean };
+export type ClientChats = { games: 'sport' | 'city' | 'both' | null; pending: boolean; hasTelegram: boolean; manualOnly: boolean; items: ClientChat[] };
+export type WelcomeResult = { sent: true; chats: string[] } | { sent: false; reason: 'no_telegram' | 'blocked' };
 
-export const getClientChats = (profileId: string) => api.get<ClientChats>(`/telegram/clients/${encodeURIComponent(profileId)}/chats`);
-export const setClientChat = (profileId: string, chatId: string, allow: boolean) =>
-  api.put(`/telegram/clients/${encodeURIComponent(profileId)}/chats/${encodeURIComponent(chatId)}`, { allow });
+const clientChatsPath = (profileId: string) => `/telegram/clients/${encodeURIComponent(profileId)}/chats`;
+export const getClientChats = (profileId: string) => api.get<ClientChats>(clientChatsPath(profileId));
+export const setClientChat = (profileId: string, chatId: string, allow: boolean) => api.put(`${clientChatsPath(profileId)}/${encodeURIComponent(chatId)}`, { allow });
+/** Окно при заведении клиента: ровно эти чаты открыты, остальные — закрыты. */
+export const setClientChats = (profileId: string, allow: string[]) => api.put(clientChatsPath(profileId), { allow });
+/** Написать клиенту в Telegram, куда открыт доступ (и ссылки на My Titan, если app). */
+export const welcomeClient = (profileId: string, app: boolean) => api.post<WelcomeResult>(`${clientChatsPath(profileId)}/welcome`, { app });
 
 export function useClientChats(profileId: string) {
   const club = useClubKey();

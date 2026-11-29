@@ -49,13 +49,23 @@ const playsKind = (games: TaiGames | null, kind: string): boolean => games === '
 
 export type AccessReason = 'everyone' | 'staff' | 'manual' | 'games'
 
-/** Почему человеку можно в чат (подпись для HUB), или null — нельзя. */
+/**
+ * Почему человеку можно в чат (подпись для HUB), или null — нельзя.
+ * Ручная отметка и «всем» — всегда; правило «сотрудникам» — по роли. Правило «по виду игры»
+ * действует только на старых клиентов: у кого доступ «только вручную» (все новые и все,
+ * кому владелец менял чаты в карточке), игровые чаты открываются лишь отметкой.
+ */
 export function accessReason(access: ChatConfig['access'], m: Member): AccessReason | null {
   if (m.profile && access.allow.includes(m.profile.id)) return 'manual'
   if (access.everyone) return 'everyone'
   if (!m.profile || m.profile.registrationStatus === 'pending') return null
   if (access.staff && (m.profile.role === 'owner' || m.profile.role === 'staff')) return 'staff'
-  if (access.games.some((g) => playsKind(m.games, g))) return 'games'
+  if (m.profile.chatAccessManual) return null
+  if (suitsByGames(access, m)) return 'games'
   return null
 }
 
+/** Подходит ли человек чату по виду игры — подсказка в окне доступа (сам доступ не даёт). */
+export function suitsByGames(access: ChatConfig['access'], m: Member): boolean {
+  return access.games.some((g) => playsKind(m.games, g))
+}

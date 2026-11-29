@@ -102,7 +102,9 @@ export function Card({ title, footer, children }: { title?: string; footer?: str
       {title ? <Text style={[type.footnote, styles.groupTitle]}>{title}</Text> : null}
       <View style={styles.card}>
         {rows.map((row, index) => (
-          <View key={row.key ?? index} style={index > 0 ? styles.separator : undefined}>
+          <View key={row.key ?? index}>
+            {/* Линия — поверх строки, а не отступом всей строки: иначе строки после первой съезжают вправо. */}
+            {index > 0 ? <View style={styles.separator} pointerEvents="none" /> : null}
             {row}
           </View>
         ))}
@@ -183,7 +185,7 @@ const styles = StyleSheet.create({
   group: { gap: 6 },
   groupTitle: { color: colors.secondaryLabel, paddingHorizontal: space.lg, textTransform: 'uppercase' },
   card: { backgroundColor: colors.card, borderRadius: 14, borderCurve: 'continuous', overflow: 'hidden' },
-  separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator, marginLeft: space.lg },
+  separator: { position: 'absolute', top: 0, left: space.lg, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, zIndex: 1 },
   footer: { color: colors.secondaryLabel, paddingHorizontal: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 46, paddingHorizontal: space.lg, paddingVertical: 10 },
   rowPressed: { backgroundColor: colors.fill },

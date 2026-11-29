@@ -313,6 +313,23 @@ export async function patchChatConfig(db: Database, chatId: string, patch: RawCo
   })
 }
 
+/**
+ * Ручной доступ человека к нескольким чатам разом (одна блокировка): chatId → открыт ли.
+ * Чаты, которых нет в decisions, не трогаем.
+ */
+export async function setPersonAllow(db: Database, profileId: string, decisions: Map<string, boolean>): Promise<void> {
+  if (!decisions.size) return
+  await mutateRawConfigs(db, (all) => {
+    const next = { ...all }
+    for (const [chatId, allow] of decisions) {
+      const cur = all[chatId] ?? {}
+      const list = (cur.access?.allow ?? []).filter((id) => id !== profileId)
+      next[chatId] = { ...cur, access: { ...cur.access, allow: allow ? [...list, profileId] : list } }
+    }
+    return next
+  })
+}
+
 /** Заменить настройки чата целиком (заготовка при добавлении), сохранив статус бота. */
 export async function replaceChatConfig(db: Database, chatId: string, raw: RawConfig): Promise<void> {
   await mutateRawConfigs(db, (all) => ({ ...all, [chatId]: { ...raw, bot: all[chatId]?.bot } }))

@@ -65,6 +65,7 @@ export interface ContactPatch {
   remindAt?: Date | null
   dmOpen?: boolean
   profileId?: string | null
+  phone?: string | null
 }
 
 export async function updateContact(db: Database, tgId: string, patch: ContactPatch): Promise<void> {

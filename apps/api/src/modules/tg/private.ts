@@ -9,6 +9,8 @@ import { resolveApiKey } from '../ai/tai/llm.js'
 import { transcribe } from '../ai/tai/speech.js'
 import type { TgClub } from './club.js'
 import { whoIs } from './identity.js'
+import { normalizePhone } from '../../lib/phone.js'
+import { profiles, eq, and, isNull, type Database } from '@titan/database'
 import type { TgFile, TgMessage, TgUser } from './types.js'
 import { NO, REMOVE_KEYBOARD, pendingRow } from './login/common.js'
 import { handleAppContact, handleAppStart, handleLegacyLogin, handleWebCode, rejectLatest } from './login/app.js'
@@ -21,6 +23,13 @@ import { touchContact, updateContact } from './dialog/memory.js'
 import { holdForStaff, resumeTai } from './inbox.js'
 import { onSmmPrivate } from '../smm/tg-handlers.js'
 import { handleCardCommand } from './widgets.js'
+
+/** Номер в карточку клиента, если там пусто (номер мог занять другой профиль — не страшно). */
+async function saveProfilePhone(db: Database, profileId: string, phone: string): Promise<void> {
+  const normalized = normalizePhone(phone)
+  if (!normalized) return
+  await db.update(profiles).set({ phone: normalized }).where(and(eq(profiles.id, profileId), isNull(profiles.phone))).catch(() => {})
+}
 
 const MAX_VOICE_BYTES = 8 * 1024 * 1024
 const START_GREETING = 'Привет! (человек только что открыл бота и нажал «Старт» — поздоровайся и коротко скажи, чем можешь помочь)'
@@ -46,14 +55,32 @@ export async function voiceToText(club: TgClub, file: TgFile): Promise<string | 
   return transcribe(await resolveApiKey(club.db), new Blob([new Uint8Array(downloaded.data)], { type }), name)
 }
 
-async function onContact(club: TgClub, from: TgUser, chatId: number, contact: NonNullable<TgMessage['contact']>): Promise<void> {
-  const row = await pendingRow(club.db, String(from.id))
-  if (!row) {
-    await club.bot.send(chatId, 'Нет активного запроса входа. Начни вход в приложении.', { markup: REMOVE_KEYBOARD })
+const PHONE_SHARED = '(человек поделился своим номером телефона кнопкой Telegram — продолжи то, о чём он просил, например дай ссылки на чаты клуба)'
+
+/** Номер без входа в приложение: человек нажал «Отправить номер» по просьбе Tai (доступ в чаты). */
+async function onPhoneForTai(club: TgClub, msg: TgMessage, from: TgUser, chatId: number, phone: string): Promise<void> {
+  const person = await whoIs(club.db, from)
+  const contact = await touchContact(club.db, from, person.profile?.id ?? null)
+  await updateContact(club.db, person.tgId, { phone: normalizePhone(phone) ?? phone })
+  if (person.profile && !person.profile.phone) await saveProfilePhone(club.db, person.profile.id, phone)
+  await club.bot.send(chatId, 'Спасибо, номер записал 👍', { markup: REMOVE_KEYBOARD })
+  if (contact.aiPaused && !person.staff) {
+    await holdForStaff(club, person, msg, '')
     return
   }
+  if (await aiEnabled(club)) await converse(club, person, { ...contact, phone }, { chatId: String(chatId), threadId: null, replyTo: null, groupTitle: null }, PHONE_SHARED, false)
+}
+
+async function onContact(club: TgClub, msg: TgMessage, from: TgUser, chatId: number, contact: NonNullable<TgMessage['contact']>): Promise<void> {
   // Нужен номер именно этого аккаунта, а не пересланный чужой контакт.
-  if (String(contact.user_id ?? '') !== String(from.id)) {
+  const own = String(contact.user_id ?? '') === String(from.id)
+  const row = await pendingRow(club.db, String(from.id))
+  if (!row) {
+    if (own) await onPhoneForTai(club, msg, from, chatId, contact.phone_number)
+    else await club.bot.send(chatId, 'Нужен твой собственный номер — нажми кнопку «📱 Отправить номер» внизу, а не пересылай чужой контакт.')
+    return
+  }
+  if (!own) {
     await club.bot.send(chatId, 'Нажми кнопку «Да, это я» внизу — нужен номер твоего аккаунта, а не чужой контакт.')
     return
   }
@@ -94,7 +121,7 @@ export async function onPrivateMessage(club: TgClub, msg: TgMessage): Promise<vo
     } else if (payload && (await onStartPayload(club, from, chatId, payload))) return
   }
   if (msg.contact) {
-    await onContact(club, from, chatId, msg.contact)
+    await onContact(club, msg, from, chatId, msg.contact)
     return
   }
   if (text === NO) {

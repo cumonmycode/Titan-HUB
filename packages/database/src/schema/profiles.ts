@@ -75,6 +75,9 @@ export const profiles = pgTable('profiles', {
   clientNewsEnabled: boolean('client_news_enabled').notNull().default(true),
   // Push «Мы в эфире» о начале трансляции клуба (миграция 097).
   clientStreamsEnabled: boolean('client_streams_enabled').notNull().default(true),
+  // Доступ к Telegram-чатам клуба только вручную (миграция 102): правило «по виду игры»
+  // не действует. Новые профили — сразу так; доступ выдают в окне «Доступ к чатам».
+  chatAccessManual: boolean('chat_access_manual').notNull().default(true),
   // Регистрация из My Titan (миграция 077): 'pending' — ждёт подтверждения персонала
   // (бонусы не начисляются, оплата в приложении закрыта), 'approved' / 'rejected';
   // NULL — клиент заведён персоналом.

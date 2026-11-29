@@ -313,7 +313,8 @@ clientsRouter.post('/:id/registration', requireRole('owner', 'staff'), zValidato
   const approve = action === 'approve'
   const [updated] = await db.update(profiles)
     .set(approve
-      ? { registrationStatus: REGISTRATION_APPROVED }
+      // Чаты Telegram после подтверждения — только те, что владелец отметит в окне доступа.
+      ? { registrationStatus: REGISTRATION_APPROVED, chatAccessManual: true }
       : { registrationStatus: REGISTRATION_REJECTED, deletedAt: new Date() })
     .where(and(eq(profiles.id, id), eq(profiles.registrationStatus, REGISTRATION_PENDING), isNull(profiles.deletedAt)))
     .returning({ id: profiles.id })

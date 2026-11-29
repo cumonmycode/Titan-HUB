@@ -13,6 +13,8 @@ export const taiContacts = pgTable('tai_contacts', {
   // false — человек заблокировал бота: первым не пишем.
   dmOpen: boolean('dm_open').notNull().default(true),
   games: text('games').$type<TaiGames>(),
+  // Номер, которым человек поделился кнопкой Telegram (миграция 102).
+  phone: text('phone'),
   notes: text('notes'),
   optedOut: boolean('opted_out').notNull().default(false),
   remindKind: text('remind_kind'),

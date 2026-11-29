@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { accessReason, durationText, funDue, parseDuration } from '../../src/modules/tg/rules.js'
+import { accessReason, durationText, funDue, parseDuration, suitsByGames } from '../../src/modules/tg/rules.js'
 import type { Profile } from '@titan/database'
 
 const MSK_MS = 3 * 3600_000
@@ -42,7 +42,7 @@ describe('расписание приколов', () => {
 })
 
 describe('доступ к чатам', () => {
-  const profile = (extra: Partial<Profile> = {}) => ({ id: '11111111-1111-4111-8111-111111111111', role: 'client', registrationStatus: null, ...extra }) as Profile
+  const profile = (extra: Partial<Profile> = {}) => ({ id: '11111111-1111-4111-8111-111111111111', role: 'client', registrationStatus: null, chatAccessManual: false, ...extra }) as Profile
   const access = { invite: true, everyone: false, games: ['sport' as const], staff: true, allow: [] as string[], guard: true }
   it('городской игрок не попадает в спортивный чат, спортивный — попадает', () => {
     assert.equal(accessReason(access, { profile: profile(), games: 'city' }), null)
@@ -60,5 +60,15 @@ describe('доступ к чатам', () => {
   })
   it('сотрудник — если разрешено сотрудникам', () => {
     assert.equal(accessReason(access, { profile: profile({ role: 'staff' }), games: null }), 'staff')
+  })
+  it('новый клиент (только вручную) не попадает в игровой чат сам, хоть и подходит по игре', () => {
+    const p = profile({ chatAccessManual: true })
+    assert.equal(accessReason(access, { profile: p, games: 'both' }), null)
+    assert.equal(suitsByGames(access, { profile: p, games: 'both' }), true)
+    assert.equal(accessReason({ ...access, allow: [p.id] }, { profile: p, games: 'both' }), 'manual')
+    assert.equal(accessReason({ ...access, everyone: true }, { profile: p, games: null }), 'everyone')
+  })
+  it('сотрудник проходит по правилу «сотрудникам» и в ручном режиме', () => {
+    assert.equal(accessReason(access, { profile: profile({ role: 'staff', chatAccessManual: true }), games: null }), 'staff')
   })
 })

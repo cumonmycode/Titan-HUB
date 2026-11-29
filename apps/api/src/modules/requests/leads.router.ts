@@ -133,6 +133,8 @@ leadsRouter.post('/newcomers/:tgId/client', zValidator('json', ClientSchema), as
         // Архивный профиль держит этот Telegram — тогда без привязки (tg_id уникален).
         tgId: holder ? null : tgId,
         tgUsername: holder ? null : contact.username,
+        // Номер, которым человек поделился с Tai (кнопка «Отправить номер»).
+        phone: contact.phone ?? null,
         signupSource: 'telegram',
         signupMeta: { by: user.sub, byName: creator?.nickname ?? null },
       }).returning()
