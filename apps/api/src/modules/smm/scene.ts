@@ -135,7 +135,7 @@ export async function directScene(db: Database, input: SceneInput): Promise<Scen
 }
 
 /** Оценка готовой картинки: фотореализм, совпадение с помещением, руки и лица, лишний текст. */
-export async function reviewImage(db: Database, url: string, plan: ScenePlan, input: Pick<SceneInput, 'intent' | 'oldVenues'>): Promise<{ score: number; issues: string[] }> {
+export async function reviewImage(db: Database, url: string, plan: ScenePlan, input: Pick<SceneInput, 'intent' | 'oldVenues' | 'people'>): Promise<{ score: number; issues: string[] }> {
   const content: ChatPart[] = [
     {
       type: 'text',
