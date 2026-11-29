@@ -15,7 +15,7 @@ import { haptic } from '@/lib/haptics';
 import {
   createSlide,
   deleteScreen,
-  deviceStatus,
+  deviceStatus, screenRole,
   displayLabel,
   durationLabel,
   pickScreenImages,
@@ -152,7 +152,7 @@ export default function ScreenEditorScreen() {
       <Stack.Title>{screen.name}</Stack.Title>
       <Host style={{ flex: 1 }} useViewportSizeMeasurement>
         <Form modifiers={[refreshable(async () => void (await query.refetch()))]}>
-          <Section footer={<Text>{screen.paired ? (device ? `${device}. Приставка отмечается раз в 20 секунд.` : 'Приставка отмечается раз в 20 секунд.') : 'Телевизор не подключён — ниже «Подключить телевизор».'}</Text>}>
+          <Section footer={<Text>{`${screenRole(screen)}. ${screen.paired ? (device ? `${device}. Приставка отмечается раз в 20 секунд.` : 'Приставка отмечается раз в 20 секунд.') : 'Телевизор не подключён — ниже «Подключить телевизор».'}`}</Text>}>
             {isBooth ? (
               <LinkRow icon="tv" color={status.color} title={status.label} valueColor={status.color} chevron={false} />
             ) : (
@@ -181,7 +181,7 @@ export default function ScreenEditorScreen() {
                 <RNHostView key={item.id} matchContents>
                   <PlaylistRow
                     item={item}
-                    title={item.kind === 'menu' ? 'Меню' : item.kind === 'page' ? `Анимация ${pages.indexOf(item) + 1}` : `Картинка ${images.indexOf(item) + 1}`}
+                    title={item.kind === 'menu' ? 'Меню' : item.kind === 'page' ? (pages.length === 1 ? 'Рекламный ролик' : `Ролик ${pages.indexOf(item) + 1}`) : `Картинка ${images.indexOf(item) + 1}`}
                     ordering={ordering}
                     first={index === 0}
                     last={index === show.length - 1}
@@ -193,7 +193,7 @@ export default function ScreenEditorScreen() {
               ))
             )}
             {isOwner && !ordering ? <ActionRow title={busy ?? 'Добавить картинки'} icon="photo.badge.plus" disabled={!!busy} onPress={() => void addImages()} /> : null}
-            {isOwner && !ordering && !show.some((s) => s.kind === 'menu') ? <ActionRow title="Добавить меню" icon="menucard" disabled={!!busy} onPress={addMenu} /> : null}
+            {isOwner && !ordering && !pages.length && !show.some((s) => s.kind === 'menu') ? <ActionRow title="Добавить меню" icon="menucard" disabled={!!busy} onPress={addMenu} /> : null}
             {isOwner && show.length > 1 ? (
               <ActionRow title={ordering ? 'Готово' : 'Изменить порядок'} icon={ordering ? 'checkmark.circle' : 'arrow.up.arrow.down'} onPress={() => setOrdering((v) => !v)} />
             ) : null}

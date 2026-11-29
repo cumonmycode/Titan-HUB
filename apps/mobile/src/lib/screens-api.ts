@@ -31,7 +31,8 @@ export type Placement = 'show' | 'band';
 export type SlideKind = 'image' | 'card' | 'menu' | 'page';
 
 /** Что в показе: есть ли меню и сколько картинок. */
-export type ShowSummary = { menu: boolean; images: number };
+/** Сводка активного показа: меню, картинки, ролики (kind 'page') и превью первого элемента без меню. */
+export type ShowSummary = { menu: boolean; images: number; pages: number; poster: string | null };
 
 export type Screen = {
   id: string;
@@ -189,11 +190,21 @@ function plural(n: number, forms: [string, string, string]): string {
   return forms[2];
 }
 
-/** «Меню», «Меню и 2 картинки», «5 картинок». */
+/** «Меню», «Меню и 2 картинки», «Рекламный ролик», «5 картинок». */
 export function showLabel(show: ShowSummary): string {
-  const pics = show.images ? `${show.images} ${plural(show.images, ['картинка', 'картинки', 'картинок'])}` : '';
-  if (show.menu) return pics ? `Меню и ${pics}` : 'Меню';
-  return pics || 'Меню';
+  const pages = show.pages ?? 0;
+  const parts = [
+    show.menu ? 'Меню' : null,
+    pages ? (pages === 1 ? (show.menu ? 'ролик' : 'Рекламный ролик') : `${pages} ${plural(pages, ['ролик', 'ролика', 'роликов'])}`) : null,
+    show.images ? `${show.images} ${plural(show.images, ['картинка', 'картинки', 'картинок'])}` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' и ') : 'Меню';
+}
+
+/** Что это за ТВ: в кабинке, с меню или с рекламой (показ без меню — ролик и картинки). */
+export function screenRole(s: Pick<Screen, 'deviceApp' | 'show'>): string {
+  if (s.deviceApp === 'launcher') return 'ТВ в кабинке';
+  return s.show.menu ? 'ТВ с меню' : 'ТВ с рекламой';
 }
 
 /** «10 с · Сдвиг», скорость — только если не обычная: «1 мин · Сдвиг · быстро». */
@@ -250,7 +261,7 @@ type StoredScreen = Omit<Screen, 'show' | 'deviceApp' | 'deviceState' | 'adsEnab
 function normalizeScreen(s: StoredScreen): Screen {
   return {
     ...s,
-    show: s.show ?? { menu: s.kind !== 'slideshow', images: 0 },
+    show: { menu: s.kind !== 'slideshow', images: 0, pages: 0, poster: null, ...s.show },
     deviceApp: s.deviceApp ?? null,
     deviceState: s.deviceState ?? null,
     adsEnabled: s.adsEnabled ?? true,

@@ -343,6 +343,71 @@ export function Toggle({ label, isOn, onIsOnChange, modifiers, children }: Mods 
   );
 }
 
+const SLIDER_THUMB = 28;
+
+/**
+ * Ползунок на RN (в SwiftUI — Slider): подпись и значение сверху, дорожка с бегунком снизу.
+ * Тянуть и нажимать можно в любом месте дорожки; значение округляется до шага.
+ * Без него `Slider` из слоя совместимости был undefined, и экран с ним падал.
+ */
+export function Slider({ value = 0, min = 0, max = 1, step, label, minimumValueLabel, maximumValueLabel, onValueChange, onEditingChanged, modifiers }: Mods & {
+  value?: number; min?: number; max?: number; step?: number; lowerLimit?: number; upperLimit?: number;
+  label?: ReactNode; minimumValueLabel?: ReactNode; maximumValueLabel?: ReactNode;
+  onValueChange?: (value: number) => void; onEditingChanged?: (editing: boolean) => void;
+}) {
+  const m = resolve(modifiers);
+  const tint = useTint(m.tint);
+  const [width, setWidth] = useState(0);
+  const span = max - min || 1;
+  const clamped = Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
+  const ratio = (clamped - min) / span;
+  const track = Math.max(0, width - SLIDER_THUMB);
+
+  const pick = (x: number) => {
+    if (!track) return;
+    const raw = min + (Math.min(track, Math.max(0, x - SLIDER_THUMB / 2)) / track) * span;
+    const next = step ? Math.round((raw - min) / step) * step + min : raw;
+    const bounded = Math.min(max, Math.max(min, next));
+    if (bounded !== clamped) {
+      haptic.selection();
+      onValueChange?.(bounded);
+    }
+  };
+  const finish = () => onEditingChanged?.(false);
+
+  return (
+    <View style={[styles.sliderRow, m.style, m.disabled && styles.pressed]}>
+      {label || minimumValueLabel || maximumValueLabel ? (
+        <View style={styles.row}>
+          <View style={styles.rowLabel}>{label}</View>
+          {minimumValueLabel}
+          {maximumValueLabel}
+        </View>
+      ) : null}
+      <View
+        style={styles.sliderTrackBox}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => !m.disabled}
+        onMoveShouldSetResponder={() => !m.disabled}
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={(event) => {
+          onEditingChanged?.(true);
+          pick(event.nativeEvent.locationX);
+        }}
+        onResponderMove={(event) => pick(event.nativeEvent.locationX)}
+        onResponderRelease={finish}
+        onResponderTerminate={finish}
+        accessibilityRole="adjustable"
+        accessibilityValue={{ min, max, now: Math.round(clamped) }}>
+        <View style={styles.sliderTrack}>
+          <View style={[styles.sliderFill, { width: SLIDER_THUMB / 2 + ratio * track, backgroundColor: tint }]} />
+        </View>
+        <View pointerEvents="none" style={[styles.sliderThumb, { transform: [{ translateX: ratio * track }] }]} />
+      </View>
+    </View>
+  );
+}
+
 /**
  * Сегмент iOS 26 на RN: капсула-дорожка и скользящий ползунок. Нативная вставка SwiftUI
  * стоила десятки миллисекунд на каждом переходе, а сегмент обычно стоит вверху экрана —
@@ -1451,6 +1516,14 @@ const styles = StyleSheet.create({
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: space.lg, marginRight: IOS ? space.lg : 0 },
   separatorAfterIcon: { marginLeft: space.lg + 30 + 12 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: IOS ? 52 : 48 },
+  sliderRow: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
+  sliderTrackBox: { height: 36, justifyContent: 'center' },
+  sliderTrack: { height: 4, borderRadius: 2, backgroundColor: colors.fill, overflow: 'hidden' },
+  sliderFill: { height: 4 },
+  sliderThumb: {
+    position: 'absolute', left: 0, width: SLIDER_THUMB, height: SLIDER_THUMB, borderRadius: SLIDER_THUMB / 2, backgroundColor: '#FFFFFF',
+    shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3,
+  },
   // Очень крупный текст: подпись сверху, значение под ней. У подписи в столбике свой стиль:
   // `flex: 1` из rowLabel в колонке без высоты схлопнул бы её до нуля.
   listRowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: space.xs },

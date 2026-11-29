@@ -15,7 +15,7 @@ import { StateView } from '@/components/StateView'
 import { useToast } from '@/components/Toast'
 import { useAuthStore } from '@/store/auth.store'
 import { PageHeader, Sheet, Button, INP, LBL } from '@/components/manage/DesignSystem'
-import { ROTATIONS, SCREENS_KEY, deviceStatus, nowOnScreen, showLabel, type Screen } from '@/lib/screens'
+import { ROTATIONS, SCREENS_KEY, deviceStatus, nowOnScreen, screenRole, showLabel, type Screen } from '@/lib/screens'
 import { TabletsSection } from '@/components/manage/screens/TabletsSection'
 
 function ScreenCard({ s }: { s: Screen }) {
@@ -24,12 +24,12 @@ function ScreenCard({ s }: { s: Screen }) {
   const isBooth = s.deviceApp === 'launcher'
   const subtitle = isBooth
     ? ['ТВ в кабинке', s.deviceState && nowOnScreen(s.deviceState)].filter(Boolean).join(' · ')
-    : `${showLabel(s.show)} · ${rotation?.short}`
+    : s.show.menu ? `${showLabel(s.show)} · ${rotation?.short}` : `${screenRole(s)} · ${showLabel(s.show)}`
   return (
     <Link href={`/manage/screens/${s.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
       <div className="glass-l2" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderRadius: 18, border: '1px solid rgba(255,255,255,0.08)' }}>
         <div style={{ width: 44, height: 44, borderRadius: 13, flexShrink: 0, background: 'rgba(139,92,246,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={isBooth ? 'live_tv' : s.show.menu ? 'tv' : 'slideshow'} size={21} color="#a78bfa" />
+          <Icon name={isBooth ? 'live_tv' : s.show.menu ? 'tv' : 'campaign'} size={21} color="#a78bfa" />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontSize: 15, fontWeight: 700, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</p>
@@ -75,7 +75,7 @@ export default function ScreensPage() {
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <PageHeader
         title="Экраны"
-        subtitle="ТВ с меню и ТВ в кабинках"
+        subtitle="ТВ с меню, с рекламой и в кабинках"
         onBack={() => router.push('/manage')}
         action={isOwner ? { label: 'Добавить', icon: 'add', onClick: () => setAdding(true) } : undefined}
       />

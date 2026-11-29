@@ -139,20 +139,28 @@ const HeartbeatSchema = z.object({
 })
 
 /** Что в показе экрана: есть ли меню и сколько картинок (для списка и подписи). */
-type ShowSummary = { menu: boolean; images: number }
+/**
+ * Сводка активного показа: есть ли меню, сколько картинок и роликов (kind 'page'), и
+ * картинка первого элемента без меню — превью экрана с рекламой в HUB.
+ */
+type ShowSummary = { menu: boolean; images: number; pages: number; poster: string | null }
 
 async function showSummaries(db: AppEnv['Variables']['db'], screenId?: string): Promise<Map<string, ShowSummary>> {
-  const rows = await db.select({ screenId: screenSlides.screenId, kind: screenSlides.kind }).from(screenSlides)
+  const rows = await db.select({ screenId: screenSlides.screenId, kind: screenSlides.kind, imageUrl: screenSlides.imageUrl }).from(screenSlides)
     .where(and(
       eq(screenSlides.placement, 'show'),
       eq(screenSlides.isActive, true),
       ...(screenId ? [eq(screenSlides.screenId, screenId)] : []),
     ))
+    .orderBy(asc(screenSlides.sortOrder))
   const out = new Map<string, ShowSummary>()
   for (const r of rows) {
     if (!r.screenId) continue
-    const sum = out.get(r.screenId) ?? { menu: false, images: 0 }
-    out.set(r.screenId, r.kind === 'menu' ? { ...sum, menu: true } : { ...sum, images: sum.images + 1 })
+    const sum = out.get(r.screenId) ?? { menu: false, images: 0, pages: 0, poster: null }
+    const isPage = r.kind === 'page'
+    out.set(r.screenId, r.kind === 'menu'
+      ? { ...sum, menu: true }
+      : { ...sum, images: sum.images + (isPage ? 0 : 1), pages: sum.pages + (isPage ? 1 : 0), poster: sum.poster ?? r.imageUrl ?? null })
   }
   return out
 }
@@ -160,7 +168,7 @@ async function showSummaries(db: AppEnv['Variables']['db'], screenId?: string): 
 /** Экран для HUB: без хэшей токенов, со статусом приставки и сводкой показа. */
 function publicScreen(s: Screen, summary?: ShowSummary) {
   // Пустой показ на ТВ — это меню (screen-content.ts).
-  const show = summary && (summary.menu || summary.images) ? summary : { menu: true, images: 0 }
+  const show = summary && (summary.menu || summary.images || summary.pages) ? summary : { menu: true, images: 0, pages: 0, poster: null }
   const online = !!s.deviceTokenHash && !!s.lastSeenAt && Date.now() - s.lastSeenAt.getTime() < ONLINE_WINDOW_MS
   return {
     id: s.id,
@@ -394,7 +402,7 @@ screensRouter.post('/', requireAuth, requireRole('owner'), zValidator('json', Sc
     return created
   })
   if (!screen) return c.json({ error: 'Экран не создан' }, 500)
-  return c.json({ screen: publicScreen(screen, { menu: true, images: 0 }) }, 201)
+  return c.json({ screen: publicScreen(screen, { menu: true, images: 0, pages: 0, poster: null }) }, 201)
 })
 
 screensRouter.get('/:id', requireAuth, requireRole('owner', 'staff'), async (c) => {

@@ -18,21 +18,27 @@ export const swatchOf = (theme: string) => SWATCH[theme] ?? SWATCH.night!;
 
 /**
  * Превью телевизора: рамка по повороту (горизонтально или вертикально), внутри — первая
- * картинка показа или схема меню в цветах темы. Не живой экран, а понятный образ.
+ * картинка показа, кадр рекламного ролика (poster или первый элемент kind 'page') или схема
+ * меню в цветах темы. Не живой экран, а понятный образ.
  * width — сколько места есть; вертикальный ТВ занимает его по высоте.
  */
-export function ScreenPreview({ rotation, theme, first, width, status }: { rotation: Rotation; theme: string; first?: ScreenSlide | null; width: number; status?: { label: string; color: string } }) {
+export function ScreenPreview({ rotation, theme, first, poster, width, status }: {
+  rotation: Rotation; theme: string; first?: ScreenSlide | null; poster?: string | null; width: number; status?: { label: string; color: string };
+}) {
   const vertical = rotation !== 0;
   const swatch = swatchOf(theme);
   const frameWidth = vertical ? Math.round((Math.min(width * 1.15, 320) * 9) / 16) : width;
   const frameHeight = vertical ? Math.round((frameWidth * 16) / 9) : Math.round((width * 9) / 16);
-  const image = first?.kind === 'image' && first.imageUrl ? first.imageUrl : null;
+  const isPage = first?.kind === 'page';
+  const image = (first?.kind === 'image' || isPage) && first.imageUrl ? first.imageUrl : poster ?? null;
+  // Кадр ролика заполняет экран; картинка — как задано у неё.
+  const fit = isPage || !first ? 'cover' : first.fit === 'cover' ? 'cover' : 'contain';
   const lines = vertical ? 8 : 4;
 
   return (
     <View style={[styles.frame, { width: frameWidth, height: frameHeight, backgroundColor: swatch.bg }]}>
       {image ? (
-        <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit={first?.fit === 'cover' ? 'cover' : 'contain'} transition={150} />
+        <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit={fit} transition={150} />
       ) : (
         <View style={styles.menu}>
           <Text style={[styles.menuTitle, { color: swatch.accent }]}>МЕНЮ</Text>

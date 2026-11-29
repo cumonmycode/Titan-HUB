@@ -25,7 +25,7 @@ import { ScreenShow } from '@/components/manage/screens/ScreenShow'
 import { BoothTvSections } from '@/components/manage/screens/BoothTv'
 import { DesktopMonitorSection, PairPcCode } from '@/components/manage/screens/DesktopPc'
 import {
-  BAND_DURATIONS, ROTATIONS, SCREENS_KEY, deviceStatus, screenKey, showLabel, withCurrent,
+  BAND_DURATIONS, ROTATIONS, SCREENS_KEY, deviceStatus, screenKey, screenRole, showLabel, withCurrent,
   type Screen, type ScreenDetail,
 } from '@/lib/screens'
 
@@ -115,7 +115,7 @@ export default function ScreenEditorPage({ params }: { params: Promise<{ id: str
 
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
-      <PageHeader title={screen.name} subtitle={isBooth ? 'ТВ в кабинке' : isPc ? `Компьютер · ${showLabel(screen.show)}` : showLabel(screen.show)} onBack={back} />
+      <PageHeader title={screen.name} subtitle={isBooth ? 'ТВ в кабинке' : [screenRole(screen), isPc ? 'компьютер' : null, showLabel(screen.show)].filter(Boolean).join(' · ')} onBack={back} />
       <div style={{ padding: '16px 16px var(--bottom-nav-clear, 24px)', maxWidth: 'var(--content-narrow)', margin: '0 auto', width: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Приставка */}

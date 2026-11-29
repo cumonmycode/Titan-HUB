@@ -9,7 +9,7 @@ import { Text } from '@/components/text';
 import { ToolbarButton } from '@/components/toolbar';
 import { haptic } from '@/lib/haptics';
 import { usePageGutter } from '@/lib/layout';
-import { deviceStatus, nowOnScreen, showLabel, THEMES, useScreens, type Screen } from '@/lib/screens-api';
+import { deviceStatus, nowOnScreen, screenRole, showLabel, THEMES, useScreens, type Screen } from '@/lib/screens-api';
 import { useSession } from '@/lib/session';
 import { colors, space, type, useAccentHex } from '@/lib/theme';
 
@@ -97,7 +97,10 @@ function ScreenTile({ screen, width, onPress }: { screen: Screen; width: number;
   const isBooth = screen.deviceApp === 'launcher';
   const subtitle = isBooth
     ? ['ТВ в кабинке', screen.deviceState && nowOnScreen(screen.deviceState)].filter(Boolean).join(' · ')
-    : [showLabel(screen.show), screen.show.menu ? theme : null].filter(Boolean).join(' · ');
+    : screen.show.menu
+      ? [showLabel(screen.show), theme].filter(Boolean).join(' · ')
+      : [screenRole(screen), showLabel(screen.show)].join(' · ');
+  const poster = !isBooth && !screen.show.menu ? screen.show.poster : null;
   return (
     <Pressable
       onPress={() => {
@@ -114,7 +117,7 @@ function ScreenTile({ screen, width, onPress }: { screen: Screen; width: number;
             <SymbolView name="tv.inset.filled" size={34} tintColor="white" />
           </View>
         ) : (
-          <ScreenPreview rotation={screen.rotation} theme={screen.theme} width={width - TILE_PAD * 2} />
+          <ScreenPreview rotation={screen.rotation} theme={screen.theme} poster={poster} width={width - TILE_PAD * 2} />
         )}
       </View>
       <Text style={[type.headline, styles.label]} numberOfLines={1}>

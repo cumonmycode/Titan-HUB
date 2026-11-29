@@ -13,9 +13,12 @@ export type Fit = 'contain' | 'cover'
 export type Placement = 'show' | 'band'
 
 /** Что в показе: есть ли меню и сколько картинок. */
+/** Сводка активного показа: меню, картинки, ролики (kind 'page') и превью первого элемента без меню. */
 export interface ShowSummary {
   menu: boolean
   images: number
+  pages?: number
+  poster?: string | null
 }
 
 export interface Screen {
@@ -113,11 +116,21 @@ function plural(n: number, forms: [string, string, string]): string {
   return forms[2]
 }
 
-/** «Меню», «Меню и 2 картинки», «5 картинок». */
+/** «Меню», «Меню и 2 картинки», «Рекламный ролик», «5 картинок». */
 export function showLabel(show: ShowSummary): string {
-  const pics = show.images ? `${show.images} ${plural(show.images, ['картинка', 'картинки', 'картинок'])}` : ''
-  if (show.menu) return pics ? `Меню и ${pics}` : 'Меню'
-  return pics || 'Меню'
+  const pages = show.pages ?? 0
+  const parts = [
+    show.menu ? 'Меню' : null,
+    pages ? (pages === 1 ? (show.menu ? 'ролик' : 'Рекламный ролик') : `${pages} ${plural(pages, ['ролик', 'ролика', 'роликов'])}`) : null,
+    show.images ? `${show.images} ${plural(show.images, ['картинка', 'картинки', 'картинок'])}` : null,
+  ].filter(Boolean)
+  return parts.length ? parts.join(' и ') : 'Меню'
+}
+
+/** Что это за ТВ: в кабинке, с меню или с рекламой (показ без меню — ролик и картинки). */
+export function screenRole(s: Pick<Screen, 'deviceApp' | 'show'>): string {
+  if (s.deviceApp === 'launcher') return 'ТВ в кабинке'
+  return s.show.menu ? 'ТВ с меню' : 'ТВ с рекламой'
 }
 
 export const ROTATIONS: { key: Rotation; label: string; short: string }[] = [
