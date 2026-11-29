@@ -3,12 +3,14 @@
  *  - тексты, планы, отчёты и разбор скриншотов — Gemini 3.8 Flash (ответ строго JSON
  *    по схеме; план месяца ~1 мин и ~3 ₽). Claude Sonnet 5.5 в Polza всегда «думает» и на
  *    плане месяца тратил весь лимит ответа на рассуждения — ответ приходил пустым;
- *  - картинки — Nano Banana 2.1 в 1K: 3 ₽ вместо 4,5 ₽ за 2K, русский текст на картинке
- *    так же чистый, до 10 референсов (фото зон клуба, архив); запасная — GPT Image 2.5;
- *  - видео — Veo 3.1 Fast: 8 с со звуком, 9:16, ~45 ₽. Реалистичное видео в клубе —
- *    с первого кадра: фото-кадр в нашей зоне → Veo оживляет его (FIRST_AND_LAST_FRAMES).
+ *  - картинки — Nano Banana Pro в 2K (выбор владельца 2026-11-30, качество важнее цены):
+ *    13,5 ₽, до 8 референсов (фото зоны, лица людей клуба, логотип); запасная — GPT Image 2.5;
+ *  - видео — Gemini Omni Video, 1080p, 8 с, 9:16, 50 ₽. Сцена в клубе — с кадра-основы:
+ *    он идёт первым референсом, промпт велит начать с него; дальше — фото людей клуба.
+ *    Veo 3.1 (SMM_VIDEO_MODEL=google/veo3_fast) поддерживается прежним режимом первого кадра.
  * Модели меняются переменными SMM_TEXT_MODEL / SMM_IMAGE_MODEL / SMM_VIDEO_MODEL,
- * разрешение картинок — SMM_IMAGE_RESOLUTION (1K | 2K | 4K).
+ * разрешение картинок — SMM_IMAGE_RESOLUTION (1K | 2K | 4K), видео — SMM_VIDEO_RESOLUTION
+ * (720p | 1080p | 4k) и SMM_VIDEO_SECONDS (4 | 6 | 8 | 10).
  *
  * Каждый вызов пишет стоимость в smm_spend; перед вызовом — проверка бюджета месяца.
  */
@@ -23,18 +25,21 @@ const clean = (v: string | undefined): string => (v ?? '').trim().replace(/^["']
 
 export const SMM_MODELS = {
   text: clean(process.env['SMM_TEXT_MODEL']) || 'google/gemini-3.8-flash',
-  image: clean(process.env['SMM_IMAGE_MODEL']) || 'google/gemini-nano-banana-2.1',
+  image: clean(process.env['SMM_IMAGE_MODEL']) || 'google/gemini-3-pro-image-preview',
   imageFallback: 'openai/gpt-image-2.5-flare',
-  video: clean(process.env['SMM_VIDEO_MODEL']) || 'google/veo3_fast',
+  video: clean(process.env['SMM_VIDEO_MODEL']) || 'gemini-omni-video',
 }
 
 type SpendKind = 'text' | 'image' | 'video' | 'vision'
 /** Сколько примерно стоит вызов — чтобы не начинать то, на что бюджета уже нет. */
-const ESTIMATE_RUB: Record<SpendKind, number> = { text: 3, vision: 2, image: 3, video: 45 }
+const ESTIMATE_RUB: Record<SpendKind, number> = { text: 3, vision: 2, image: 14, video: 50 }
 const CHAT_TIMEOUT_MS = 180_000
 const IMAGE_TIMEOUT_MS = 170_000
 const POLL_EVERY_MS = 4_000
-const IMAGE_RESOLUTION = ['1K', '2K', '4K'].includes(clean(process.env['SMM_IMAGE_RESOLUTION'])) ? clean(process.env['SMM_IMAGE_RESOLUTION']) : '1K'
+const IMAGE_RESOLUTION = ['1K', '2K', '4K'].includes(clean(process.env['SMM_IMAGE_RESOLUTION'])) ? clean(process.env['SMM_IMAGE_RESOLUTION']) : '2K'
+/** Видео Gemini Omni: разрешение и длительность (сек) — SMM_VIDEO_RESOLUTION / SMM_VIDEO_SECONDS. */
+const VIDEO_RESOLUTION = ['720p', '1080p', '4k'].includes(clean(process.env['SMM_VIDEO_RESOLUTION'])) ? clean(process.env['SMM_VIDEO_RESOLUTION']) : '1080p'
+const VIDEO_SECONDS = ['4', '6', '8', '10'].includes(clean(process.env['SMM_VIDEO_SECONDS'])) ? clean(process.env['SMM_VIDEO_SECONDS']) : '8'
 
 export async function smmApiKey(db: Database): Promise<string> {
   try {
@@ -226,7 +231,8 @@ const fallbackAspect = (aspect: string): string => (aspect === '4:5' ? '3:4' : a
 
 async function imageOnce(apiKey: string, model: string, prompt: string, aspect: string, references: string[]): Promise<{ url: string; cost: number }> {
   const input: Record<string, unknown> = { prompt: prompt.slice(0, 19_000), aspect_ratio: aspect, image_resolution: IMAGE_RESOLUTION }
-  if (model.includes('banana')) input['output_format'] = 'jpeg'
+  // Модели Google (Nano Banana 2.1 / Pro) по умолчанию отдают PNG по 5–10 МБ — просим JPEG.
+  if (model.includes('banana') || model.startsWith('google/')) input['output_format'] = 'jpeg'
   if (references.length) input['images'] = references.slice(0, 8).map((url) => ({ type: 'url', data: url }))
   let r = await polza<MediaResponse>(apiKey, '/media', { model, input }, IMAGE_TIMEOUT_MS)
   const deadline = Date.now() + IMAGE_TIMEOUT_MS
@@ -263,7 +269,7 @@ export interface VideoRequest {
   aspect: '9:16' | '16:9'
   /** Первый кадр: видео начинается ровно с этой картинки — так сцена точно в нашем клубе. */
   firstFrame?: string
-  /** Референсы (до 3), если первого кадра нет: люди, предметы, помещение. */
+  /** Референсы: у Veo — до 3 и только без первого кадра; у Gemini Omni — вместе с первым кадром (всего до 7): люди, помещение. */
   references?: string[]
   /** Промпт уже на английском — переводчик Polza не нужен (он портит термины и реплики). */
   english?: boolean
@@ -272,10 +278,30 @@ export interface VideoRequest {
 const VIDEO_PROMPT_MAX = 4_000
 const REJECTED = 'Нейросеть отклонила запрос'
 
+/** Gemini Omni: изображений до 7, режима «первый кадр» нет — кадр идёт первым референсом, промпт велит начать с него. */
+const OMNI_IMAGES = 7
+
+function omniInput(opts: VideoRequest): Record<string, unknown> {
+  const images = [...(opts.firstFrame ? [opts.firstFrame] : []), ...(opts.references ?? [])].slice(0, OMNI_IMAGES)
+  const lead = opts.firstFrame ? 'The video starts exactly from image 1 (its first frame is image 1: same room, people, composition and light) and continues the scene from there.\n' : ''
+  return {
+    prompt: `${lead}${opts.prompt}`.slice(0, VIDEO_PROMPT_MAX),
+    aspect_ratio: opts.aspect,
+    resolution: VIDEO_RESOLUTION,
+    duration: VIDEO_SECONDS,
+    ...(images.length ? { images: images.map((url) => ({ type: 'url', data: url })) } : {}),
+  }
+}
+
 /** Видео делается минуты — запускаем задачу и опрашиваем её кроном (pollVideo). */
 export async function startVideo(db: Database, opts: VideoRequest): Promise<{ polzaId: string; model: string }> {
   await assertBudget(db, 'video')
   const apiKey = await smmApiKey(db)
+  if (SMM_MODELS.video.includes('omni')) {
+    const r = await polza<MediaResponse>(apiKey, '/media', { model: SMM_MODELS.video, input: omniInput(opts), async: true }, 30_000)
+    if (!r.id) throw new SmmError('Видео не запустилось — попробуйте ещё раз', 502)
+    return { polzaId: r.id, model: SMM_MODELS.video }
+  }
   const references = (opts.references ?? []).slice(0, 3)
   const input: Record<string, unknown> = { prompt: opts.prompt.slice(0, VIDEO_PROMPT_MAX), aspect_ratio: opts.aspect, enableTranslation: opts.english ? 'false' : 'true' }
   if (opts.firstFrame) {

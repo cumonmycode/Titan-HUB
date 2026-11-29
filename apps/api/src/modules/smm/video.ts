@@ -1,10 +1,10 @@
 /**
- * Видео нейросетью (Veo 3.1 Fast, 8 с, 9:16, ~45 ₽) — так, чтобы оно было реалистичным
+ * Видео нейросетью (Gemini Omni Video, 1080p, 8 с, 9:16, 50 ₽) — так, чтобы оно было реалистичным
  * и снятым у нас, а не в выдуманном клубе:
  *  1. Tai продумывает одну сцену: где (зона клуба), кто, что делает, камера, свет, звук.
  *  2. Первый кадр — фотореалистичная картинка в этой зоне по её настоящим фото (3 ₽);
  *     если у поста уже есть живое вертикальное фото — можно начать с него.
- *  3. Veo оживляет кадр (режим «первый кадр») по подробному промпту на английском — так
+ *  3. Видеомодель оживляет кадр (он идёт первым референсом) по подробному промпту на английском — так
  *     модель понимает его лучше всего; переводчик Polza выключен.
  * Готовое видео подхватывает крон (pollVideos).
  */
@@ -23,7 +23,7 @@ import { FORMAT_LABEL, PLATFORM_LABEL } from './prompts.js'
 import { SmmError, step, type SmmPost } from './types.js'
 
 const VIDEO_ASPECT = '9:16' as const
-/** Примерно столько Veo снимает 8 секунд — для шкалы. */
+/** Примерно столько видеомодель снимает 8 секунд — для шкалы. */
 const VIDEO_ETA_SEC = 150
 
 const PlanSchema = z.object({
@@ -38,9 +38,9 @@ const PlanSchema = z.object({
   prompt: z.string().min(200).max(4000),
 })
 
-/** Как писать промпт видео (Veo) — главное для реализма. */
+/** Как писать промпт видео — главное для реализма. */
 const VEO_RULES = [
-  'prompt — промпт для видеомодели Veo, СТРОГО НА АНГЛИЙСКОМ, 120–220 слов, одна непрерывная сцена 8 секунд, вертикально 9:16, начинается ровно с первого кадра (keyframe).',
+  'prompt — промпт для видеомодели, СТРОГО НА АНГЛИЙСКОМ, 120–220 слов, одна непрерывная сцена 8 секунд, вертикально 9:16, начинается ровно с первого кадра (keyframe).',
   'Порядок: Shot & camera → Subject & action → Setting → Lighting & color → Sound → Style → Avoid.',
   '- Camera: одно простое движение (slow push-in, gentle handheld follow, slow orbit, static tripod), объектив (35mm/50mm), малая глубина резкости. Никаких склеек и смены планов.',
   '- Subject & action: 1–2 простых, физически правдоподобных действия на 8 секунд; люди двигаются естественно, тонкая мимика, реальные руки и предметы (карточки ролей, маски, фишки, бокалы).',
@@ -65,7 +65,7 @@ function postImageFrame(post: SmmPost): string | null {
   return frame?.url ?? null
 }
 
-/** Продумать сцену, сделать первый кадр и запустить Veo. Пост уже занят (busy = video). */
+/** Продумать сцену, сделать первый кадр и запустить видеомодель. Пост уже занят (busy = video). */
 export async function makePostVideo(db: Database, postId: string, wish?: string): Promise<void> {
   const post = await loadPost(db, postId)
   if (!post) throw new SmmError('Публикация не найдена', 404)
@@ -99,18 +99,20 @@ export async function makePostVideo(db: Database, postId: string, wish?: string)
     })
     // Не указал зону (и не «outside») — сцена в нашем основном зале, не в выдуманном помещении.
     const zone = plan.zone === 'outside' ? undefined : (zoneByCode(zones, plan.zone ?? undefined) ?? homeZone(zones))
+    // Люди клуба в кадре: их фото — в первый кадр и в референсы видеомодели (лица не «уплывают»).
+    const cast = (await peopleRefs(db, plan.people ?? [])).slice(0, 2)
     let firstFrame = plan.usePostImage && ownFrame ? ownFrame : null
     if (!firstFrame) {
       await setPostProgress(db, post.id, step('Делаю первый кадр в клубе', 15, 35, 60))
       const refs = pickZoneRefs(zone, { views: plan.views, scene: plan.keyframe })
-      const frame = await renderScene(db, { intent: `${plan.keyframe}\nПервый кадр видео: без текста, надписей и логотипов.`, aspect: VIDEO_ASPECT, zone, refs, layout: zone ? layout : '', oldVenues: old, people: (await peopleRefs(db, plan.people ?? [])).slice(0, 2) }, `кадр видео ${post.id}`)
+      const frame = await renderScene(db, { intent: `${plan.keyframe}\nПервый кадр видео: без текста, надписей и логотипов.`, aspect: VIDEO_ASPECT, zone, refs, layout: zone ? layout : '', oldVenues: old, people: cast }, `кадр видео ${post.id}`)
       const stored = await storeRemoteMedia(frame.url)
       if (!stored.ok) throw new SmmError(`Первый кадр не сохранился: ${stored.error}`, 502)
       firstFrame = stored.url
     }
     await setPostProgress(db, post.id, step('Нейросеть снимает видео', 35, 97, VIDEO_ETA_SEC))
     const setting = zone?.anchor ? `Setting reference (keep exactly as in the first frame): ${zone.anchor}` : ''
-    const { polzaId, model } = await startVideo(db, { prompt: setting ? `${plan.prompt}\n${setting}` : plan.prompt, aspect: VIDEO_ASPECT, firstFrame, english: true })
+    const { polzaId, model } = await startVideo(db, { prompt: setting ? `${plan.prompt}\n${setting}` : plan.prompt, aspect: VIDEO_ASPECT, firstFrame, references: cast.flatMap((p) => p.urls), english: true })
     await insertMedia(db, { postId: post.id, kind: 'video', source: 'ai', status: 'pending', aspect: VIDEO_ASPECT, prompt: `${plan.scene}\n\n${plan.prompt}`, model, polzaId, sort: await nextSort(db, post.id) })
   } catch (error) {
     await updatePost(db, post.id, { busy: null, error: error instanceof Error ? `Видео не получилось: ${error.message}`.slice(0, 300) : 'Видео не получилось' })
