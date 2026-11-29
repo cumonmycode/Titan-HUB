@@ -21,7 +21,9 @@ export interface FaceBox {
 
 export interface SmmPerson {
   id: string;
+  /** Ник клиента из карточки, если папка привязана; иначе имя, подписанное вручную. */
   name: string;
+  client: { id: string; nickname: string } | null;
   consent: boolean;
   note: string;
   photos: number;
@@ -51,9 +53,21 @@ export function useSmmPerson(id: string) {
 
 /** Имя, согласие, заметка, обложка — ответ сервера сразу в кэш списка. */
 export async function patchPerson(club: string, id: string, patch: Partial<Pick<SmmPerson, 'name' | 'consent' | 'note'>> & { cover?: string }): Promise<void> {
-  const data = await api.patch<{ people: SmmPerson[] }>(`/smm/people/${id}`, patch);
-  queryClient.setQueryData(peopleKey(club), data);
+  const data = await api.patch<{ id: string; people: SmmPerson[] }>(`/smm/people/${id}`, patch);
+  queryClient.setQueryData(peopleKey(club), { people: data.people });
   await queryClient.invalidateQueries({ queryKey: personKey(club, id) });
+}
+
+/**
+ * Какой это клиент клуба (null — отвязать). Если у клиента уже есть папка, сервер
+ * переносит фото туда — возвращается id итоговой папки.
+ */
+export async function linkPersonClient(club: string, id: string, profileId: string | null): Promise<string> {
+  const data = await api.patch<{ id: string; people: SmmPerson[] }>(`/smm/people/${id}`, { profileId });
+  queryClient.setQueryData(peopleKey(club), { people: data.people });
+  if (data.id !== id) queryClient.removeQueries({ queryKey: personKey(club, id) });
+  await queryClient.invalidateQueries({ queryKey: personKey(club, data.id) });
+  return data.id;
 }
 
 /** Папка `from` — тот же человек, что `into`: фото переезжают, папка `from` исчезает. */

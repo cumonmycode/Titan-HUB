@@ -42,10 +42,11 @@ export default function SmmPersonScreen() {
     return <View style={[styles.screen, styles.center]}>{query.error ? <Text style={[type.body, styles.secondary]}>{query.error.message}</Text> : <ActivityIndicator />}</View>;
   }
 
+  const pickClient = () => router.push({ pathname: '/manage/smm/person-client', params: { id: person.id } });
   const rename = () =>
     promptText(
-      'Кто это?',
-      'Имя и фамилия или ник — как вы зовёте человека в клубе.',
+      'Подписать вручную',
+      'Если человека нет среди клиентов — имя или ник, как его зовут в клубе.',
       [
         { text: 'Отмена', style: 'cancel' },
         { text: 'Сохранить', onPress: (name?: string) => void patchPerson(club, person.id, { name: name?.trim() ?? '' }).then(() => haptic.light()).catch(fail('Не сохранилось')) },
@@ -71,9 +72,14 @@ export default function SmmPersonScreen() {
       <Stack.Title>{person.name || 'Без имени'}</Stack.Title>
       <Stack.Toolbar placement="right">
         <ToolbarMenu icon="ellipsis" accessibilityLabel="Ещё">
-          <ToolbarMenuAction icon="pencil" onPress={rename}>
-            Подписать имя
+          <ToolbarMenuAction icon="person.crop.circle" onPress={pickClient}>
+            {person.client ? 'Другой клиент' : 'Выбрать клиента'}
           </ToolbarMenuAction>
+          {!person.client ? (
+            <ToolbarMenuAction icon="pencil" onPress={rename}>
+              Подписать вручную
+            </ToolbarMenuAction>
+          ) : null}
           <ToolbarMenuAction icon="person.2" onPress={() => router.push({ pathname: '/manage/smm/people', params: { mergeFrom: person.id } })}>
             Это тот же человек, что…
           </ToolbarMenuAction>
@@ -96,10 +102,14 @@ export default function SmmPersonScreen() {
         ListHeaderComponent={
           <View style={styles.head}>
             {cover ? <FaceCover uri={cover.url} face={cover.face} size={AVATAR} radius={AVATAR / 2} recyclingKey={cover.id} /> : null}
-            <Pressable onPress={rename} accessibilityRole="button" accessibilityLabel={person.name ? `${person.name}, изменить имя` : 'Подписать имя'}>
+            <Pressable onPress={pickClient} accessibilityRole="button" accessibilityLabel={person.name ? `${person.name}, выбрать другого клиента` : 'Выбрать клиента'}>
               <Text style={[type.title2, person.name ? styles.label : styles.secondary, styles.bold]}>{person.name || 'Без имени'}</Text>
             </Pressable>
-            {!person.name ? <ChipButton title="Подписать имя" icon="pencil" onPress={rename} /> : null}
+            {person.client ? (
+              <ChipButton title="Карточка клиента" icon="person.crop.circle" onPress={() => router.push({ pathname: '/manage/clients/[clientId]', params: { clientId: person.client!.id } })} />
+            ) : (
+              <ChipButton title="Выбрать клиента" icon="person.crop.circle" onPress={pickClient} />
+            )}
             <View style={styles.card}>
               <SwitchRow
                 icon="sparkles"

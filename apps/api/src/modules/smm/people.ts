@@ -1,6 +1,6 @@
 /**
- * Люди клуба на фото архива: папка на человека (лица сгруппированы заранее), имя
- * подписывает владелец. Картинки с конкретным человеком Tai делает только с его
+ * Люди клуба на фото архива: папка на человека (лица сгруппированы заранее), владелец
+ * выбирает, какой это клиент клуба (имя — из карточки клиента) или подписывает вручную. Картинки с конкретным человеком Tai делает только с его
  * согласия (consent) — тогда его фото идут в референсы как «лица и одежда людей».
  */
 import { sql, type Database } from '@titan/database'
@@ -18,7 +18,9 @@ export interface FaceBox {
 
 export interface Person {
   id: string
+  /** Ник клиента из карточки, если папка привязана; иначе имя, подписанное вручную. */
   name: string
+  client: { id: string; nickname: string } | null
   consent: boolean
   note: string
   photos: number
@@ -40,16 +42,19 @@ type Row = Record<string, unknown>
 
 export async function listPeople(db: Database): Promise<Person[]> {
   const found = rows<Row>(await db.execute(sql`
-    SELECT p.*, count(pp.drive_id)::int AS photos,
+    SELECT p.*, count(pp.drive_id)::int AS photos, pr.nickname AS client_nickname,
       (SELECT face FROM smm_people_photos c WHERE c.person_id = p.id AND c.drive_id = p.cover_drive_id) AS cover_face
-    FROM smm_people p LEFT JOIN smm_people_photos pp ON pp.person_id = p.id
-    GROUP BY p.id ORDER BY (p.name = ''), p.sort, p.created_at
+    FROM smm_people p
+      LEFT JOIN smm_people_photos pp ON pp.person_id = p.id
+      LEFT JOIN profiles pr ON pr.id = p.profile_id
+    GROUP BY p.id, pr.nickname ORDER BY (p.name = '' AND pr.nickname IS NULL), p.sort, p.created_at
   `))
   return found.map((r) => {
     const cover = r['cover_drive_id'] ? String(r['cover_drive_id']) : null
     return {
       id: String(r['id']),
-      name: String(r['name'] ?? ''),
+      name: String(r['client_nickname'] ?? '') || String(r['name'] ?? ''),
+      client: r['profile_id'] ? { id: String(r['profile_id']), nickname: String(r['client_nickname'] ?? '') } : null,
       consent: r['consent'] === true,
       note: String(r['note'] ?? ''),
       photos: Number(r['photos'] ?? 0),
@@ -88,6 +93,26 @@ export async function updatePerson(db: Database, id: string, patch: { name?: str
       updated_at = now()
     WHERE id = ${id}::uuid
   `)
+}
+
+/**
+ * Привязать папку к клиенту клуба (или отвязать — null). У клиента уже есть другая
+ * папка — это тот же человек: фото переезжают туда. Возвращает id итоговой папки.
+ */
+export async function setPersonClient(db: Database, id: string, profileId: string | null): Promise<string> {
+  if (!profileId) {
+    await db.execute(sql`UPDATE smm_people SET profile_id = NULL, updated_at = now() WHERE id = ${id}::uuid`)
+    return id
+  }
+  const [client] = rows<{ nickname: string }>(await db.execute(sql`SELECT nickname FROM profiles WHERE id = ${profileId}::uuid AND deleted_at IS NULL`))
+  if (!client) throw new SmmError('Клиент не найден', 404)
+  const [other] = rows<{ id: string }>(await db.execute(sql`SELECT id FROM smm_people WHERE profile_id = ${profileId}::uuid AND id <> ${id}::uuid`))
+  if (other) {
+    await mergePeople(db, id, String(other.id))
+    return String(other.id)
+  }
+  await db.execute(sql`UPDATE smm_people SET profile_id = ${profileId}::uuid, name = ${client.nickname}, updated_at = now() WHERE id = ${id}::uuid`)
+  return id
 }
 
 /** Два раза один и тот же человек — фото переезжают в папку `into`, лишняя папка удаляется. */

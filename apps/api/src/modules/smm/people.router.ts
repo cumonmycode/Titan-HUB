@@ -8,7 +8,7 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import type { AppEnv } from '../../types.js'
 import { requireRole } from '../../middleware/auth.js'
-import { listPeople, mergePeople, personOr404, personPhotos, removePerson, removePersonPhoto, updatePerson } from './people.js'
+import { listPeople, mergePeople, personOr404, personPhotos, removePerson, removePersonPhoto, setPersonClient, updatePerson } from './people.js'
 import { SmmError } from './types.js'
 
 export const peopleRouter = new Hono<AppEnv>()
@@ -38,6 +38,8 @@ const PatchSchema = z.object({
   consent: z.boolean().optional(),
   note: z.string().trim().max(300).optional(),
   cover: z.string().regex(/^[\w-]{10,}$/).optional(),
+  /** Какой это клиент клуба; null — отвязать. */
+  profileId: z.string().uuid().nullable().optional(),
 })
 
 /** Имя, согласие на генерацию (только владелец), заметка, обложка. */
@@ -46,8 +48,11 @@ peopleRouter.patch('/people/:id', zValidator('json', PatchSchema), async (c) => 
     const person = await personOr404(c.var.db, c.req.param('id'))
     const body = c.req.valid('json')
     if (body.consent !== undefined && c.var.user?.role !== 'owner') return c.json({ error: 'Согласие отмечает владелец' }, 403)
-    await updatePerson(c.var.db, person.id, body)
-    return people(c)
+    const { profileId, ...patch } = body
+    await updatePerson(c.var.db, person.id, patch)
+    // Тот же клиент уже в другой папке — фото переехали туда, отдаём id итоговой папки.
+    const id = profileId === undefined ? person.id : await setPersonClient(c.var.db, person.id, profileId)
+    return c.json({ id, people: await listPeople(c.var.db) })
   } catch (error) {
     return fail(c, error)
   }

@@ -162,6 +162,7 @@ export default function ManageLayout() {
       <Stack.Screen name="smm/album" options={formHeader()} />
       <Stack.Screen name="smm/people" options={formHeader()} />
       <Stack.Screen name="smm/person" options={formHeader()} />
+      <Stack.Screen name="smm/person-client" options={compactSheet} />
       <Stack.Screen name="smm/knowledge" options={formHeader({ title: 'База знаний' })} />
       <Stack.Screen name="smm/zone" options={formHeader()} />
       <Stack.Screen name="smm/date" options={editorModal} />
