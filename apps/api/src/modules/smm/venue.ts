@@ -13,6 +13,7 @@ import { chatJson, type ChatPart } from './ai.js'
 import { rows } from './db.js'
 import { clubLayout, oldVenues } from './knowledge.js'
 import { photoUrl } from './library.js'
+import { SmmError } from './types.js'
 
 const BATCH = 8
 const PER_RUN = 48
@@ -66,7 +67,8 @@ export async function classifyVenues(db: Database, limit = PER_RUN): Promise<num
       }
     } catch (error) {
       console.warn('[smm] старый зал в архиве', error instanceof Error ? error.message : error)
-      break
+      // Кончились деньги — дальше без толку; кривой ответ на одной пачке — идём к следующей.
+      if (error instanceof SmmError && error.status === 402) break
     }
   }
   return checked
