@@ -2,6 +2,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import { File, Paths } from 'expo-file-system';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSharedValue } from 'react-native-reanimated';
 import { Alert, Linking } from 'react-native';
 
 import { haptic } from './haptics';
@@ -18,9 +19,15 @@ import { revealTai, setTaiAudioListener, ungateTai, type TaiAudioClip } from './
 
 export type VoicePhase = 'idle' | 'listening' | 'thinking' | 'speaking';
 
-const SILENCE_AFTER_SPEECH_MS = 1_300;
+// Пауза, после которой фраза уходит Tai: 1,0 с — быстрее отклик, обычная пауза между словами короче.
+const SILENCE_AFTER_SPEECH_MS = 1_000;
 const SILENCE_BEFORE_SPEECH_MS = 7_000;
 const RELISTEN_DELAY_MS = 350;
+/**
+ * Мгновенный отклик голосом Tai, пока готовится ответ: модель и озвучка первой фразы занимают
+ * 3–4 с, и тишина ощущается как зависание. Фразы озвучиваются один раз при первом включении режима.
+ */
+const ACKS = ['Секунду.', 'Смотрю.', 'Сейчас.'];
 
 type Clip = { file: File; reveal?: { replyId: string; upTo: number; blocks: number } };
 
@@ -28,7 +35,8 @@ type Clip = { file: File; reveal?: { replyId: string; upTo: number; blocks: numb
 export function useTaiVoice(onUtterance: (text: string) => Promise<string | null>) {
   const [phase, setPhase] = useState<VoicePhase>('idle');
   const [transcript, setTranscript] = useState('');
-  const [level, setLevel] = useState(0);
+  // Громкость — значением UI-потока, не состоянием: иначе экран Tai перерисовывался 8 раз в секунду.
+  const level = useSharedValue(0);
   const conversation = useRef(false);
   const heard = useRef('');
   const lastHeardAt = useRef(0);
@@ -36,6 +44,8 @@ export function useTaiVoice(onUtterance: (text: string) => Promise<string | null
   const playing = useRef<AudioPlayer | null>(null);
   const replyFinished = useRef(false);
   const clipCounter = useRef(0);
+  const acks = useRef<{ format: 'mp3' | 'wav'; data: string }[]>([]);
+  const acksLoading = useRef(false);
   // Следующий фрагмент по окончании текущего (слушатель плеера живёт дольше рендера).
   const playNextRef = useRef<() => void>(() => undefined);
 
@@ -58,6 +68,13 @@ export function useTaiVoice(onUtterance: (text: string) => Promise<string | null
         { text: 'Настройки', onPress: () => void Linking.openSettings() },
       ]);
       return;
+    }
+    if (!acks.current.length && !acksLoading.current) {
+      acksLoading.current = true;
+      void Promise.all(ACKS.map((text) => speakTai(text))).then((clips) => {
+        acks.current = clips.filter((clip): clip is { format: 'mp3' | 'wav'; data: string } => !!clip);
+        acksLoading.current = false;
+      });
     }
     heard.current = '';
     setTranscript('');
@@ -171,9 +188,9 @@ export function useTaiVoice(onUtterance: (text: string) => Promise<string | null
     ExpoSpeechRecognitionModule.abort();
     stopPlayback();
     ungateTai();
-    setLevel(0);
+    level.set(0);
     setPhase('idle');
-  }, [stopPlayback]);
+  }, [stopPlayback, level]);
 
   useSpeechRecognitionEvent('result', (event) => {
     const text = event.results[0]?.transcript ?? '';
@@ -181,14 +198,14 @@ export function useTaiVoice(onUtterance: (text: string) => Promise<string | null
     heard.current = text;
     setTranscript(text);
   });
-  useSpeechRecognitionEvent('volumechange', (event) => setLevel(Math.max(0, Math.min(1, (event.value + 2) / 12))));
+  useSpeechRecognitionEvent('volumechange', (event) => level.set(Math.max(0, Math.min(1, (event.value + 2) / 12))));
   useSpeechRecognitionEvent('error', (event) => {
     // «Не услышал» — обычный конец; остальное покажем, но режим не роняем молча.
     if (event.error === 'no-speech' || event.error === 'aborted') return;
     if (event.error === 'not-allowed') Alert.alert('Нет доступа к микрофону', 'Разрешите микрофон и распознавание речи в Настройках.');
   });
   useSpeechRecognitionEvent('end', () => {
-    setLevel(0);
+    level.set(0);
     const said = heard.current.trim();
     heard.current = '';
     if (!conversation.current) return;
@@ -201,6 +218,9 @@ export function useTaiVoice(onUtterance: (text: string) => Promise<string | null
     haptic.selection();
     setPhase('thinking');
     replyFinished.current = false;
+    // Короткое «Секунду.» сразу — ответ встанет в очередь следом.
+    const ack = acks.current[Math.floor(Math.random() * acks.current.length)];
+    if (ack) enqueue(ack.format, ack.data);
     void onUtterance(said).then((reply) => (reply ? say(reply) : replyDone()));
   });
 

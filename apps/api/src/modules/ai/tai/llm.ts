@@ -13,6 +13,9 @@ export const POLZA_BASE = clean(process.env['POLZA_BASE_URL']) || 'https://polza
 // 2026-11-30: GPT-6.2 Sol — по замеру вызов инструмента ~1,4 с (Gemini 3.5 Flash Lite ~1,3 с),
 // ответы заметно умнее; ~1 ₽ за реплику вместо ~0,1 ₽.
 const MODEL = clean(process.env['TAI_MODEL']) || 'openai/gpt-6.2-sol'
+// Голосовой режим: важнее всего первое слово. По замеру 2026-11-30 Claude Haiku 5.5 — 0,7–0,9 с
+// против 1,3–1,8 с у Sol; инструменты вызывает так же. Текстовый ассистент остаётся на Sol.
+export const VOICE_MODEL = clean(process.env['TAI_VOICE_MODEL']) || 'anthropic/claude-haiku-5.5'
 const REQUEST_TIMEOUT_MS = 45_000
 // Сколько ждать первое слово модели, прежде чем подстраховаться вторым запросом.
 const HEDGE_AFTER_MS = 5_000
@@ -57,6 +60,8 @@ interface ChatOpts {
   signal: AbortSignal
   /** 0.3 — точные ответы по цифрам; живой разговор с клиентом — выше. */
   temperature?: number
+  /** Своя модель вместо TAI_MODEL (голосовой режим — быстрая). */
+  model?: string
 }
 
 /** Запрос к модели → содержательные дельты потока (текст или части вызовов). */
@@ -65,7 +70,7 @@ async function* deltaStream(opts: ChatOpts, signal: AbortSignal): AsyncGenerator
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${opts.apiKey}` },
     body: JSON.stringify({
-      model: MODEL,
+      model: opts.model ?? MODEL,
       stream: true,
       max_tokens: opts.maxTokens,
       temperature: opts.temperature ?? 0.3,

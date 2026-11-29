@@ -2,7 +2,7 @@ import { Canvas, Circle, Group, LinearGradient, RadialGradient, rect, rrect, vec
 import { useIsFocused } from 'expo-router';
 import { memo, useEffect, useMemo } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { Easing, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { Easing, useAnimatedReaction, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { MARK_PARAMS, useAuraPalette, withAlpha, type TaiMarkState } from '@/lib/tai-aura';
 
@@ -17,6 +17,8 @@ type Props = {
   state?: TaiMarkState;
   /** Громкость голоса 0…1. Без неё в состоянии «Говорит» знак дышит сам. */
   level?: number;
+  /** То же, но живым значением UI-потока: громкость меняется 8 раз в секунду, и так экран не перерисовывается. */
+  levelValue?: SharedValue<number>;
   /**
    * Дышать в покое. По умолчанию знак в покое неподвижен: живым на экране должен быть
    * один знак (кнопка Tai в шапке, приветствие), остальные оживают, только когда Tai работает.
@@ -31,7 +33,7 @@ type Props = {
  * пишет — течёт, говорит — сфера дышит в такт голосу, готово — короткая вспышка.
  * Рисует Skia, движение считает UI-поток; вне экрана и при «Уменьшении движения» стоит.
  */
-export const TaiMark = memo(function TaiMark({ size = 22, state = 'idle', level, breathe = false, style }: Props) {
+export const TaiMark = memo(function TaiMark({ size = 22, state = 'idle', level, levelValue, breathe = false, style }: Props) {
   const pal = useAuraPalette();
   const reduce = useReducedMotion();
   const focused = useIsFocused();
@@ -44,7 +46,7 @@ export const TaiMark = memo(function TaiMark({ size = 22, state = 'idle', level,
   const glow = useSharedValue(start.glow);
   const flash = useSharedValue(0);
   const voice = useSharedValue(0);
-  const ownVoice = useSharedValue(level == null);
+  const ownVoice = useSharedValue(level == null && !levelValue);
   const phase = useSharedValue(0.6);
   const time = useSharedValue(0);
 
@@ -59,9 +61,17 @@ export const TaiMark = memo(function TaiMark({ size = 22, state = 'idle', level,
   }, [state, reduce, speed, spread, energy, glow, flash]);
 
   useEffect(() => {
-    ownVoice.set(level == null);
+    ownVoice.set(level == null && !levelValue);
     if (level != null) voice.set(withTiming(level, { duration: 90 }));
-  }, [level, ownVoice, voice]);
+  }, [level, levelValue, ownVoice, voice]);
+
+  useAnimatedReaction(
+    () => (levelValue ? levelValue.get() : -1),
+    (next) => {
+      if (next >= 0) voice.set(withTiming(next, { duration: 90 }));
+    },
+    [levelValue],
+  );
 
   const frame = useFrameCallback((info) => {
     const dt = Math.min(0.1, (info.timeSincePreviousFrame ?? 16) / 1000);

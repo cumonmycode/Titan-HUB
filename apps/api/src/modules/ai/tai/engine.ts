@@ -12,7 +12,7 @@ import type { TaiBlock, TaiEvent, TaiScreenContext } from './blocks.js'
 import { businessDates, systemPrompt } from './context.js'
 import { mskTime, num, rub } from './format.js'
 import { createApiCaller, forwardedHeaders, InternalApiError, type ApiCaller } from './internal.js'
-import { LlmError, resolveApiKey, streamChat, type LlmMessage, type LlmToolCall } from './llm.js'
+import { LlmError, resolveApiKey, streamChat, type LlmMessage, type LlmToolCall, VOICE_MODEL } from './llm.js'
 import { SpeechStream } from './speech.js'
 import { getTaiSettings } from './settings.js'
 import { FOLLOW_UPS, llmTools, SCREEN_SUGGESTIONS, toolsFor } from './tools/index.js'
@@ -176,7 +176,7 @@ export async function runTaiWith(env: TaiEnv, request: TaiRequest, emit: Emit, s
     const offerTools = round < MAX_ROUNDS - 1
     let text = ''
     let calls: LlmToolCall[] = []
-    for await (const chunk of streamChat({ apiKey, messages, tools: offerTools ? llmTools(tools) : [], maxTokens: request.voice ? 400 : 900, signal, temperature: env.temperature })) {
+    for await (const chunk of streamChat({ apiKey, messages, tools: offerTools ? llmTools(tools) : [], maxTokens: request.voice ? 400 : 900, signal, temperature: env.temperature, model: request.voice ? VOICE_MODEL : undefined })) {
       if (chunk.type === 'text') {
         text += chunk.text
         speech?.push(chunk.text)

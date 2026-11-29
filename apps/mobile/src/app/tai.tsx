@@ -3,7 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
@@ -309,12 +309,12 @@ export default function TaiScreen() {
 }
 
 /** Голосовой режим: живой текст, сфера Tai в такт голосу и кнопки «Готово»/«Стоп». */
-function VoiceBar({ phase, transcript, level, onDone, onStop }: { phase: string; transcript: string; level: number; onDone: () => void; onStop: () => void }) {
+function VoiceBar({ phase, transcript, level, onDone, onStop }: { phase: string; transcript: string; level: SharedValue<number>; onDone: () => void; onStop: () => void }) {
   const accent = useAccentHex();
   const caption = phase === 'listening' ? transcript || 'Говорите…' : phase === 'thinking' ? 'Tai думает…' : 'Tai отвечает…';
   return (
     <GlassCard style={styles.voice}>
-      <TaiMark size={44} state={phase === 'thinking' ? 'think' : 'speak'} level={phase === 'listening' ? level : undefined} />
+      <TaiMark size={44} state={phase === 'thinking' ? 'think' : 'speak'} levelValue={phase === 'listening' ? level : undefined} />
       <Text style={[type.body, transcript && phase === 'listening' ? styles.label : styles.secondary, styles.flex]} numberOfLines={3}>
         {caption}
       </Text>
