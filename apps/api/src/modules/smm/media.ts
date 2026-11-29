@@ -10,7 +10,7 @@
 import { sql, type Database } from '@titan/database'
 import { readStoredMedia, storeMediaBuffer, storeRemoteMedia } from '../../lib/imageStore.js'
 import { generateImage, pollVideo } from './ai.js'
-import { insertMedia, loadPost, nextSort, pendingMedia, setPostProgress, unselectSlot, updateMedia, updatePost } from './db.js'
+import { insertMedia, loadPost, nextSort, pendingMedia, rows, setPostProgress, unselectSlot, updateMedia, updatePost } from './db.js'
 import { pickZoneRefs } from './zone-refs.js'
 import { clubLayout, listZones, oldVenues, type Zone } from './knowledge.js'
 import { peopleRefs } from './people.js'
@@ -31,6 +31,9 @@ export async function clubLogo(db: Database): Promise<string | null> {
 
 export type ArchiveMode = 'as_is' | 'edit' | 'inspire'
 
+/** Где сцена: в клубе (по умолчанию — наш зал), вне клуба или графика без фото-сцены. */
+export type ImagePlace = 'club' | 'outside' | 'graphic'
+
 export interface ImageJob {
   prompt: string
   sort: number
@@ -38,6 +41,8 @@ export interface ImageJob {
   zone?: Zone
   /** Номера ракурсов зоны (фото с 1), с которых сцена видна лучше всего — их фото идут в референсы первыми. */
   views?: number[]
+  /** Где сцена; не указано — в клубе. */
+  place?: ImagePlace
   /** Имена людей клуба в кадре — их фото идут образцом лиц (только с согласия). */
   people?: string[]
   /** Нужен логотип клуба на картинке. */
@@ -67,7 +72,7 @@ interface ImageEnv {
   layout: string
   /** Старые залы клуба словами владельца — не рисовать. */
   oldVenues: string
-  /** Наш зал по умолчанию — для сцен по мотивам фото старого зала без выбранной зоны. */
+  /** Наш зал по умолчанию — для сцен в клубе без выбранной зоны (и по мотивам фото старого зала). */
   homeZone?: Zone
 }
 
@@ -80,11 +85,12 @@ async function editArchive(db: Database, job: ImageJob & { photo: LibraryPhoto }
 
 /** Сцена через режиссёра: подробный промпт, наши фото помещения, проверка и одна правка. */
 async function sceneArt(db: Database, job: ImageJob, aspect: string, env: ImageEnv, note: string) {
-  // Фото старого зала — только люди: место всегда наш нынешний зал.
-  const zone = job.zone ?? (job.photo?.oldVenue ? env.homeZone : undefined)
+  const place = job.place ?? 'club'
+  // Сцена в клубе без зоны (и по мотивам фото старого зала) — в нашем основном зале, не в выдуманном.
+  const zone = place === 'club' || job.photo?.oldVenue ? (job.zone ?? env.homeZone) : undefined
   const refs = pickZoneRefs(zone, { views: job.views, scene: job.prompt })
   // Генератор берёт до 8 референсов: людей не больше двух (по 2 фото), чтобы хватило места помещению и логотипу.
-  const people = (await peopleRefs(db, job.people ?? [])).slice(0, MAX_PEOPLE)
+  const people = place === 'graphic' ? [] : (await peopleRefs(db, job.people ?? [])).slice(0, MAX_PEOPLE)
   return renderScene(db, {
     intent: job.prompt,
     aspect,
@@ -106,6 +112,7 @@ async function imageInto(db: Database, post: Pick<SmmPost, 'id' | 'format'>, job
   // Править фото старого зала нельзя — там осталось бы старое место; берём людей в новую сцену.
   const asEdit = job.photo && job.mode === 'edit' && !job.photo.oldVenue
   const mediaId = await insertMedia(db, { postId: post.id, kind: 'image', source: 'ai', status: 'pending', aspect, prompt: job.prompt, sort: job.sort })
+  await db.execute(sql`UPDATE smm_media SET job = ${JSON.stringify(jobSpec(job))}::jsonb WHERE id = ${mediaId}::uuid`)
   try {
     const generated = asEdit && job.photo ? await editArchive(db, { ...job, photo: job.photo }, aspect, env.logo, note) : await sceneArt(db, job, aspect, env, note)
     await db.execute(sql`UPDATE smm_media SET prompt = ${generated.prompt} WHERE id = ${mediaId}::uuid`)
@@ -128,7 +135,7 @@ const IMAGE_CONCURRENCY = 3
  * Хоть одна получилась — успех; иначе бросаем последнюю ошибку.
  */
 export async function generateImages(db: Database, post: Pick<SmmPost, 'id' | 'format'>, jobs: ImageJob[], range: { from: number; to: number } = { from: 5, to: 95 }): Promise<void> {
-  const needsHome = jobs.some((j) => j.photo?.oldVenue && !j.zone)
+  const needsHome = jobs.some((j) => !j.zone && ((j.place ?? 'club') === 'club' || j.photo?.oldVenue))
   const [logo, layout, old, zones] = await Promise.all([
     jobs.some((j) => j.logo) ? clubLogo(db) : null,
     jobs.some((j) => j.zone || needsHome) ? clubLayout(db) : '',
@@ -159,15 +166,57 @@ export async function generateImages(db: Database, post: Pick<SmmPost, 'id' | 'f
   if (!done && lastError) throw lastError
 }
 
-/** Новый вариант одной картинки (по умолчанию — первой) по её же или новому промпту. */
+/** Задание картинки — хранится рядом с ней, чтобы «Перерисовать» повторило то же самое. */
+interface JobSpec {
+  intent: string
+  zoneId?: string
+  views?: number[]
+  people?: string[]
+  place?: ImagePlace
+  logo?: boolean
+  photoId?: string
+  mode?: ArchiveMode
+}
+
+const jobSpec = (job: ImageJob): JobSpec => ({
+  intent: job.prompt,
+  zoneId: job.zone?.id,
+  views: job.views,
+  people: job.people,
+  place: job.place,
+  logo: job.logo,
+  photoId: job.photo?.id,
+  mode: job.mode,
+})
+
+/** Задание по сохранённому: зона и фото архива — заново из базы (могли поменяться). */
+async function jobFromSpec(db: Database, spec: JobSpec, prompt: string, sort: number): Promise<ImageJob> {
+  const [zones, photos] = await Promise.all([spec.zoneId ? listZones(db) : Promise.resolve([] as Zone[]), spec.photoId ? libraryPhotos(db, [spec.photoId]) : Promise.resolve([])])
+  return {
+    prompt,
+    sort,
+    zone: zones.find((z) => z.id === spec.zoneId),
+    views: spec.views,
+    people: spec.people,
+    place: spec.place,
+    logo: spec.logo,
+    photo: photos[0],
+    mode: photos[0] ? spec.mode : undefined,
+  }
+}
+
+/** Новый вариант одной картинки (по умолчанию — первой): то же задание (зал, люди), замысел — прежний или новый. */
 export async function regenerateImage(db: Database, postId: string, opts: { mediaId?: string; prompt?: string }): Promise<void> {
   const post = await loadPost(db, postId, true)
   if (!post) throw new SmmError('Публикация не найдена', 404)
   const images = post.media.filter((m) => m.kind === 'image')
   const target = opts.mediaId ? images.find((m) => m.id === opts.mediaId) : images.find((m) => m.selected) ?? images[0]
-  const prompt = opts.prompt?.trim() || (target?.source === 'ai' ? target.prompt : null) || post.visual
+  const [row] = target ? rows<{ job: JobSpec | null }>(await db.execute(sql`SELECT job FROM smm_media WHERE id = ${target.id}::uuid`)) : []
+  const spec = row?.job ?? null
+  const prompt = opts.prompt?.trim() || spec?.intent || (target?.source === 'ai' ? target.prompt : null) || post.visual
   if (!prompt) throw new SmmError('Нечего рисовать — опишите картинку', 400)
-  await generateImages(db, post, [{ prompt, sort: target?.sort ?? 0 }])
+  const sort = target?.sort ?? 0
+  await generateImages(db, post, [spec ? await jobFromSpec(db, spec, prompt, sort) : { prompt, sort }])
 }
 
 /** Фото из архива — в публикацию вручную: встаёт последним (или заменяет позицию). */

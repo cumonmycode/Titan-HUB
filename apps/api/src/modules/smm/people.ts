@@ -143,7 +143,7 @@ export function peopleText(people: Person[]): string {
   const allowed = people.filter((p) => p.name.trim() && p.consent && p.photos > 0)
   if (!allowed.length) return ''
   return [
-    'Люди клуба, которых можно показать на картинке (есть их фото и согласие) — имена ставь в "people", только если сцена про них:',
+    'Люди клуба, которых можно показать на картинке (есть их фото и согласие, лица будут настоящими) — имена ставь в "people":',
     allowed.map((p) => `${p.name}${p.note ? ` — ${p.note}` : ''}`).join('; '),
   ].join('\n')
 }
@@ -153,5 +153,11 @@ export async function peopleRefs(db: Database, names: string[]): Promise<{ name:
   if (!names.length) return []
   const wanted = new Set(names.map((n) => n.trim().toLowerCase()).filter(Boolean))
   const people = (await listPeople(db)).filter((p) => p.consent && wanted.has(p.name.trim().toLowerCase()))
-  return Promise.all(people.map(async (p) => ({ name: p.name, urls: (await personPhotos(db, p.id)).slice(0, PERSON_REFS).map((ph) => ph.url) })))
+  return Promise.all(people.map(async (p) => ({ name: p.name, urls: (await faceShots(db, p.id)).map((ph) => ph.url) })))
+}
+
+/** Лучшие фото лица человека: где лицо крупнее всего (портрет, а не групповое фото). */
+async function faceShots(db: Database, id: string): Promise<PersonPhoto[]> {
+  const area = (p: PersonPhoto) => (p.face ? p.face.w * p.face.h : 0)
+  return (await personPhotos(db, id)).sort((a, b) => area(b) - area(a)).slice(0, PERSON_REFS)
 }

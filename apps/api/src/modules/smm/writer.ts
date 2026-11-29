@@ -11,7 +11,7 @@ import { addComment, claimPost, listComments, listPosts, loadPost, remember, set
 import { datesBetween, datesText } from './holidays.js'
 import { knowledgeText, listZones, similarPastPosts, usableZones, zoneByCode, type Zone } from './knowledge.js'
 import { archiveCandidates, archiveLine, type LibraryPhoto } from './library.js'
-import { generateImages, type ImageJob } from './media.js'
+import { generateImages, type ImageJob, type ImagePlace } from './media.js'
 import { listPeople, peopleText } from './people.js'
 import { DIRECTIONS, FORMAT_LABEL, FORMAT_RULES, HOOK_FORMULAS, PLATFORM_LABEL, PLATFORM_RULES, VISUAL_RULES, systemPrompt, todayLine, whenLine } from './prompts.js'
 import { humanize, lintText } from './style.js'
@@ -20,6 +20,8 @@ import { MEMORY_KINDS, SmmError, step, type ReelScript, type SmmPost } from './t
 const ImageSchema = z.object({
   prompt: z.string().max(6000).optional(),
   zone: z.string().max(8).nullable().optional(),
+  /** Где сцена: в клубе (по умолчанию), вне клуба или графика. Неизвестное значение — как клуб. */
+  place: z.string().max(20).optional(),
   /** Номера ракурсов зоны. Без ограничений в схеме: лишние и несуществующие номера отбросит pickZoneRefs, а кривой ответ не уронит публикацию. */
   views: z.array(z.number()).optional(),
   /** Имена людей клуба в кадре (только подписанные и согласные — остальных отбросит peopleRefs). */
@@ -57,13 +59,16 @@ const ARCHIVE_RULES = [
   'Живые фото людей клуба цепляют сильнее нарисованных: анонсы вечеров, итоги турниров, атмосфера, отзывы, люди клуба — сначала архив. С нуля рисуй, только если в архиве нет подходящего (правила, инфографика, мемы). Одно фото — в одну позицию.',
 ].join('\n')
 
+/** «outside» и «graphic» — как сказала модель; всё остальное (и пусто) — сцена у нас в клубе. */
+const placeOf = (place: string | undefined): ImagePlace => (place === 'outside' || place === 'graphic' ? place : 'club')
+
 /** Картинки из ответа модели — в задания: «Ф3» — третье найденное фото архива, «З2» — вторая зона клуба. */
 function toJobs(images: ImageSpec[], candidates: LibraryPhoto[], zones: Zone[], sortOf: (image: ImageSpec & { slot?: number }, i: number) => number): ImageJob[] {
   return images
     .map((image, i) => {
       const photo = image.photo ? candidates[Number(image.photo.replace(/\D/g, '')) - 1] : undefined
       const zone = zoneByCode(zones, image.zone ?? undefined)
-      const job: ImageJob = { prompt: image.prompt ?? '', sort: sortOf(image, i), zone: zone && usableZones([zone]).length ? zone : undefined, views: image.views, people: image.people, logo: image.logo }
+      const job: ImageJob = { prompt: image.prompt ?? '', sort: sortOf(image, i), zone: zone && usableZones([zone]).length ? zone : undefined, views: image.views, people: image.people, place: placeOf(image.place), logo: image.logo }
       return photo ? { ...job, photo, mode: image.mode ?? 'as_is' } : job
     })
     .filter((job) => job.photo || job.prompt.trim().length >= 10)
@@ -221,9 +226,9 @@ const contextLines = (ctx: WriteContext): string[] => [
 
 /** Форма одной картинки в ответе: зона и логотип — если есть зоны; Ф-код — если есть архив. */
 function imageShape(ctx: WriteContext): string {
-  const zone = usableZones(ctx.zones).length ? ', "zone": "З-код, только если сцена у нас в клубе, иначе null", "views": [номера ракурсов зоны, 1–3, если у зоны описаны ракурсы], "logo": false' : ', "logo": false'
+  const zone = usableZones(ctx.zones).length ? ', "place": "club|outside|graphic", "zone": "З-код зоны для club", "views": [номера ракурсов зоны, 1–3], "logo": false' : ', "logo": false'
   const archive = ctx.archive.length ? ', "photo": "Ф-код, если берёшь фото архива", "mode": "as_is|edit|inspire"' : ''
-  const people = ctx.people ? ', "people": ["имена людей клуба в кадре, если сцена про них"]' : ''
+  const people = ctx.people ? ', "people": ["1–2 имени людей клуба в кадре"]' : ''
   return `{"prompt": "замысел кадра"${zone}${people}${archive}}`
 }
 

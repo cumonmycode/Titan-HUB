@@ -16,6 +16,7 @@ import { clubTitle } from './context.js'
 import { insertMedia, loadPost, nextSort, setPostProgress, updatePost } from './db.js'
 import { pickZoneRefs } from './zone-refs.js'
 import { clubLayout, listZones, oldVenues, usableZones, zoneByCode, zonesText } from './knowledge.js'
+import { listPeople, peopleRefs, peopleText } from './people.js'
 import { renderScene } from './scene.js'
 import { mafiaKnowledge } from './mafia.js'
 import { FORMAT_LABEL, PLATFORM_LABEL } from './prompts.js'
@@ -30,6 +31,8 @@ const PlanSchema = z.object({
   zone: z.string().max(8).nullable().optional(),
   /** Номера ракурсов зоны. Без ограничений в схеме: лишние и несуществующие номера отбросит pickZoneRefs, а кривой ответ не уронит публикацию. */
   views: z.array(z.number()).optional(),
+  /** Люди клуба в кадре (только подписанные и согласные — остальных отбросит peopleRefs). */
+  people: z.array(z.string().max(80)).optional(),
   usePostImage: z.boolean().optional(),
   keyframe: z.string().min(40).max(3000),
   prompt: z.string().min(200).max(4000),
@@ -52,8 +55,8 @@ const VEO_RULES = [
 
 /** Зона — только когда сюжет действительно у нас в клубе. */
 export const ZONE_CHOICE = [
-  'Зона клуба ("zone", код З1…) — только если этого требует сюжет или тема: игра, турнир, вечер, ДР или корпоратив у нас, показ помещения, бар, кабинки.',
-  'Если сцена не про наш клуб (поздравление, мем, правило игры, атмосфера, улица, люди вне клуба) — "zone": null, место придумай под сюжет.',
+  'Сцена по умолчанию — у нас в клубе: "zone" — код зоны (игра и стол — игровой зал, бар — зал с баром, кабинки — кабинка), "views" — 1–3 ракурса зоны для первого кадра.',
+  '"zone": "outside" — только если сам замысел требует другого места (улица, дом, природа). Без зоны сцена встанет в наш основной зал.',
 ].join(' ')
 
 /** Живое вертикальное фото публикации (архив или своё) — с него можно начать видео. */
@@ -68,7 +71,7 @@ export async function makePostVideo(db: Database, postId: string, wish?: string)
   if (!post) throw new SmmError('Публикация не найдена', 404)
   try {
     await setPostProgress(db, post.id, step('Продумываю сцену видео', 3, 15, 15))
-    const [name, zones, layout, old] = await Promise.all([clubTitle(db), listZones(db), clubLayout(db), oldVenues(db)])
+    const [name, zones, layout, old, people] = await Promise.all([clubTitle(db), listZones(db), clubLayout(db), oldVenues(db), listPeople(db).catch(() => [])])
     const ownFrame = postImageFrame(post)
     const plan = await chatJson(db, {
       system: `Ты — Tai, SMM-менеджер и режиссёр коротких видео клуба мафии «${name}». Ставишь задачу видеомодели так, чтобы ролик выглядел как настоящая съёмка в нашем клубе. Ответ — один JSON.`,
@@ -83,6 +86,7 @@ export async function makePostVideo(db: Database, postId: string, wish?: string)
         post.script ? `Сценарий: зацепка «${post.script.hook}»; кадры: ${post.script.shots.map((s, i) => `${i + 1}) ${s.text}`).join(' ')}` : '',
         wish ? `Пожелание к видео: ${wish}` : '',
         zonesText(zones, layout),
+        peopleText(people),
         old ? `Старые залы клуба — их больше нет: в Avoid промпта видео запрети их приметы по-английски (${old}).` : '',
         usableZones(zones).length ? ZONE_CHOICE : 'Фото зон клуба ещё нет: если сцена в клубе — опиши помещение как тёмный уютный клуб мафии с игровым столом.',
         ownFrame ? 'У публикации есть живое вертикальное фото — "usePostImage": true, если сцену можно начать с него (тогда keyframe опиши по этому фото).' : '',
@@ -90,15 +94,17 @@ export async function makePostVideo(db: Database, postId: string, wish?: string)
         '',
         VEO_RULES,
         '',
-        'Ответ — JSON: {"scene": "одной-двумя фразами по-русски, что в ролике", "zone": "З2" | null, "views": [номера 1–3 ракурсов зоны для первого кадра], "usePostImage": false, "keyframe": "...", "prompt": "..."}',
+        'Ответ — JSON: {"scene": "одной-двумя фразами по-русски, что в ролике", "zone": "З2" | "outside", "views": [номера 1–3 ракурсов зоны для первого кадра], "people": ["1–2 имени людей клуба в кадре"], "usePostImage": false, "keyframe": "...", "prompt": "..."}',
       ].filter(Boolean).join('\n'),
     })
-    const zone = zoneByCode(zones, plan.zone ?? undefined)
+    // Не указал зону (и не «outside») — сцена в нашем основном зале, не в выдуманном помещении.
+    const home = [...zones].sort((a, b) => b.photos.length - a.photos.length)[0]
+    const zone = plan.zone === 'outside' ? undefined : (zoneByCode(zones, plan.zone ?? undefined) ?? (home?.photos.length ? home : undefined))
     let firstFrame = plan.usePostImage && ownFrame ? ownFrame : null
     if (!firstFrame) {
       await setPostProgress(db, post.id, step('Делаю первый кадр в клубе', 15, 35, 60))
       const refs = pickZoneRefs(zone, { views: plan.views, scene: plan.keyframe })
-      const frame = await renderScene(db, { intent: `${plan.keyframe}\nПервый кадр видео: без текста, надписей и логотипов.`, aspect: VIDEO_ASPECT, zone, refs, layout: zone ? layout : '', oldVenues: old }, `кадр видео ${post.id}`)
+      const frame = await renderScene(db, { intent: `${plan.keyframe}\nПервый кадр видео: без текста, надписей и логотипов.`, aspect: VIDEO_ASPECT, zone, refs, layout: zone ? layout : '', oldVenues: old, people: (await peopleRefs(db, plan.people ?? [])).slice(0, 2) }, `кадр видео ${post.id}`)
       const stored = await storeRemoteMedia(frame.url)
       if (!stored.ok) throw new SmmError(`Первый кадр не сохранился: ${stored.error}`, 502)
       firstFrame = stored.url

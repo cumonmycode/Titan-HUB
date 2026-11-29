@@ -12,9 +12,14 @@ import { z } from 'zod'
 import { chatJson, generateImage, type ChatPart } from './ai.js'
 import { zoneDescription, type Zone, type ZonePhoto } from './knowledge.js'
 
-/** Ниже этой оценки (из 10) картинку перерисовываем один раз. */
-const PASS_SCORE = 7
+/** Ниже этой оценки (из 10) картинку перерисовываем — владелец просит качество выше цены. */
+const PASS_SCORE = 8
+/** Сколько раз максимум перерисовываем с правками проверки. */
+const MAX_FIXES = 2
 const LAYOUT_LIMIT = 900
+
+/** Номерки игроков на столе — генератор любит повторять одну цифру. */
+export const NUMBER_PLATES = 'Player number plates (if any): every player has a different number, 1 to 10 in order around the table, no repeats; if the plates are small in frame, show them turned sideways or out of focus so the digits are not readable rather than wrong.'
 
 /** Фотореализм — общий блок для всех живых сцен. */
 export const REALISM = [
@@ -110,7 +115,8 @@ export async function directScene(db: Database, input: SceneInput): Promise<Scen
         'Напиши промпт ПО-АНГЛИЙСКИ, 150–320 слов, абзацами в таком порядке:',
         '1) Shot — тип кадра (репортаж с вечера, портрет, деталь), где стоит камера и на какой высоте, куда смотрит, объектив (24/35/50/85mm) и диафрагма, крупность, композиция под формат.',
         '2) Location — помещение точно как на референсах: стены, пол, мебель, двери, декор, источники света; укажи, с какого изображения брать геометрию («match image N exactly»). Ничего не выдумывай вместо настоящего.',
-        '3) People — сколько, возраст, одежда (как на вечерах клуба: casual, smart casual), позы, действия, эмоции, куда смотрят, руки и предметы (карточки ролей, маски, бокалы). Лица естественные, не позируют в камеру, если замысел не требует.',
+        '3) People — сколько, возраст, одежда (как на вечерах клуба: casual, smart casual), позы, действия, эмоции, куда смотрят, руки и предметы (карточки ролей, маски, бокалы). Лица естественные, не позируют в камеру, если замысел не требует. Если среди референсов есть фото конкретных людей — назови их в кадре по номеру изображения («the man from image 1, same face, hairstyle and build») и сделай их узнаваемыми и на переднем плане.',
+        `   ${NUMBER_PLATES}`,
         '4) Light & color — реальный свет этого помещения, цветовая температура.',
         `5) Realism — включи дословно: ${REALISM}`,
         `6) Avoid — включи дословно: ${AVOID}${input.oldVenues ? ` И отдельной фразой по-английски запрети приметы старых залов клуба (их больше нет): ${input.oldVenues}` : ''}`,
@@ -137,7 +143,8 @@ export async function reviewImage(db: Database, url: string, plan: ScenePlan, in
         `Замысел: ${input.intent}`,
         input.oldVenues ? `Старые залы клуба (их больше нет, на картинке их быть не должно): ${input.oldVenues}` : '',
         'Первое изображение — результат генерации. Остальные — настоящие фото, на которые он должен опираться (помещение, люди, логотип).',
-        'Оцени от 0 до 10, насколько результат — настоящая фотография этого помещения: геометрия и материалы как на настоящих фото, свет, кожа и лица, руки, нет мусора и текста, нет примет старых залов, замысел выполнен.',
+        'Оцени от 0 до 10, насколько результат — настоящая фотография этого помещения: геометрия и материалы как на настоящих фото, свет, кожа и лица, руки, нет мусора и текста, нет примет старых залов, люди с фото-референсов узнаваемы, замысел выполнен.',
+        'Номерки игроков: если на картинке читаются одинаковые номера (1 1 1) или номера не по порядку — это грубая ошибка, оценка не выше 5, и в issues — как исправить.',
         'issues — конкретные правки по-английски для генератора (что исправить), не больше 5. Ответ — JSON: {"score": 0–10, "issues": ["..."]}',
       ].filter(Boolean).join('\n'),
     },
@@ -160,21 +167,25 @@ export interface RenderedScene {
   prompt: string
 }
 
-/** Режиссёр → генерация → проверка; не прошла — одна перерисовка с правками (берём лучшую). */
+/** Режиссёр → генерация → проверка; не прошла — до MAX_FIXES перерисовок с правками, берём лучшую по оценке. */
 export async function renderScene(db: Database, input: SceneInput, note: string): Promise<RenderedScene> {
   const plan = await directScene(db, input)
   const first = await generateImage(db, { prompt: plan.prompt, aspect: input.aspect, references: plan.references, note })
   if (!plan.photoreal) return { ...first, prompt: plan.prompt }
-  const review = await reviewImage(db, first.url, plan, input)
-  if (review.score >= PASS_SCORE || !review.issues.length) return { ...first, prompt: plan.prompt }
-  const fixed = `${plan.prompt}\n\nFix these problems of the previous attempt: ${review.issues.join('; ')}`
-  try {
-    const second = await generateImage(db, { prompt: fixed, aspect: input.aspect, references: plan.references, note: `${note}, правка` })
-    const again = await reviewImage(db, second.url, plan, input)
-    const better = again.score >= review.score ? second : first
-    return { ...better, cost: first.cost + second.cost, prompt: better === second ? fixed : plan.prompt }
-  } catch (error) {
-    console.warn('[smm] перерисовка не вышла, оставляю первую', error instanceof Error ? error.message : error)
-    return { ...first, prompt: plan.prompt }
+  let review = await reviewImage(db, first.url, plan, input)
+  let best = { ...first, prompt: plan.prompt, score: review.score }
+  let cost = first.cost
+  for (let attempt = 1; attempt <= MAX_FIXES && review.score < PASS_SCORE && review.issues.length; attempt += 1) {
+    const fixed = `${plan.prompt}\n\nFix these problems of the previous attempt: ${review.issues.join('; ')}`
+    try {
+      const next = await generateImage(db, { prompt: fixed, aspect: input.aspect, references: plan.references, note: `${note}, правка ${attempt}` })
+      cost += next.cost
+      review = await reviewImage(db, next.url, plan, input)
+      if (review.score >= best.score) best = { ...next, prompt: fixed, score: review.score }
+    } catch (error) {
+      console.warn('[smm] перерисовка не вышла, оставляю лучшую', error instanceof Error ? error.message : error)
+      break
+    }
   }
+  return { url: best.url, model: best.model, prompt: best.prompt, cost }
 }
