@@ -10,7 +10,8 @@ import { rows } from './db.js'
 import { mafiaKnowledge } from './mafia.js'
 import { SmmError, type SmmProgress } from './types.js'
 
-export type KnowledgeKey = 'club' | 'socials'
+/** club — портрет клуба, socials — что было в соцсетях, layout — планировка клуба словами владельца. */
+export type KnowledgeKey = 'club' | 'socials' | 'layout'
 
 export interface KnowledgeDoc {
   key: KnowledgeKey
@@ -25,6 +26,10 @@ export interface KnowledgeDoc {
 export interface ZonePhoto {
   id: string
   url: string
+  /** Ракурс: где стоит камера, куда смотрит, что слева, справа и в глубине. */
+  view: string
+  /** Ракурс описал владелец — Tai его не перезаписывает. */
+  viewByOwner: boolean
 }
 
 export interface Zone {
@@ -103,7 +108,7 @@ export async function saveAiText(db: Database, key: KnowledgeKey, text: string, 
 export async function listZones(db: Database): Promise<Zone[]> {
   const [zoneRows, photoRows] = await Promise.all([
     db.execute(sql`SELECT * FROM smm_zones ORDER BY sort, created_at`).then((r) => rows<Row>(r)),
-    db.execute(sql`SELECT id, zone_id, url FROM smm_zone_photos ORDER BY sort, created_at`).then((r) => rows<Row>(r)),
+    db.execute(sql`SELECT id, zone_id, url, view, view_by_owner FROM smm_zone_photos ORDER BY sort, created_at`).then((r) => rows<Row>(r)),
   ])
   return zoneRows.map((z, i) => ({
     id: String(z['id']),
@@ -113,7 +118,7 @@ export async function listZones(db: Database): Promise<Zone[]> {
     ownerText: String(z['owner_text'] ?? ''),
     aiText: String(z['ai_text'] ?? ''),
     anchor: String(z['anchor'] ?? ''),
-    photos: photoRows.filter((p) => String(p['zone_id']) === String(z['id'])).map((p) => ({ id: String(p['id']), url: String(p['url']) })),
+    photos: photoRows.filter((p) => String(p['zone_id']) === String(z['id'])).map((p) => ({ id: String(p['id']), url: String(p['url']), view: String(p['view'] ?? ''), viewByOwner: p['view_by_owner'] === true })),
     progress: (z['progress'] as SmmProgress | null) ?? null,
     error: (z['error'] as string | null) ?? null,
     aiAt: iso(z['ai_at']),
@@ -152,6 +157,24 @@ export async function removeZonePhoto(db: Database, zoneId: string, photoId: str
   await db.execute(sql`DELETE FROM smm_zone_photos WHERE id = ${photoId}::uuid AND zone_id = ${zoneId}::uuid`)
 }
 
+/** Ракурс фото словами владельца; пустой текст — снова отдать ракурс Tai. */
+export async function setPhotoViewByOwner(db: Database, zoneId: string, photoId: string, view: string): Promise<void> {
+  await db.execute(sql`
+    UPDATE smm_zone_photos SET view = ${view}, view_by_owner = ${view.length > 0}
+    WHERE id = ${photoId}::uuid AND zone_id = ${zoneId}::uuid
+  `)
+}
+
+/** Ракурсы, которые Tai увидел на фото: только там, где владелец не писал сам. */
+export async function savePhotoViewsByAi(db: Database, zoneId: string, views: { photoId: string; view: string }[]): Promise<void> {
+  for (const { photoId, view } of views) {
+    await db.execute(sql`
+      UPDATE smm_zone_photos SET view = ${view}
+      WHERE id = ${photoId}::uuid AND zone_id = ${zoneId}::uuid AND NOT view_by_owner
+    `)
+  }
+}
+
 export async function setZoneProgress(db: Database, id: string, progress: SmmProgress | null, error: string | null = null): Promise<void> {
   await db.execute(sql`UPDATE smm_zones SET progress = ${progress ? JSON.stringify(progress) : null}::jsonb, error = ${error}, updated_at = now() WHERE id = ${id}::uuid`)
 }
@@ -166,19 +189,34 @@ export const zoneDescription = (z: Zone): string => [z.ownerText.trim() && `от
 /** Зоны с фото или описанием — только их можно предлагать как место для картинки. */
 export const usableZones = (zones: Zone[]): Zone[] => zones.filter((z) => z.photos.length || z.ownerText.trim() || z.aiText.trim())
 
-export function zonesText(zones: Zone[]): string {
+/** Ракурсы зоны для выбора: «1 — от бара к входу…; 2 — …». Пусто, если ни одно фото не описано. */
+export function zoneViewsText(zone: Zone): string {
+  const described = zone.photos.map((p, i) => (p.view.trim() ? `${i + 1} — ${p.view.trim()}` : '')).filter(Boolean)
+  return described.length ? `ракурсы фото: ${described.join('; ')}` : ''
+}
+
+/** Планировка клуба словами владельца — как зоны связаны между собой. */
+export async function clubLayout(db: Database): Promise<string> {
+  return (await getDoc(db, 'layout')).ownerText.trim()
+}
+
+export function zonesText(zones: Zone[], layout = ''): string {
   const usable = usableZones(zones)
   if (!usable.length) return ''
   return [
-    'Интерьер клуба — как выглядят помещения (код зоны ставь в "zone", только когда сцена по сюжету у нас в клубе — тогда картинка будет в нашем помещении):',
-    ...usable.map((z) => `${z.code} ${z.title}${z.photos.length ? ` (${z.photos.length} фото)` : ''}: ${zoneDescription(z) || 'описания пока нет — опирайся на фото'}`),
-  ].join('\n')
+    'Интерьер клуба — как выглядят помещения (код зоны ставь в "zone", только когда сцена по сюжету у нас в клубе — тогда картинка будет в нашем помещении; в "views" — номера 1–3 ракурсов этой зоны, с которых сцена видна лучше всего):',
+    layout && `Планировка клуба: ${layout}`,
+    ...usable.map((z) => {
+      const views = zoneViewsText(z)
+      return `${z.code} ${z.title}${z.photos.length ? ` (${z.photos.length} фото)` : ''}: ${zoneDescription(z) || 'описания пока нет — опирайся на фото'}${views ? `\n  ${views}` : ''}`
+    }),
+  ].filter(Boolean).join('\n')
 }
 
 /** Зона по коду из ответа модели: «З2», «з2», «2». */
 export function zoneByCode(zones: Zone[], code: string | undefined): Zone | undefined {
   if (!code) return undefined
-  const n = Number(code.replace(/\D/g, ''))
+  const n = Number(code.match(/\d+/)?.[0])
   return Number.isFinite(n) && n > 0 ? zones[n - 1] : undefined
 }
 
@@ -219,12 +257,12 @@ export interface KnowledgeOpts {
 
 /** «Что Tai знает»: портрет клуба, что было в соцсетях, интерьер, справка по мафии. */
 export async function knowledgeText(db: Database, opts: KnowledgeOpts): Promise<string> {
-  const [club, socials] = await Promise.all([getDoc(db, 'club'), getDoc(db, 'socials')])
+  const [club, socials, layout] = await Promise.all([getDoc(db, 'club'), getDoc(db, 'socials'), opts.zones ? clubLayout(db) : Promise.resolve('')])
   const portrait = [club.ownerText.trim() && `От владельца (главное, соблюдай):\n${club.ownerText.trim()}`, club.aiText.trim()].filter(Boolean).join('\n\n')
   return [
     portrait && `Портрет клуба:\n${portrait}`,
     socials.aiText.trim() && `Что уже было в наших соцсетях:\n${socials.aiText.trim()}`,
-    opts.zones ? zonesText(opts.zones) : '',
+    opts.zones ? zonesText(opts.zones, layout) : '',
     `Справка по мафии:\n${mafiaKnowledge(opts.mafia)}`,
   ].filter(Boolean).join('\n\n')
 }

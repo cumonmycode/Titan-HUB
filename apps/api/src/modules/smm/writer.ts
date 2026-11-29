@@ -19,6 +19,8 @@ import { MEMORY_KINDS, SmmError, step, type ReelScript, type SmmPost } from './t
 const ImageSchema = z.object({
   prompt: z.string().max(6000).optional(),
   zone: z.string().max(8).nullable().optional(),
+  /** Номера ракурсов зоны. Без ограничений в схеме: лишние и несуществующие номера отбросит pickZoneRefs, а кривой ответ не уронит публикацию. */
+  views: z.array(z.number()).optional(),
   logo: z.boolean().optional(),
   photo: z.string().max(8).optional(),
   mode: z.enum(['as_is', 'edit', 'inspire']).optional(),
@@ -58,7 +60,7 @@ function toJobs(images: ImageSpec[], candidates: LibraryPhoto[], zones: Zone[], 
     .map((image, i) => {
       const photo = image.photo ? candidates[Number(image.photo.replace(/\D/g, '')) - 1] : undefined
       const zone = zoneByCode(zones, image.zone ?? undefined)
-      const job: ImageJob = { prompt: image.prompt ?? '', sort: sortOf(image, i), zone: zone && usableZones([zone]).length ? zone : undefined, logo: image.logo }
+      const job: ImageJob = { prompt: image.prompt ?? '', sort: sortOf(image, i), zone: zone && usableZones([zone]).length ? zone : undefined, views: image.views, logo: image.logo }
       return photo ? { ...job, photo, mode: image.mode ?? 'as_is' } : job
     })
     .filter((job) => job.photo || job.prompt.trim().length >= 10)
@@ -212,7 +214,7 @@ const contextLines = (ctx: WriteContext): string[] => [
 
 /** Форма одной картинки в ответе: зона и логотип — если есть зоны; Ф-код — если есть архив. */
 function imageShape(ctx: WriteContext): string {
-  const zone = usableZones(ctx.zones).length ? ', "zone": "З-код, только если сцена у нас в клубе, иначе null", "logo": false' : ', "logo": false'
+  const zone = usableZones(ctx.zones).length ? ', "zone": "З-код, только если сцена у нас в клубе, иначе null", "views": [номера ракурсов зоны, 1–3, если у зоны описаны ракурсы], "logo": false' : ', "logo": false'
   const archive = ctx.archive.length ? ', "photo": "Ф-код, если берёшь фото архива", "mode": "as_is|edit|inspire"' : ''
   return `{"prompt": "подробный промпт картинки"${zone}${archive}}`
 }

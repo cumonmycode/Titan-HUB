@@ -16,7 +16,7 @@ import { mskDate } from './context.js'
 import { rows } from './db.js'
 import { datesBetween, listOwnDates } from './holidays.js'
 import { describeZoneInBackground } from './interior.js'
-import { addZone, addZonePhoto, getDoc, listZones, removeZone, removeZonePhoto, saveOwnerText, updateZone, zoneOr404 } from './knowledge.js'
+import { addZone, addZonePhoto, getDoc, listZones, removeZone, removeZonePhoto, saveOwnerText, setPhotoViewByOwner, updateZone, zoneOr404 } from './knowledge.js'
 import { MAFIA_SECTIONS, RULES_SOURCE } from './mafia.js'
 import { studyInBackground } from './study.js'
 import { SmmError } from './types.js'
@@ -36,9 +36,10 @@ function fail(c: Context<AppEnv>, error: unknown) {
 
 async function payload(c: Context<AppEnv>) {
   const db = c.var.db
-  const [club, socials, zones, upcoming, own, counts] = await Promise.all([
+  const [club, socials, layout, zones, upcoming, own, counts] = await Promise.all([
     getDoc(db, 'club'),
     getDoc(db, 'socials'),
+    getDoc(db, 'layout'),
     listZones(db),
     datesBetween(db, mskDate(), mskDate(Date.now() + DATES_AHEAD_DAYS * 86_400_000)),
     listOwnDates(db),
@@ -47,6 +48,7 @@ async function payload(c: Context<AppEnv>) {
   return {
     club,
     socials: { ...socials, posts: Object.fromEntries(counts.map((r) => [r.platform, Number(r.n)])) },
+    layout,
     zones,
     mafia: { source: RULES_SOURCE, sections: MAFIA_SECTIONS },
     dates: { upcoming, own },
@@ -60,6 +62,12 @@ knowledgeRouter.get('/knowledge', respond)
 /** Слова владельца о клубе — главный источник портрета. */
 knowledgeRouter.put('/knowledge/club', ownerOnly, zValidator('json', z.object({ ownerText: z.string().max(8000) })), async (c) => {
   await saveOwnerText(c.var.db, 'club', c.req.valid('json').ownerText.trim())
+  return respond(c)
+})
+
+/** Планировка клуба словами владельца: как зоны связаны, где двери. Идёт в описание зон и в промпты сцен. */
+knowledgeRouter.put('/knowledge/layout', ownerOnly, zValidator('json', z.object({ ownerText: z.string().max(4000) })), async (c) => {
+  await saveOwnerText(c.var.db, 'layout', c.req.valid('json').ownerText.trim())
   return respond(c)
 })
 
@@ -127,6 +135,19 @@ knowledgeRouter.delete('/zones/:zoneId/photos/:photoId', async (c) => {
     const photoId = c.req.param('photoId')
     if (!UUID.test(photoId)) return c.json({ error: 'Не найдено' }, 404)
     await removeZonePhoto(c.var.db, zone.id, photoId)
+    return respond(c)
+  } catch (error) {
+    return fail(c, error)
+  }
+})
+
+/** Ракурс фото своими словами; пустой — снова отдать ракурс Tai. */
+knowledgeRouter.patch('/zones/:zoneId/photos/:photoId', zValidator('json', z.object({ view: z.string().max(400) })), async (c) => {
+  try {
+    const zone = await zoneOr404(c.var.db, c.req.param('zoneId'))
+    const photoId = c.req.param('photoId')
+    if (!UUID.test(photoId) || !zone.photos.some((p) => p.id === photoId)) return c.json({ error: 'Не найдено' }, 404)
+    await setPhotoViewByOwner(c.var.db, zone.id, photoId, c.req.valid('json').view.trim())
     return respond(c)
   } catch (error) {
     return fail(c, error)

@@ -14,8 +14,9 @@ import { storeRemoteMedia } from '../../lib/imageStore.js'
 import { chatJson, generateImage, startVideo } from './ai.js'
 import { clubTitle } from './context.js'
 import { insertMedia, loadPost, nextSort, setPostProgress, updatePost } from './db.js'
-import { zoneRefs } from './interior.js'
-import { listZones, usableZones, zoneByCode, zoneDescription, zonesText } from './knowledge.js'
+import { pickZoneRefs } from './zone-refs.js'
+import { clubLayout, listZones, usableZones, zoneByCode, zonesText } from './knowledge.js'
+import { zonePrefix } from './media.js'
 import { mafiaKnowledge } from './mafia.js'
 import { FORMAT_LABEL, PLATFORM_LABEL } from './prompts.js'
 import { SmmError, step, type SmmPost } from './types.js'
@@ -27,6 +28,8 @@ const VIDEO_ETA_SEC = 150
 const PlanSchema = z.object({
   scene: z.string().min(20).max(600),
   zone: z.string().max(8).nullable().optional(),
+  /** Номера ракурсов зоны. Без ограничений в схеме: лишние и несуществующие номера отбросит pickZoneRefs, а кривой ответ не уронит публикацию. */
+  views: z.array(z.number()).optional(),
   usePostImage: z.boolean().optional(),
   keyframe: z.string().min(40).max(3000),
   prompt: z.string().min(200).max(4000),
@@ -65,7 +68,7 @@ export async function makePostVideo(db: Database, postId: string, wish?: string)
   if (!post) throw new SmmError('Публикация не найдена', 404)
   try {
     await setPostProgress(db, post.id, step('Продумываю сцену видео', 3, 15, 15))
-    const [name, zones] = await Promise.all([clubTitle(db), listZones(db)])
+    const [name, zones, layout] = await Promise.all([clubTitle(db), listZones(db), clubLayout(db)])
     const ownFrame = postImageFrame(post)
     const plan = await chatJson(db, {
       system: `Ты — Tai, SMM-менеджер и режиссёр коротких видео клуба мафии «${name}». Ставишь задачу видеомодели так, чтобы ролик выглядел как настоящая съёмка в нашем клубе. Ответ — один JSON.`,
@@ -79,22 +82,23 @@ export async function makePostVideo(db: Database, postId: string, wish?: string)
         post.visual ? `Визуал: ${post.visual}` : '',
         post.script ? `Сценарий: зацепка «${post.script.hook}»; кадры: ${post.script.shots.map((s, i) => `${i + 1}) ${s.text}`).join(' ')}` : '',
         wish ? `Пожелание к видео: ${wish}` : '',
-        zonesText(zones),
+        zonesText(zones, layout),
         usableZones(zones).length ? ZONE_CHOICE : 'Фото зон клуба ещё нет: если сцена в клубе — опиши помещение как тёмный уютный клуб мафии с игровым столом.',
         ownFrame ? 'У публикации есть живое вертикальное фото — "usePostImage": true, если сцену можно начать с него (тогда keyframe опиши по этому фото).' : '',
         `Справка по мафии (для правдоподобия сцены):\n${mafiaKnowledge('brief')}`,
         '',
         VEO_RULES,
         '',
-        'Ответ — JSON: {"scene": "одной-двумя фразами по-русски, что в ролике", "zone": "З2" | null, "usePostImage": false, "keyframe": "...", "prompt": "..."}',
+        'Ответ — JSON: {"scene": "одной-двумя фразами по-русски, что в ролике", "zone": "З2" | null, "views": [номера 1–3 ракурсов зоны для первого кадра], "usePostImage": false, "keyframe": "...", "prompt": "..."}',
       ].filter(Boolean).join('\n'),
     })
     const zone = zoneByCode(zones, plan.zone ?? undefined)
     let firstFrame = plan.usePostImage && ownFrame ? ownFrame : null
     if (!firstFrame) {
       await setPostProgress(db, post.id, step('Делаю первый кадр в клубе', 15, 35, 30))
-      const where = zone ? `Место — настоящее помещение клуба «${zone.title}» (референсы — его фото с разных ракурсов): сохрани планировку, мебель, цвета и свет как на фото. ${zoneDescription(zone).slice(0, 600)}\n` : ''
-      const frame = await generateImage(db, { prompt: `${where}${plan.keyframe}\nФотореализм: настоящая фотография, естественный свет помещения, живые фактуры. Без текста, надписей и логотипов на кадре.`, aspect: VIDEO_ASPECT, references: zoneRefs(zone), note: `кадр видео ${post.id}` })
+      const refs = pickZoneRefs(zone, { views: plan.views, scene: plan.keyframe })
+      const where = zone ? zonePrefix(zone, refs, layout) : ''
+      const frame = await generateImage(db, { prompt: `${where}${plan.keyframe}\nФотореализм: настоящая фотография, естественный свет помещения, живые фактуры. Без текста, надписей и логотипов на кадре.`, aspect: VIDEO_ASPECT, references: refs.map((p) => p.url), note: `кадр видео ${post.id}` })
       const stored = await storeRemoteMedia(frame.url)
       if (!stored.ok) throw new SmmError(`Первый кадр не сохранился: ${stored.error}`, 502)
       firstFrame = stored.url

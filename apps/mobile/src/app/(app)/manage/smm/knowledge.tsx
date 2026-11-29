@@ -78,6 +78,8 @@ export default function SmmKnowledgeScreen() {
           <Appear index={2}>
             <Interior
               zones={data.zones}
+              layout={data.layout?.ownerText ?? ''}
+              onEditLayout={() => router.push({ pathname: '/manage/smm/edit-text', params: { knowledge: 'layout' } })}
               isOwner={isOwner}
               onOpen={(zone) => router.push({ pathname: '/manage/smm/zone', params: { id: zone.id } })}
               onAdd={() =>
@@ -233,11 +235,27 @@ function ClubCard({ doc, isOwner, onEdit, onRefresh }: { doc: SmmKnowledgeDoc; i
   );
 }
 
-function Interior({ zones, isOwner, onOpen, onAdd }: { zones: SmmZone[]; isOwner: boolean; onOpen: (zone: SmmZone) => void; onAdd: () => void }) {
+interface InteriorProps {
+  zones: SmmZone[];
+  layout: string;
+  isOwner: boolean;
+  onOpen: (zone: SmmZone) => void;
+  onAdd: () => void;
+  onEditLayout: () => void;
+}
+
+function Interior({ zones, layout, isOwner, onOpen, onAdd, onEditLayout }: InteriorProps) {
   return (
     <>
       <SectionTitle title="Интерьер клуба" action={isOwner ? 'Добавить' : undefined} onAction={isOwner ? onAdd : undefined} />
       <Text style={[type.footnote, styles.secondary]}>Фото каждой зоны с разных ракурсов. Когда сюжет у вас в клубе — Tai рисует картинку и видео именно в этом помещении.</Text>
+      <Card>
+        <Text style={[type.headline, styles.label]}>Планировка клуба</Text>
+        <Text style={[type.subhead, layout ? styles.label : styles.secondary]} selectable numberOfLines={layout ? 6 : undefined}>
+          {layout || 'Как зоны связаны между собой: что за входом, куда ведут двери, где бар. Tai поймёт, что видно из каждой точки, и не перепутает помещения.'}
+        </Text>
+        {isOwner ? <ChipButton title={layout ? 'Изменить' : 'Описать'} icon="map" onPress={onEditLayout} /> : null}
+      </Card>
       {zones.map((zone) => (
         <Animated.View key={zone.id} layout={glide}>
           <PressScale onPress={() => onOpen(zone)} style={styles.zone} accessibilityRole="button" accessibilityLabel={zone.title}>

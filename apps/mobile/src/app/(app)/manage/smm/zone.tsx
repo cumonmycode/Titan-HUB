@@ -16,6 +16,8 @@ import { usePageGutter } from '@/lib/layout';
 import { useClubKey } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 import { knowledgeRequest, pickPhotos, uploadZonePhotos, useSmmKnowledge, type SmmZone } from '@/lib/smm-knowledge';
+
+type ZonePhoto = SmmZone['photos'][number];
 import { colors, space, type, useAccentHex } from '@/lib/theme';
 
 const COLUMNS = 3;
@@ -69,6 +71,24 @@ function ZoneView({ zone }: { zone: SmmZone }) {
       { text: 'Отмена', style: 'cancel' },
       { text: 'Убрать', style: 'destructive', onPress: () => void knowledgeRequest(club, 'delete', `/smm/zones/${zone.id}/photos/${photoId}`).catch(fail('Не убралось')) },
     ]);
+  const editView = (photo: ZonePhoto, n: number) =>
+    promptText(
+      `Ракурс фото ${n}`,
+      'Где стоит камера и куда смотрит, что слева, справа и в глубине. Пусто — пусть опишет Tai.',
+      [
+        { text: 'Отмена', style: 'cancel' },
+        { text: 'Сохранить', onPress: (view?: string) => void knowledgeRequest(club, 'patch', `/smm/zones/${zone.id}/photos/${photo.id}`, { view: view?.trim() ?? '' }).then(() => haptic.light()).catch(fail('Не сохранилось')) },
+      ],
+      'plain-text',
+      photo.view,
+    );
+  const openPhoto = (photo: ZonePhoto, n: number) =>
+    Alert.alert(`Фото ${n}`, photo.view || 'Ракурс не описан — Tai опишет его, когда посмотрит зону.', [
+      { text: 'Отмена', style: 'cancel' },
+      { text: photo.view ? 'Изменить ракурс' : 'Описать ракурс', onPress: () => editView(photo, n) },
+      { text: 'Убрать фото', style: 'destructive', onPress: () => removePhoto(photo.id) },
+    ]);
+  const described = zone.photos.some((p) => !!p.view);
   const describe = () => void knowledgeRequest(club, 'post', `/smm/zones/${zone.id}/describe`).then(() => haptic.light()).catch(fail('Tai не начал'));
   const rename = () =>
     promptText(
@@ -109,8 +129,11 @@ function ZoneView({ zone }: { zone: SmmZone }) {
       <View style={styles.grid}>
         {zone.photos.map((photo, i) => (
           <Animated.View key={photo.id} entering={FadeIn.duration(200).delay(Math.min(i, 6) * 30)} exiting={FadeOut.duration(150)} layout={glide}>
-            <PressScale onPress={() => removePhoto(photo.id)} scaleTo={0.95} accessibilityRole="button" accessibilityLabel={`Фото ${i + 1}, убрать`}>
+            <PressScale onPress={() => openPhoto(photo, i + 1)} scaleTo={0.95} accessibilityRole="button" accessibilityLabel={`Фото ${i + 1}${photo.view ? `: ${photo.view}` : ''}`}>
               <Image source={{ uri: photo.url }} style={[styles.photo, { width: tile, height: tile }]} contentFit="cover" transition={200} recyclingKey={photo.id} />
+              <View style={styles.badge}>
+                <Text style={[type.caption2, styles.badgeText]}>{i + 1}</Text>
+              </View>
             </PressScale>
           </Animated.View>
         ))}
@@ -128,6 +151,24 @@ function ZoneView({ zone }: { zone: SmmZone }) {
           </PressScale>
         )}
       </View>
+
+      {described ? (
+        <Appear index={1}>
+          <SectionTitle title="Ракурсы" />
+          <Card>
+            {zone.photos.map((photo, i) =>
+              photo.view ? (
+                <PressScale key={photo.id} onPress={() => editView(photo, i + 1)} style={styles.viewRow} accessibilityRole="button" accessibilityLabel={`Ракурс фото ${i + 1}, изменить`}>
+                  <Text style={[type.subhead, styles.viewNum, { color: accent }]}>{i + 1}</Text>
+                  <Text style={[type.subhead, styles.label, styles.flex]}>{photo.view}</Text>
+                  {photo.viewByOwner ? <SymbolView name="person.fill" size={12} tintColor={colors.tertiaryLabel} /> : null}
+                </PressScale>
+              ) : null,
+            )}
+          </Card>
+          <Text style={[type.footnote, styles.secondary]}>По ракурсам Tai выбирает для сцены фото с подходящей точки. Нажмите, чтобы поправить.</Text>
+        </Appear>
+      ) : null}
 
       <Appear index={1}>
         <SectionTitle title="Ваше описание" />
@@ -149,7 +190,7 @@ function ZoneView({ zone }: { zone: SmmZone }) {
             </Text>
           </Card>
         ) : (
-          <Text style={[type.footnote, styles.secondary]}>Tai посмотрит фото и опишет помещение — планировку, свет, цвета, мебель и удачные ракурсы. По этому описанию сцены в клубе получаются похожими на настоящие.</Text>
+          <Text style={[type.footnote, styles.secondary]}>Tai посмотрит фото и опишет помещение — планировку, свет, цвета, мебель — и ракурс каждого фото. По этому описанию сцены в клубе получаются похожими на настоящие.</Text>
         )}
         <BigButton title={zone.aiText ? 'Описать заново' : 'Tai, опиши зону'} icon="sparkles" disabled={!canDescribe || !!zone.progress} busy={!!zone.progress} onPress={describe} style={styles.describe} />
       </Appear>
@@ -168,4 +209,9 @@ const styles = StyleSheet.create({
   add: { borderRadius: 12, borderCurve: 'continuous', borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 4 },
   tileCenter: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   describe: { marginTop: space.sm },
+  flex: { flex: 1 },
+  badge: { position: 'absolute', top: 6, left: 6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
+  badgeText: { color: '#fff', fontWeight: '600' },
+  viewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: 4 },
+  viewNum: { width: 18, fontWeight: '600' },
 });

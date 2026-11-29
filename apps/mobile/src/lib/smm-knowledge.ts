@@ -15,7 +15,7 @@ import { uploadAsset, type SmmProgress } from './smm-api';
  */
 
 export interface SmmKnowledgeDoc {
-  key: 'club' | 'socials';
+  key: 'club' | 'socials' | 'layout';
   ownerText: string;
   aiText: string;
   meta: { facts?: string[]; counts?: Record<string, number>; posts?: number; studiedAt?: string; composedAt?: string };
@@ -31,7 +31,8 @@ export interface SmmZone {
   ownerText: string;
   aiText: string;
   anchor: string;
-  photos: { id: string; url: string }[];
+  /** view — ракурс фото (откуда снято, что в кадре); viewByOwner — описали вы, Tai его не трогает. */
+  photos: { id: string; url: string; view: string; viewByOwner: boolean }[];
   progress: SmmProgress | null;
   error: string | null;
   aiAt: string | null;
@@ -53,6 +54,8 @@ export interface SmmClubDate {
 export interface SmmKnowledge {
   club: SmmKnowledgeDoc;
   socials: SmmKnowledgeDoc & { posts: Record<string, number> };
+  /** Планировка клуба словами владельца: как зоны связаны, где двери. */
+  layout: SmmKnowledgeDoc;
   zones: SmmZone[];
   mafia: { source: string; sections: { title: string; text: string }[] };
   dates: { upcoming: SmmClubDate[]; own: { id: string; day: string; title: string; note: string }[] };
