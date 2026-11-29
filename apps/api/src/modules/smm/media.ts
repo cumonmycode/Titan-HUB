@@ -23,31 +23,25 @@ const VIDEO_GIVE_UP_MS = 40 * 60_000
 const IMAGE_ETA_SEC = 60
 const MAX_PEOPLE = 2
 
-/** Ключевые слова логотипа направления (в названии файла или папки архива). */
-const LOGO_WORDS: Record<string, string[]> = {
-  sport: ['спорт', 'sport'],
-  city: ['город', 'city'],
-  school: ['город', 'city'],
-  kids: ['дет', 'kids'],
-}
-/** Фирменный логотип по умолчанию — спортивный. */
-const DEFAULT_LOGO_WORDS = LOGO_WORDS['sport']!
+/** Как ставить логотип: только фирменный, допускается монохромный серый. */
+export const LOGO_RULE = 'Логотип клуба — только фирменный, точно как на последнем референсе, без искажений; можно сделать его монохромным серым, если так лучше ложится на фото. Других цветов и версий логотипа нет.'
 
-/** Насколько файл подходит: логотип направления, полный, без фона (для наложения на фото). */
-function logoScore(logo: LibraryPhoto, words: string[]): number {
+/** Основной фирменный логотип (у Titan — «спортивный» фиолетовый): по нему ищем файл в архиве. */
+const MAIN_LOGO_WORDS = ['спорт', 'sport']
+
+/** Насколько файл подходит: основной логотип, полный, без фона (для наложения на фото). */
+function logoScore(logo: LibraryPhoto): number {
   const text = `${logo.path} ${logo.name}`.toLowerCase()
-  return (words.some((w) => text.includes(w)) ? 10 : 0) + (text.includes('без фона') || text.includes('no back') ? 3 : 0) + (text.includes('полн') ? 2 : 0) + (logo.quality ?? 3) * 0.1
+  return (MAIN_LOGO_WORDS.some((w) => text.includes(w)) ? 10 : 0) + (text.includes('без фона') || text.includes('no back') ? 3 : 0) + (text.includes('полн') ? 2 : 0) + (logo.quality ?? 3) * 0.1
 }
 
 /**
- * Логотип клуба для картинки — по направлению поста (у Titan свой цвет у спортивной,
- * городской, детской), полный и без фона; без случайного выбора из всех файлов архива.
+ * Логотип клуба для картинки — всегда основной фирменный (полный, без фона), не случайный
+ * из всех файлов архива: другие варианты (детский, городской, премиум) клуб больше не использует.
  */
-export async function clubLogo(db: Database, direction?: string | null): Promise<string | null> {
+export async function clubLogo(db: Database): Promise<string | null> {
   const logos = await libraryOfKind(db, 'logo', 100).catch(() => [])
-  if (!logos.length) return null
-  const words = (direction && LOGO_WORDS[direction]) || DEFAULT_LOGO_WORDS
-  const best = [...logos].sort((a, b) => logoScore(b, words) - logoScore(a, words) || `${a.path}/${a.name}`.localeCompare(`${b.path}/${b.name}`))[0]
+  const best = [...logos].sort((a, b) => logoScore(b) - logoScore(a) || `${a.path}/${a.name}`.localeCompare(`${b.path}/${b.name}`))[0]
   return best ? photoUrl(best.id, 1200) : null
 }
 
@@ -100,7 +94,7 @@ interface ImageEnv {
 
 /** Поправить фото архива как есть — без режиссёра: люди и обстановка остаются настоящими. */
 async function editArchive(db: Database, job: ImageJob & { photo: LibraryPhoto }, aspect: string, logo: string | null, note: string) {
-  const prompt = `${EDIT_PREFIX}${job.prompt}${job.logo && logo ? '\nЛоготип клуба — как на последнем референсе, без искажений.' : ''}`
+  const prompt = `${EDIT_PREFIX}${job.prompt}${job.logo && logo ? `\n${LOGO_RULE}` : ''}`
   const generated = await generateImage(db, { prompt, aspect, references: [photoUrl(job.photo.id, 1600), ...(job.logo && logo ? [logo] : [])], note })
   return { ...generated, prompt }
 }
@@ -156,10 +150,10 @@ const IMAGE_CONCURRENCY = 3
  * Картинки поста пачками по три; шкала готовности идёт от `from` до `to` процентов.
  * Хоть одна получилась — успех; иначе бросаем последнюю ошибку.
  */
-export async function generateImages(db: Database, post: Pick<SmmPost, 'id' | 'format'> & { direction?: string | null }, jobs: ImageJob[], range: { from: number; to: number } = { from: 5, to: 95 }): Promise<void> {
+export async function generateImages(db: Database, post: Pick<SmmPost, 'id' | 'format'>, jobs: ImageJob[], range: { from: number; to: number } = { from: 5, to: 95 }): Promise<void> {
   const needsHome = jobs.some((j) => !j.zone && ((j.place ?? 'club') === 'club' || j.photo?.oldVenue))
   const [logo, layout, old, zones] = await Promise.all([
-    jobs.some((j) => j.logo) ? clubLogo(db, post.direction) : null,
+    jobs.some((j) => j.logo) ? clubLogo(db) : null,
     jobs.some((j) => j.zone || needsHome) ? clubLayout(db) : '',
     oldVenues(db),
     needsHome ? listZones(db) : Promise.resolve([] as Zone[]),

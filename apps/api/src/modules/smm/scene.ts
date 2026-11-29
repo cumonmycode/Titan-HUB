@@ -89,7 +89,7 @@ function refsBlock(input: SceneInput): { lines: string[]; references: string[] }
   }
   if (input.logo) {
     references.push(input.logo)
-    lines.push(`Изображение ${references.length} — логотип клуба (если он нужен в кадре — точно как на изображении).`)
+    lines.push(`Изображение ${references.length} — фирменный логотип клуба: если он нужен в кадре — точно как на изображении, допускается только монохромный серый вариант; других цветов и версий логотипа нет.`)
   }
   return { lines, references }
 }
