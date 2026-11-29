@@ -134,6 +134,21 @@ export async function directScene(db: Database, input: SceneInput): Promise<Scen
   }
 }
 
+/** Картинки для проверки — данными прямо в запросе: ссылки Google Диска модель проверки сама не загружает. */
+const REVIEW_FETCH_MS = 20_000
+
+async function inlineImage(url: string): Promise<ChatPart | null> {
+  try {
+    // Превью Диска хватает 800 px — проверке не нужен полный размер.
+    const res = await fetch(url.replace(/=s\d+$/, '=s800'), { signal: AbortSignal.timeout(REVIEW_FETCH_MS) })
+    if (!res.ok) return null
+    const type = res.headers.get('content-type')?.split(';')[0] || 'image/jpeg'
+    return { type: 'image_url', image_url: { url: `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}` } }
+  } catch {
+    return null
+  }
+}
+
 /** Оценка готовой картинки: фотореализм, совпадение с помещением, руки и лица, лишний текст. */
 export async function reviewImage(db: Database, url: string, plan: ScenePlan, input: Pick<SceneInput, 'intent' | 'oldVenues' | 'people'>): Promise<{ score: number; issues: string[] }> {
   const content: ChatPart[] = [
@@ -149,15 +164,20 @@ export async function reviewImage(db: Database, url: string, plan: ScenePlan, in
         'issues — конкретные правки по-английски для генератора (что исправить), не больше 5. Ответ — JSON: {"score": 0–10, "issues": ["..."]}',
       ].filter(Boolean).join('\n'),
     },
-    { type: 'image_url', image_url: { url } },
-    ...plan.references.slice(0, 4).map((ref): ChatPart => ({ type: 'image_url', image_url: { url: ref } })),
   ]
+  const [result, ...refs] = await Promise.all([url, ...plan.references.slice(0, 6)].map(inlineImage))
+  if (!result) {
+    console.warn('[smm] проверка картинки: результат не скачался — пропускаю без оценки')
+    return { score: PASS_SCORE, issues: [] }
+  }
+  content.push(result, ...refs.filter((r): r is ChatPart => !!r))
   try {
     const r = await chatJson(db, { kind: 'vision', note: 'проверка картинки', maxTokens: 800, temperature: 0, schema: ReviewSchema, system: 'Ты — строгий фоторедактор. Ответ — один JSON.', user: content })
     return { score: r.score, issues: r.issues ?? [] }
   } catch (error) {
-    console.warn('[smm] проверка картинки', error instanceof Error ? error.message : error)
-    return { score: 10, issues: [] }
+    // Проверка не удалась — не «отлично», а проходной балл без правок: картинку не теряем, но и не хвалим.
+    console.warn('[smm] проверка картинки не удалась', error instanceof Error ? error.message : error)
+    return { score: PASS_SCORE, issues: [] }
   }
 }
 
