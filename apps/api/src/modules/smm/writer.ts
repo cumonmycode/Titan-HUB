@@ -12,6 +12,7 @@ import { datesBetween, datesText } from './holidays.js'
 import { knowledgeText, listZones, similarPastPosts, usableZones, zoneByCode, type Zone } from './knowledge.js'
 import { archiveCandidates, archiveLine, type LibraryPhoto } from './library.js'
 import { generateImages, type ImageJob } from './media.js'
+import { listPeople, peopleText } from './people.js'
 import { DIRECTIONS, FORMAT_LABEL, FORMAT_RULES, HOOK_FORMULAS, PLATFORM_LABEL, PLATFORM_RULES, VISUAL_RULES, systemPrompt, todayLine, whenLine } from './prompts.js'
 import { humanize, lintText } from './style.js'
 import { MEMORY_KINDS, SmmError, step, type ReelScript, type SmmPost } from './types.js'
@@ -21,6 +22,8 @@ const ImageSchema = z.object({
   zone: z.string().max(8).nullable().optional(),
   /** Номера ракурсов зоны. Без ограничений в схеме: лишние и несуществующие номера отбросит pickZoneRefs, а кривой ответ не уронит публикацию. */
   views: z.array(z.number()).optional(),
+  /** Имена людей клуба в кадре (только подписанные и согласные — остальных отбросит peopleRefs). */
+  people: z.array(z.string().max(80)).optional(),
   logo: z.boolean().optional(),
   photo: z.string().max(8).optional(),
   mode: z.enum(['as_is', 'edit', 'inspire']).optional(),
@@ -60,7 +63,7 @@ function toJobs(images: ImageSpec[], candidates: LibraryPhoto[], zones: Zone[], 
     .map((image, i) => {
       const photo = image.photo ? candidates[Number(image.photo.replace(/\D/g, '')) - 1] : undefined
       const zone = zoneByCode(zones, image.zone ?? undefined)
-      const job: ImageJob = { prompt: image.prompt ?? '', sort: sortOf(image, i), zone: zone && usableZones([zone]).length ? zone : undefined, views: image.views, logo: image.logo }
+      const job: ImageJob = { prompt: image.prompt ?? '', sort: sortOf(image, i), zone: zone && usableZones([zone]).length ? zone : undefined, views: image.views, people: image.people, logo: image.logo }
       return photo ? { ...job, photo, mode: image.mode ?? 'as_is' } : job
     })
     .filter((job) => job.photo || job.prompt.trim().length >= 10)
@@ -185,13 +188,15 @@ interface WriteContext {
   knowledge: string
   similar: string
   occasions: string
+  /** Люди клуба, которых можно рисовать (подписаны и согласны). */
+  people: string
 }
 
 /** Всё, что Tai знает под конкретную публикацию: клуб, мафия, интерьер, архив, прошлые посты, поводы дня. */
 async function writeContext(db: Database, post: SmmPost, remark = ''): Promise<WriteContext> {
   const zones = await listZones(db)
   const topic = [post.topic, post.brief, remark].join(' ')
-  const [name, facts, marketing, archive, knowledge, similar, occasions] = await Promise.all([
+  const [name, facts, marketing, archive, knowledge, similar, occasions, people] = await Promise.all([
     clubTitle(db),
     clubFacts(db),
     marketingContext(db),
@@ -199,8 +204,9 @@ async function writeContext(db: Database, post: SmmPost, remark = ''): Promise<W
     knowledgeText(db, { mafia: 'full', zones }),
     similarPastPosts(db, topic),
     dayOccasions(db, post.publishAt),
+    listPeople(db).catch(() => []),
   ])
-  return { name, facts, marketing, zones, archive, knowledge, similar, occasions }
+  return { name, facts, marketing, zones, archive, knowledge, similar, occasions, people: peopleText(people) }
 }
 
 const contextLines = (ctx: WriteContext): string[] => [
@@ -209,6 +215,7 @@ const contextLines = (ctx: WriteContext): string[] => [
   `Маркетинг:\n${ctx.marketing.text}`,
   ctx.similar,
   ctx.occasions,
+  ctx.people,
   archiveLine(ctx.archive),
 ]
 
@@ -216,7 +223,8 @@ const contextLines = (ctx: WriteContext): string[] => [
 function imageShape(ctx: WriteContext): string {
   const zone = usableZones(ctx.zones).length ? ', "zone": "З-код, только если сцена у нас в клубе, иначе null", "views": [номера ракурсов зоны, 1–3, если у зоны описаны ракурсы], "logo": false' : ', "logo": false'
   const archive = ctx.archive.length ? ', "photo": "Ф-код, если берёшь фото архива", "mode": "as_is|edit|inspire"' : ''
-  return `{"prompt": "подробный промпт картинки"${zone}${archive}}`
+  const people = ctx.people ? ', "people": ["имена людей клуба в кадре, если сцена про них"]' : ''
+  return `{"prompt": "замысел кадра"${zone}${people}${archive}}`
 }
 
 /**

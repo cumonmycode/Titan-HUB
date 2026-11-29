@@ -36,10 +36,11 @@ function fail(c: Context<AppEnv>, error: unknown) {
 
 async function payload(c: Context<AppEnv>) {
   const db = c.var.db
-  const [club, socials, layout, zones, upcoming, own, counts] = await Promise.all([
+  const [club, socials, layout, oldVenues, zones, upcoming, own, counts] = await Promise.all([
     getDoc(db, 'club'),
     getDoc(db, 'socials'),
     getDoc(db, 'layout'),
+    getDoc(db, 'old_venues'),
     listZones(db),
     datesBetween(db, mskDate(), mskDate(Date.now() + DATES_AHEAD_DAYS * 86_400_000)),
     listOwnDates(db),
@@ -49,6 +50,7 @@ async function payload(c: Context<AppEnv>) {
     club,
     socials: { ...socials, posts: Object.fromEntries(counts.map((r) => [r.platform, Number(r.n)])) },
     layout,
+    oldVenues,
     zones,
     mafia: { source: RULES_SOURCE, sections: MAFIA_SECTIONS },
     dates: { upcoming, own },
@@ -65,9 +67,12 @@ knowledgeRouter.put('/knowledge/club', ownerOnly, zValidator('json', z.object({ 
   return respond(c)
 })
 
-/** Планировка клуба словами владельца: как зоны связаны, где двери. Идёт в описание зон и в промпты сцен. */
-knowledgeRouter.put('/knowledge/layout', ownerOnly, zValidator('json', z.object({ ownerText: z.string().max(4000) })), async (c) => {
-  await saveOwnerText(c.var.db, 'layout', c.req.valid('json').ownerText.trim())
+/**
+ * Слова владельца о помещениях: layout — планировка (как зоны связаны, где двери),
+ * old-venues — старые залы, которых больше нет (как выглядели): их Tai не рисует.
+ */
+knowledgeRouter.put('/knowledge/:doc{layout|old-venues}', ownerOnly, zValidator('json', z.object({ ownerText: z.string().max(4000) })), async (c) => {
+  await saveOwnerText(c.var.db, c.req.param('doc') === 'layout' ? 'layout' : 'old_venues', c.req.valid('json').ownerText.trim())
   return respond(c)
 })
 

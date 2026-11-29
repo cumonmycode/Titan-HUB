@@ -11,12 +11,12 @@
 import type { Database } from '@titan/database'
 import { z } from 'zod'
 import { storeRemoteMedia } from '../../lib/imageStore.js'
-import { chatJson, generateImage, startVideo } from './ai.js'
+import { chatJson, startVideo } from './ai.js'
 import { clubTitle } from './context.js'
 import { insertMedia, loadPost, nextSort, setPostProgress, updatePost } from './db.js'
 import { pickZoneRefs } from './zone-refs.js'
-import { clubLayout, listZones, usableZones, zoneByCode, zonesText } from './knowledge.js'
-import { zonePrefix } from './media.js'
+import { clubLayout, listZones, oldVenues, usableZones, zoneByCode, zonesText } from './knowledge.js'
+import { renderScene } from './scene.js'
 import { mafiaKnowledge } from './mafia.js'
 import { FORMAT_LABEL, PLATFORM_LABEL } from './prompts.js'
 import { SmmError, step, type SmmPost } from './types.js'
@@ -41,12 +41,12 @@ const VEO_RULES = [
   'Порядок: Shot & camera → Subject & action → Setting → Lighting & color → Sound → Style → Avoid.',
   '- Camera: одно простое движение (slow push-in, gentle handheld follow, slow orbit, static tripod), объектив (35mm/50mm), малая глубина резкости. Никаких склеек и смены планов.',
   '- Subject & action: 1–2 простых, физически правдоподобных действия на 8 секунд; люди двигаются естественно, тонкая мимика, реальные руки и предметы (карточки ролей, маски, фишки, бокалы).',
-  '- Setting: если сцена в зоне клуба — помещение словами из опоры зоны (layout, colors, materials), точно как на первом кадре, ничего не добавлять; если нет — место, которого требует сюжет, конкретно и правдоподобно.',
+  '- Setting: если сцена в зоне клуба — помещение словами из опоры зоны и ракурса выбранного фото (layout, colors, materials, где стоит камера), точно как на первом кадре, ничего не добавлять. Если сцена не в клубе — место, которого требует сюжет, конкретно и правдоподобно.',
   '- Lighting & color: реальные источники света места (у зоны — её свет и цвета); без «волшебного» сияния.',
   '- Sound: живой звук помещения (low murmur of players, shuffling cards, chips, soft background music). Речь — только если без неё никак: одна короткая фраза по-русски в кавычках с описанием, кто говорит; иначе «no dialogue».',
   '- Style: photorealistic, documentary realism, shot on a modern cinema camera / flagship smartphone, natural skin texture and pores, real-world physics, 24fps natural motion blur, subtle film grain. Looks like real footage, not CGI.',
   '- Avoid: on-screen text, subtitles, captions, logos, watermarks, distorted or melting faces, extra fingers, morphing objects, cartoon or 3D-render look, slow motion, sudden cuts.',
-  'keyframe — промпт первого кадра ПО-РУССКИ для фотореалистичной картинки 9:16: та же сцена в первую секунду (в зоне — если выбрал зону), как настоящая фотография (свет, лица, кожа, фактуры), без текста и логотипов на кадре, люди — без узнаваемых лиц крупным планом.',
+  'keyframe — замысел первого кадра ПО-РУССКИ (9:16): та же сцена в первую секунду — где стоит камера (как на выбранном ракурсе зоны), кто в кадре, что делают, свет. Подробный промпт по нему соберёт режиссёр сцены по настоящим фото помещения. Люди — без узнаваемых лиц крупным планом.',
   'Мафия в кадре — по справке: спортивная — 10 игроков в масках за одним столом, Судья; городская — ведущий и больше игроков. Не смешивай.',
 ].join('\n')
 
@@ -68,7 +68,7 @@ export async function makePostVideo(db: Database, postId: string, wish?: string)
   if (!post) throw new SmmError('Публикация не найдена', 404)
   try {
     await setPostProgress(db, post.id, step('Продумываю сцену видео', 3, 15, 15))
-    const [name, zones, layout] = await Promise.all([clubTitle(db), listZones(db), clubLayout(db)])
+    const [name, zones, layout, old] = await Promise.all([clubTitle(db), listZones(db), clubLayout(db), oldVenues(db)])
     const ownFrame = postImageFrame(post)
     const plan = await chatJson(db, {
       system: `Ты — Tai, SMM-менеджер и режиссёр коротких видео клуба мафии «${name}». Ставишь задачу видеомодели так, чтобы ролик выглядел как настоящая съёмка в нашем клубе. Ответ — один JSON.`,
@@ -83,6 +83,7 @@ export async function makePostVideo(db: Database, postId: string, wish?: string)
         post.script ? `Сценарий: зацепка «${post.script.hook}»; кадры: ${post.script.shots.map((s, i) => `${i + 1}) ${s.text}`).join(' ')}` : '',
         wish ? `Пожелание к видео: ${wish}` : '',
         zonesText(zones, layout),
+        old ? `Старые залы клуба — их больше нет: в Avoid промпта видео запрети их приметы по-английски (${old}).` : '',
         usableZones(zones).length ? ZONE_CHOICE : 'Фото зон клуба ещё нет: если сцена в клубе — опиши помещение как тёмный уютный клуб мафии с игровым столом.',
         ownFrame ? 'У публикации есть живое вертикальное фото — "usePostImage": true, если сцену можно начать с него (тогда keyframe опиши по этому фото).' : '',
         `Справка по мафии (для правдоподобия сцены):\n${mafiaKnowledge('brief')}`,
@@ -95,17 +96,16 @@ export async function makePostVideo(db: Database, postId: string, wish?: string)
     const zone = zoneByCode(zones, plan.zone ?? undefined)
     let firstFrame = plan.usePostImage && ownFrame ? ownFrame : null
     if (!firstFrame) {
-      await setPostProgress(db, post.id, step('Делаю первый кадр в клубе', 15, 35, 30))
+      await setPostProgress(db, post.id, step('Делаю первый кадр в клубе', 15, 35, 60))
       const refs = pickZoneRefs(zone, { views: plan.views, scene: plan.keyframe })
-      const where = zone ? zonePrefix(zone, refs, layout) : ''
-      const frame = await generateImage(db, { prompt: `${where}${plan.keyframe}\nФотореализм: настоящая фотография, естественный свет помещения, живые фактуры. Без текста, надписей и логотипов на кадре.`, aspect: VIDEO_ASPECT, references: refs.map((p) => p.url), note: `кадр видео ${post.id}` })
+      const frame = await renderScene(db, { intent: `${plan.keyframe}\nПервый кадр видео: без текста, надписей и логотипов.`, aspect: VIDEO_ASPECT, zone, refs, layout: zone ? layout : '', oldVenues: old }, `кадр видео ${post.id}`)
       const stored = await storeRemoteMedia(frame.url)
       if (!stored.ok) throw new SmmError(`Первый кадр не сохранился: ${stored.error}`, 502)
       firstFrame = stored.url
     }
     await setPostProgress(db, post.id, step('Нейросеть снимает видео', 35, 97, VIDEO_ETA_SEC))
-    const setting = zone?.anchor ? `\nSetting reference (keep exactly as in the first frame): ${zone.anchor}` : ''
-    const { polzaId, model } = await startVideo(db, { prompt: `${plan.prompt}${setting}`, aspect: VIDEO_ASPECT, firstFrame, english: true })
+    const setting = zone?.anchor ? `Setting reference (keep exactly as in the first frame): ${zone.anchor}` : ''
+    const { polzaId, model } = await startVideo(db, { prompt: setting ? `${plan.prompt}\n${setting}` : plan.prompt, aspect: VIDEO_ASPECT, firstFrame, english: true })
     await insertMedia(db, { postId: post.id, kind: 'video', source: 'ai', status: 'pending', aspect: VIDEO_ASPECT, prompt: `${plan.scene}\n\n${plan.prompt}`, model, polzaId, sort: await nextSort(db, post.id) })
   } catch (error) {
     await updatePost(db, post.id, { busy: null, error: error instanceof Error ? `Видео не получилось: ${error.message}`.slice(0, 300) : 'Видео не получилось' })

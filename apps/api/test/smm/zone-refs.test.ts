@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { Zone, ZonePhoto } from '../../src/modules/smm/knowledge.js'
-import { pickZoneRefs, refsText } from '../../src/modules/smm/zone-refs.js'
+import { pickZoneRefs } from '../../src/modules/smm/zone-refs.js'
 
 const photo = (id: string, view: string): ZonePhoto => ({ id, url: `https://x/${id}.jpg`, view, viewByOwner: false })
 const zone: Zone = {
@@ -27,9 +27,5 @@ describe('подбор фото зоны под сцену', () => {
   })
   it('без зоны — пусто', () => {
     assert.deepEqual(pickZoneRefs(undefined), [])
-  })
-  it('подпись референсов — только для описанных ракурсов', () => {
-    assert.equal(refsText(pickZoneRefs(zone, { views: [3, 4] })), 'Откуда сняты фото помещения: референс 1 — от бара к входу: справа стойка бара, в конце двойная дверь в коридор; референс 3 — от входа к бару: овальный стол в центре.')
-    assert.equal(refsText([photo('d', '')]), '')
   })
 })

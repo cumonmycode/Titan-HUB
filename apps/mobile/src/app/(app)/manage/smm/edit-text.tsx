@@ -21,6 +21,7 @@ const FIELDS: Record<SettingsField, { title: string; hint: string; max: number }
 
 const CLUB_HINT = 'Что Tai важно знать о клубе своими словами: история и чем гордимся, наши правила городской мафии (какие роли, раскрываем ли роли), ведущие и лица клуба, традиции, о чём не писать. Это главнее всего, что Tai соберёт сам.';
 const LAYOUT_HINT = 'Как устроен клуб: что за входом, куда ведут двери, где какая зона, примерные размеры. Например: «вход → коридор 11 м, посередине слева дверь в маленькую кабинку → двойная дверь в зал 4,5×12 м, бар в дальнем правом углу → прямо через зал дверь в большую кабинку». Tai по этому поймёт, что видно из каждой точки.';
+const OLD_VENUES_HINT = 'Помещения, где клуб был раньше и которых больше нет: как они выглядели (цвет стен, фотозоны, свет). Tai не будет рисовать сцены в них и отметит такие фото в архиве — людей с них брать можно.';
 const ZONE_HINT = 'Как выглядит зона и для чего она: сколько мест, что стоит, какой свет, что в ней происходит (игры, ДР, бар). Tai дополнит по фото.';
 
 /**
@@ -29,7 +30,7 @@ const ZONE_HINT = 'Как выглядит зона и для чего она: �
  * о клубе и описание зоны интерьера.
  */
 export default function SmmTextEditor() {
-  const { postId = '', field, knowledge, zoneId = '' } = useLocalSearchParams<{ postId?: string; field?: SettingsField; knowledge?: 'club' | 'layout'; zoneId?: string }>();
+  const { postId = '', field, knowledge, zoneId = '' } = useLocalSearchParams<{ postId?: string; field?: SettingsField; knowledge?: 'club' | 'layout' | 'old-venues'; zoneId?: string }>();
   const router = useRouter();
   const club = useClubKey();
   const isPost = !!postId;
@@ -43,10 +44,12 @@ export default function SmmTextEditor() {
       ? { title: 'О клубе — для Tai', hint: CLUB_HINT, max: 8000 }
       : knowledge === 'layout'
         ? { title: 'Планировка клуба', hint: LAYOUT_HINT, max: 4000 }
-        : zone
+        : knowledge === 'old-venues'
+          ? { title: 'Старые залы', hint: OLD_VENUES_HINT, max: 4000 }
+          : zone
         ? { title: zone.title, hint: ZONE_HINT, max: 3000 }
         : null;
-  const initial = isPost ? (post.data?.post.body ?? '') : field ? (settings.data?.settings[field] ?? '') : knowledge === 'club' ? (kn.data?.club.ownerText ?? '') : knowledge === 'layout' ? (kn.data?.layout?.ownerText ?? '') : (zone?.ownerText ?? '');
+  const initial = isPost ? (post.data?.post.body ?? '') : field ? (settings.data?.settings[field] ?? '') : knowledge === 'club' ? (kn.data?.club.ownerText ?? '') : knowledge === 'layout' ? (kn.data?.layout?.ownerText ?? '') : knowledge === 'old-venues' ? (kn.data?.oldVenues?.ownerText ?? '') : (zone?.ownerText ?? '');
   const [text, setText] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const value = text ?? initial;
@@ -59,7 +62,7 @@ export default function SmmTextEditor() {
       if (isPost) await patchPost(club, postId, { body: value.trim() });
       else if (field) await saveSettings(club, { [field]: value.trim() } as Partial<SmmSettings>);
       else if (knowledge === 'club') await knowledgeRequest(club, 'put', '/smm/knowledge/club', { ownerText: value.trim() });
-      else if (knowledge === 'layout') await knowledgeRequest(club, 'put', '/smm/knowledge/layout', { ownerText: value.trim() });
+      else if (knowledge === 'layout' || knowledge === 'old-venues') await knowledgeRequest(club, 'put', `/smm/knowledge/${knowledge}`, { ownerText: value.trim() });
       else if (zoneId) await knowledgeRequest(club, 'patch', `/smm/zones/${zoneId}`, { ownerText: value.trim() });
       router.back();
     } catch (error) {

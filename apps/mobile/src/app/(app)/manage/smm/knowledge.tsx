@@ -79,7 +79,9 @@ export default function SmmKnowledgeScreen() {
             <Interior
               zones={data.zones}
               layout={data.layout?.ownerText ?? ''}
+              oldVenues={data.oldVenues?.ownerText ?? ''}
               onEditLayout={() => router.push({ pathname: '/manage/smm/edit-text', params: { knowledge: 'layout' } })}
+              onEditOldVenues={() => router.push({ pathname: '/manage/smm/edit-text', params: { knowledge: 'old-venues' } })}
               isOwner={isOwner}
               onOpen={(zone) => router.push({ pathname: '/manage/smm/zone', params: { id: zone.id } })}
               onAdd={() =>
@@ -238,13 +240,15 @@ function ClubCard({ doc, isOwner, onEdit, onRefresh }: { doc: SmmKnowledgeDoc; i
 interface InteriorProps {
   zones: SmmZone[];
   layout: string;
+  oldVenues: string;
   isOwner: boolean;
   onOpen: (zone: SmmZone) => void;
   onAdd: () => void;
   onEditLayout: () => void;
+  onEditOldVenues: () => void;
 }
 
-function Interior({ zones, layout, isOwner, onOpen, onAdd, onEditLayout }: InteriorProps) {
+function Interior({ zones, layout, oldVenues, isOwner, onOpen, onAdd, onEditLayout, onEditOldVenues }: InteriorProps) {
   return (
     <>
       <SectionTitle title="Интерьер клуба" action={isOwner ? 'Добавить' : undefined} onAction={isOwner ? onAdd : undefined} />
@@ -255,6 +259,13 @@ function Interior({ zones, layout, isOwner, onOpen, onAdd, onEditLayout }: Inter
           {layout || 'Как зоны связаны между собой: что за входом, куда ведут двери, где бар. Tai поймёт, что видно из каждой точки, и не перепутает помещения.'}
         </Text>
         {isOwner ? <ChipButton title={layout ? 'Изменить' : 'Описать'} icon="map" onPress={onEditLayout} /> : null}
+      </Card>
+      <Card>
+        <Text style={[type.headline, styles.label]}>Старые залы</Text>
+        <Text style={[type.subhead, oldVenues ? styles.label : styles.secondary]} selectable numberOfLines={oldVenues ? 4 : undefined}>
+          {oldVenues || 'Если клуб переезжал — как выглядели прежние помещения. Tai не будет рисовать в них сцены, а людей с тех фото возьмёт в нынешний зал.'}
+        </Text>
+        {isOwner ? <ChipButton title={oldVenues ? 'Изменить' : 'Описать'} icon="clock.arrow.circlepath" onPress={onEditOldVenues} /> : null}
       </Card>
       {zones.map((zone) => (
         <Animated.View key={zone.id} layout={glide}>

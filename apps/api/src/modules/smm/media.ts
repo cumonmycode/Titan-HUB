@@ -11,15 +11,17 @@ import { sql, type Database } from '@titan/database'
 import { readStoredMedia, storeMediaBuffer, storeRemoteMedia } from '../../lib/imageStore.js'
 import { generateImage, pollVideo } from './ai.js'
 import { insertMedia, loadPost, nextSort, pendingMedia, setPostProgress, unselectSlot, updateMedia, updatePost } from './db.js'
-import { pickZoneRefs, refsText } from './zone-refs.js'
-import { clubLayout, zoneDescription, type Zone, type ZonePhoto } from './knowledge.js'
+import { pickZoneRefs } from './zone-refs.js'
+import { clubLayout, listZones, oldVenues, type Zone } from './knowledge.js'
+import { peopleRefs } from './people.js'
+import { renderScene } from './scene.js'
 import { cropUrl, libraryOfKind, libraryPhotos, markUsed, photoUrl, type LibraryPhoto } from './library.js'
 import { aspectFor, SmmError, step, type SmmPost } from './types.js'
 
 const VIDEO_GIVE_UP_MS = 40 * 60_000
-/** Примерно столько рисуется одна картинка — для шкалы готовности. */
-const IMAGE_ETA_SEC = 25
-const MAX_REFS = 6
+/** Примерно столько делается одна картинка (режиссёр, генерация, проверка) — для шкалы готовности. */
+const IMAGE_ETA_SEC = 60
+const MAX_PEOPLE = 2
 
 /** Логотип клуба из архива — опора, когда на картинке нужен логотип. */
 export async function clubLogo(db: Database): Promise<string | null> {
@@ -36,6 +38,8 @@ export interface ImageJob {
   zone?: Zone
   /** Номера ракурсов зоны (фото с 1), с которых сцена видна лучше всего — их фото идут в референсы первыми. */
   views?: number[]
+  /** Имена людей клуба в кадре — их фото идут образцом лиц (только с согласия). */
+  people?: string[]
   /** Нужен логотип клуба на картинке. */
   logo?: boolean
   /** Фото из архива: как есть, поправить или новое по мотивам. */
@@ -44,21 +48,6 @@ export interface ImageJob {
 }
 
 const EDIT_PREFIX = 'Отредактируй настоящее фото клуба (первое изображение). Сохрани людей, лица, позы и обстановку такими, как есть, ничего не выдумывай вместо них. Правки: '
-const INSPIRE_PREFIX = 'Новая картинка по мотивам настоящего фото клуба (первое изображение): те же люди, место и настроение, новая сцена и композиция. '
-
-/** Планировки в промпте хватает коротко: что за дверями и куда ведут проходы. */
-const LAYOUT_IN_PROMPT = 500
-
-/** «Место — наше помещение…»: описание зоны, откуда сняты референсы и как устроен клуб вокруг. */
-export function zonePrefix(zone: Zone, refs: ZonePhoto[], layout: string): string {
-  const photos = refs.length ? ' (референсы — его настоящие фото): сохрани планировку, мебель, цвета и свет как на фото, ничего не выдумывай вместо них' : ''
-  return [
-    `Место — настоящее помещение клуба «${zone.title}»${photos}. ${zoneDescription(zone).slice(0, 600)}`,
-    refsText(refs),
-    layout && `Что вокруг (планировка клуба): ${layout.slice(0, LAYOUT_IN_PROMPT)}`,
-    'Сцена: ',
-  ].filter(Boolean).join('\n')
-}
 
 /** Положить фото архива в публикацию как есть: Google отдаёт кадр под формат. */
 async function archiveInto(db: Database, post: Pick<SmmPost, 'id' | 'format'>, photo: LibraryPhoto, sort: number): Promise<void> {
@@ -73,22 +62,53 @@ async function archiveInto(db: Database, post: Pick<SmmPost, 'id' | 'format'>, p
   await unselectSlot(db, post.id, 'image', sort, mediaId)
 }
 
+interface ImageEnv {
+  logo: string | null
+  layout: string
+  /** Старые залы клуба словами владельца — не рисовать. */
+  oldVenues: string
+  /** Наш зал по умолчанию — для сцен по мотивам фото старого зала без выбранной зоны. */
+  homeZone?: Zone
+}
+
+/** Поправить фото архива как есть — без режиссёра: люди и обстановка остаются настоящими. */
+async function editArchive(db: Database, job: ImageJob & { photo: LibraryPhoto }, aspect: string, logo: string | null, note: string) {
+  const prompt = `${EDIT_PREFIX}${job.prompt}${job.logo && logo ? '\nЛоготип клуба — как на последнем референсе, без искажений.' : ''}`
+  const generated = await generateImage(db, { prompt, aspect, references: [photoUrl(job.photo.id, 1600), ...(job.logo && logo ? [logo] : [])], note })
+  return { ...generated, prompt }
+}
+
+/** Сцена через режиссёра: подробный промпт, наши фото помещения, проверка и одна правка. */
+async function sceneArt(db: Database, job: ImageJob, aspect: string, env: ImageEnv, note: string) {
+  // Фото старого зала — только люди: место всегда наш нынешний зал.
+  const zone = job.zone ?? (job.photo?.oldVenue ? env.homeZone : undefined)
+  const refs = pickZoneRefs(zone, { views: job.views, scene: job.prompt })
+  // Генератор берёт до 8 референсов: людей не больше двух (по 2 фото), чтобы хватило места помещению и логотипу.
+  const people = (await peopleRefs(db, job.people ?? [])).slice(0, MAX_PEOPLE)
+  return renderScene(db, {
+    intent: job.prompt,
+    aspect,
+    zone,
+    refs,
+    layout: zone ? env.layout : '',
+    peoplePhoto: job.photo ? { url: photoUrl(job.photo.id, 1600), description: job.photo.description, oldVenue: job.photo.oldVenue } : undefined,
+    logo: job.logo ? env.logo : null,
+    oldVenues: env.oldVenues,
+    people,
+  }, note)
+}
+
 /** Сгенерировать картинку в позицию sort (карусель — несколько позиций); прежний вариант позиции снимается. */
-async function imageInto(db: Database, post: Pick<SmmPost, 'id' | 'format'>, job: ImageJob, logo: string | null, layout: string): Promise<void> {
+async function imageInto(db: Database, post: Pick<SmmPost, 'id' | 'format'>, job: ImageJob, env: ImageEnv): Promise<void> {
   if (job.photo && job.mode === 'as_is') return archiveInto(db, post, job.photo, job.sort)
   const aspect = aspectFor(post.format)
-  const zonePhotos = pickZoneRefs(job.zone, { views: job.views, scene: job.prompt })
-  const references = [
-    ...(job.photo ? [photoUrl(job.photo.id, 1600)] : []),
-    ...zonePhotos.map((p) => p.url),
-    ...(job.logo && logo ? [logo] : []),
-  ].slice(0, MAX_REFS)
-  const base = job.zone && !job.photo ? `${zonePrefix(job.zone, zonePhotos, layout)}${job.prompt}` : job.prompt
-  const prompt = job.photo ? `${job.mode === 'edit' ? EDIT_PREFIX : INSPIRE_PREFIX}${base}` : base
-  const withLogo = job.logo && logo ? `${prompt}\nЛоготип клуба — как на последнем референсе, без искажений.` : prompt
-  const mediaId = await insertMedia(db, { postId: post.id, kind: 'image', source: 'ai', status: 'pending', aspect, prompt: withLogo, sort: job.sort })
+  const note = `пост ${post.id}`
+  // Править фото старого зала нельзя — там осталось бы старое место; берём людей в новую сцену.
+  const asEdit = job.photo && job.mode === 'edit' && !job.photo.oldVenue
+  const mediaId = await insertMedia(db, { postId: post.id, kind: 'image', source: 'ai', status: 'pending', aspect, prompt: job.prompt, sort: job.sort })
   try {
-    const generated = await generateImage(db, { prompt: withLogo, aspect, references, note: `пост ${post.id}` })
+    const generated = asEdit && job.photo ? await editArchive(db, { ...job, photo: job.photo }, aspect, env.logo, note) : await sceneArt(db, job, aspect, env, note)
+    await db.execute(sql`UPDATE smm_media SET prompt = ${generated.prompt} WHERE id = ${mediaId}::uuid`)
     const stored = await storeRemoteMedia(generated.url)
     if (!stored.ok) throw new SmmError(stored.error, 502)
     await db.execute(sql`UPDATE smm_media SET model = ${generated.model} WHERE id = ${mediaId}::uuid`)
@@ -108,7 +128,15 @@ const IMAGE_CONCURRENCY = 3
  * Хоть одна получилась — успех; иначе бросаем последнюю ошибку.
  */
 export async function generateImages(db: Database, post: Pick<SmmPost, 'id' | 'format'>, jobs: ImageJob[], range: { from: number; to: number } = { from: 5, to: 95 }): Promise<void> {
-  const [logo, layout] = await Promise.all([jobs.some((j) => j.logo) ? clubLogo(db) : null, jobs.some((j) => j.zone) ? clubLayout(db) : ''])
+  const needsHome = jobs.some((j) => j.photo?.oldVenue && !j.zone)
+  const [logo, layout, old, zones] = await Promise.all([
+    jobs.some((j) => j.logo) ? clubLogo(db) : null,
+    jobs.some((j) => j.zone || needsHome) ? clubLayout(db) : '',
+    oldVenues(db),
+    needsHome ? listZones(db) : Promise.resolve([] as Zone[]),
+  ])
+  const homeZone = [...zones].sort((a, b) => b.photos.length - a.photos.length)[0]
+  const env: ImageEnv = { logo, layout, oldVenues: old, homeZone: homeZone?.photos.length ? homeZone : undefined }
   let lastError: unknown = null
   let done = 0
   let finished = 0
@@ -119,7 +147,7 @@ export async function generateImages(db: Database, post: Pick<SmmPost, 'id' | 'f
     const at = range.from + Math.round((span * finished) / jobs.length)
     const next = range.from + Math.round((span * (finished + chunk.length)) / jobs.length)
     await setPostProgress(db, post.id, step(label(finished), at, next, IMAGE_ETA_SEC))
-    const results = await Promise.allSettled(chunk.map((job) => imageInto(db, post, job, logo, layout)))
+    const results = await Promise.allSettled(chunk.map((job) => imageInto(db, post, job, env)))
     for (const r of results) {
       finished += 1
       if (r.status === 'fulfilled') done += 1

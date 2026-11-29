@@ -15,7 +15,7 @@ import { uploadAsset, type SmmProgress } from './smm-api';
  */
 
 export interface SmmKnowledgeDoc {
-  key: 'club' | 'socials' | 'layout';
+  key: 'club' | 'socials' | 'layout' | 'old_venues';
   ownerText: string;
   aiText: string;
   meta: { facts?: string[]; counts?: Record<string, number>; posts?: number; studiedAt?: string; composedAt?: string };
@@ -56,6 +56,8 @@ export interface SmmKnowledge {
   socials: SmmKnowledgeDoc & { posts: Record<string, number> };
   /** Планировка клуба словами владельца: как зоны связаны, где двери. */
   layout: SmmKnowledgeDoc;
+  /** Старые залы, которых больше нет: как выглядели — Tai их не рисует. */
+  oldVenues?: SmmKnowledgeDoc;
   zones: SmmZone[];
   mafia: { source: string; sections: { title: string; text: string }[] };
   dates: { upcoming: SmmClubDate[]; own: { id: string; day: string; title: string; note: string }[] };

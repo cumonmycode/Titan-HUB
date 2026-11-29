@@ -41,9 +41,3 @@ export function pickZoneRefs(zone: Zone | undefined, opts: RefOpts = {}): ZonePh
     .map((x) => x.p)
   return [...chosen, ...rest].slice(0, ZONE_REFS)
 }
-
-/** Откуда сняты референсы: «референс 1 снят от бара к входу…» — генератор поймёт, где что. */
-export function refsText(photos: ZonePhoto[]): string {
-  const lines = photos.map((p, i) => (p.view.trim() ? `референс ${i + 1} — ${p.view.trim()}` : '')).filter(Boolean)
-  return lines.length ? `Откуда сняты фото помещения: ${lines.join('; ')}.` : ''
-}

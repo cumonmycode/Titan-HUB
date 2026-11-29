@@ -26,6 +26,7 @@ import { withForecast } from './forecast.js'
 import { albumPhotos, connectLibrary, disconnectLibrary, libraryAlbums, libraryCounts, libraryState, searchLibrary, syncLibrary } from './library.js'
 import { datesBetween } from './holidays.js'
 import { knowledgeRouter } from './knowledge.router.js'
+import { peopleRouter } from './people.router.js'
 import { addArchivePhoto, addUpload, regenerateImage } from './media.js'
 import { generatePlanInBackground, isMonth, monthRange, revisePlanInBackground } from './planner.js'
 import { DIRECTIONS, FORMAT_LABEL, PLATFORM_LABEL } from './prompts.js'
@@ -42,6 +43,7 @@ import { reviseInBackground, suggestIdeas, writePostInBackground } from './write
 export const smmRouter = new Hono<AppEnv>()
 smmRouter.use('*', requireAuth, requireRole('owner', 'staff'), requirePermission('smm'))
 smmRouter.route('/', knowledgeRouter)
+smmRouter.route('/', peopleRouter)
 const ownerOnly = requireRole('owner')
 const uploadLimit = bodyLimit({ maxSize: MAX_MEDIA_BODY_BYTES, onError: (c) => c.json({ error: 'Файл больше 60 МБ' }, 413) })
 

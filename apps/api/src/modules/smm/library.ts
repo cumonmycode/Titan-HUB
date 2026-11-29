@@ -50,6 +50,8 @@ export interface LibraryPhoto {
   quality: number | null
   orientation: string | null
   usedCount: number
+  /** Снято в старом зале (красном или фиолетовом), которого больше нет: место не повторять. */
+  oldVenue: boolean
   thumb: string
 }
 
@@ -238,6 +240,7 @@ const mapPhoto = (r: Record<string, unknown>): LibraryPhoto => ({
   quality: r['quality'] == null ? null : Number(r['quality']),
   orientation: r['orientation'] == null ? null : String(r['orientation']),
   usedCount: Number(r['used_count'] ?? 0),
+  oldVenue: r['old_venue'] === true,
   thumb: photoUrl(String(r['drive_id']), 400),
 })
 
@@ -341,7 +344,7 @@ export function archiveLine(photos: LibraryPhoto[]): string {
   if (!photos.length) return ''
   return [
     'Фотоархив клуба — настоящие фото (код: альбом — что на фото):',
-    ...photos.map((p, i) => `Ф${i + 1}: ${p.path.split(' / ').slice(-2).join(' / ')} — ${p.description}${p.people ? ` (людей: ${p.people})` : ''}`),
+    ...photos.map((p, i) => `Ф${i + 1}: ${p.path.split(' / ').slice(-2).join(' / ')} — ${p.description}${p.people ? ` (людей: ${p.people})` : ''}${p.oldVenue ? ' [старый зал: только как есть или «inspire» — люди с фото в нашем нынешнем зале]' : ''}`),
   ].join('\n')
 }
 

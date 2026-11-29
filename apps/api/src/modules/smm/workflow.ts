@@ -17,6 +17,7 @@ import { mskDate } from './context.js'
 import { addComment, claimPost, listPosts, loadPlan, loadPlanById, loadPost, rows, updatePost } from './db.js'
 import { freezeForecast } from './forecast.js'
 import { describePending, syncLibrary } from './library.js'
+import { classifyVenues } from './venue.js'
 import { pollVideos } from './media.js'
 import { generatePlan } from './planner.js'
 import { generateReport } from './report.js'
@@ -308,7 +309,7 @@ async function periodic(env: SmmEnv): Promise<void> {
     await refreshInstagramToken(env.db).catch((error) => console.warn('[smm] ключ Instagram', error))
     await collectStats(env.db).catch((error) => console.warn('[smm] статистика', error))
     // Архив: новые альбомы и фото, затем описание новых (понемногу — дёшево).
-    void syncLibrary(env.db).then(() => describePending(env.db)).catch((error) => console.warn('[smm] архив', error))
+    void syncLibrary(env.db).then(() => describePending(env.db)).then(() => classifyVenues(env.db)).catch((error) => console.warn('[smm] архив', error))
   } else if (marks.fresh !== msk.toISOString().slice(0, 13)) {
     await writeMarks(env.db, { ...marks, fresh: msk.toISOString().slice(0, 13) })
     await collectStats(env.db, { fresh: true }).catch((error) => console.warn('[smm] свежие цифры', error))

@@ -10,8 +10,8 @@ import { rows } from './db.js'
 import { mafiaKnowledge } from './mafia.js'
 import { SmmError, type SmmProgress } from './types.js'
 
-/** club — портрет клуба, socials — что было в соцсетях, layout — планировка клуба словами владельца. */
-export type KnowledgeKey = 'club' | 'socials' | 'layout'
+/** club — портрет клуба, socials — что было в соцсетях, layout — планировка, old_venues — старые залы, которых больше нет. */
+export type KnowledgeKey = 'club' | 'socials' | 'layout' | 'old_venues'
 
 export interface KnowledgeDoc {
   key: KnowledgeKey
@@ -200,6 +200,11 @@ export async function clubLayout(db: Database): Promise<string> {
   return (await getDoc(db, 'layout')).ownerText.trim()
 }
 
+/** Старые залы клуба, которых больше нет (как выглядели) — их не рисуем. Пусто — правила нет. */
+export async function oldVenues(db: Database): Promise<string> {
+  return (await getDoc(db, 'old_venues')).ownerText.trim()
+}
+
 export function zonesText(zones: Zone[], layout = ''): string {
   const usable = usableZones(zones)
   if (!usable.length) return ''
@@ -257,12 +262,13 @@ export interface KnowledgeOpts {
 
 /** «Что Tai знает»: портрет клуба, что было в соцсетях, интерьер, справка по мафии. */
 export async function knowledgeText(db: Database, opts: KnowledgeOpts): Promise<string> {
-  const [club, socials, layout] = await Promise.all([getDoc(db, 'club'), getDoc(db, 'socials'), opts.zones ? clubLayout(db) : Promise.resolve('')])
+  const [club, socials, layout, old] = await Promise.all([getDoc(db, 'club'), getDoc(db, 'socials'), opts.zones ? clubLayout(db) : Promise.resolve(''), opts.zones ? oldVenues(db) : Promise.resolve('')])
   const portrait = [club.ownerText.trim() && `От владельца (главное, соблюдай):\n${club.ownerText.trim()}`, club.aiText.trim()].filter(Boolean).join('\n\n')
   return [
     portrait && `Портрет клуба:\n${portrait}`,
     socials.aiText.trim() && `Что уже было в наших соцсетях:\n${socials.aiText.trim()}`,
     opts.zones ? zonesText(opts.zones, layout) : '',
+    old && `Старые залы клуба — их больше нет, сцены в них не рисуем никогда: ${old}`,
     `Справка по мафии:\n${mafiaKnowledge(opts.mafia)}`,
   ].filter(Boolean).join('\n\n')
 }

@@ -161,6 +161,18 @@ export default function SmmLibraryScreen() {
               </>
             ) : (
               <>
+                {!postId ? (
+                  <Pressable onPress={() => router.push('/manage/smm/people')} style={({ pressed }) => [styles.people, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Люди на фото">
+                    <View style={[styles.headIcon, styles.peopleIcon]}>
+                      <SymbolView name="person.2" size={20} tintColor="white" />
+                    </View>
+                    <View style={styles.flex}>
+                      <Text style={[type.headline, styles.label]}>Люди</Text>
+                      <Text style={[type.caption1, styles.secondary]}>Фото по людям — подпишите, кто есть кто</Text>
+                    </View>
+                    <SymbolView name="chevron.right" size={13} tintColor={colors.tertiaryLabel} />
+                  </Pressable>
+                ) : null}
                 <SectionTitle title={`Альбомы · ${data.counts.albums}`} />
                 {/* Обложки сеткой по два: по крупной обложке альбом узнаётся быстрее, чем по строке пути. */}
                 <View style={styles.albums}>
@@ -203,4 +215,6 @@ const styles = StyleSheet.create({
   album: { width: '48.5%', gap: 4 },
   cover: { width: '100%', aspectRatio: 1.4, borderRadius: 16, borderCurve: 'continuous', backgroundColor: colors.fill },
   coverEmpty: { alignItems: 'center', justifyContent: 'center' },
+  people: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: 16, borderCurve: 'continuous', backgroundColor: colors.card },
+  peopleIcon: { backgroundColor: '#5E5CE6' },
 });
