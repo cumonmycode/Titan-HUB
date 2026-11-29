@@ -31,6 +31,8 @@ export interface SmmZone {
   ownerText: string;
   aiText: string;
   anchor: string;
+  /** Главный игровой зал: игры в мафию Tai по умолчанию рисует здесь. */
+  mainGame?: boolean;
   /** view — ракурс фото (откуда снято, что в кадре); viewByOwner — описали вы, Tai его не трогает. */
   photos: { id: string; url: string; view: string; viewByOwner: boolean }[];
   progress: SmmProgress | null;

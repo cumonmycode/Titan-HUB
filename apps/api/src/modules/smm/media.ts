@@ -12,7 +12,7 @@ import { readStoredMedia, storeMediaBuffer, storeRemoteMedia } from '../../lib/i
 import { generateImage, pollVideo } from './ai.js'
 import { insertMedia, loadPost, nextSort, pendingMedia, rows, setPostProgress, unselectSlot, updateMedia, updatePost } from './db.js'
 import { pickZoneRefs } from './zone-refs.js'
-import { clubLayout, listZones, oldVenues, type Zone } from './knowledge.js'
+import { clubLayout, homeZone, listZones, oldVenues, type Zone } from './knowledge.js'
 import { peopleRefs } from './people.js'
 import { renderScene } from './scene.js'
 import { cropUrl, libraryOfKind, libraryPhotos, markUsed, photoUrl, type LibraryPhoto } from './library.js'
@@ -142,8 +142,7 @@ export async function generateImages(db: Database, post: Pick<SmmPost, 'id' | 'f
     oldVenues(db),
     needsHome ? listZones(db) : Promise.resolve([] as Zone[]),
   ])
-  const homeZone = [...zones].sort((a, b) => b.photos.length - a.photos.length)[0]
-  const env: ImageEnv = { logo, layout, oldVenues: old, homeZone: homeZone?.photos.length ? homeZone : undefined }
+  const env: ImageEnv = { logo, layout, oldVenues: old, homeZone: homeZone(zones) }
   let lastError: unknown = null
   let done = 0
   let finished = 0

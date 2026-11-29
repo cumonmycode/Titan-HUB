@@ -7,6 +7,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { Appear, PressScale, Skeleton, glide } from '@/components/smm/motion';
 import { BigButton, Card, ChipButton, ErrorBanner, ProgressBanner, SectionTitle } from '@/components/smm/parts';
+import { SwitchRow } from '@/components/settings-parts';
 import { Text } from '@/components/text';
 import { ToolbarMenu, ToolbarMenuAction } from '@/components/toolbar';
 import { ApiError } from '@/lib/api';
@@ -170,6 +171,18 @@ function ZoneView({ zone }: { zone: SmmZone }) {
         </Appear>
       ) : null}
 
+      {isOwner ? (
+        <View style={styles.switchCard}>
+          <SwitchRow
+            icon="suit.spade.fill"
+            title="Главный игровой зал"
+            subtitle="Здесь играют в мафию: всё про игру Tai рисует в этой зоне."
+            value={!!zone.mainGame}
+            onChange={(mainGame) => void knowledgeRequest(club, 'patch', `/smm/zones/${zone.id}`, { mainGame }).catch(fail('Не сохранилось'))}
+          />
+        </View>
+      ) : null}
+
       <Appear index={1}>
         <SectionTitle title="Ваше описание" />
         <Card>
@@ -210,6 +223,7 @@ const styles = StyleSheet.create({
   tileCenter: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   describe: { marginTop: space.sm },
   flex: { flex: 1 },
+  switchCard: { backgroundColor: colors.card, borderRadius: 14, borderCurve: 'continuous', overflow: 'hidden' },
   badge: { position: 'absolute', top: 6, left: 6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
   badgeText: { color: '#fff', fontWeight: '600' },
   viewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: 4 },

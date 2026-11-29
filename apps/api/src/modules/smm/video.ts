@@ -15,7 +15,7 @@ import { chatJson, startVideo } from './ai.js'
 import { clubTitle } from './context.js'
 import { insertMedia, loadPost, nextSort, setPostProgress, updatePost } from './db.js'
 import { pickZoneRefs } from './zone-refs.js'
-import { clubLayout, listZones, oldVenues, usableZones, zoneByCode, zonesText } from './knowledge.js'
+import { clubLayout, homeZone, listZones, oldVenues, usableZones, zoneByCode, zonesText } from './knowledge.js'
 import { listPeople, peopleRefs, peopleText } from './people.js'
 import { renderScene } from './scene.js'
 import { mafiaKnowledge } from './mafia.js'
@@ -55,7 +55,7 @@ const VEO_RULES = [
 
 /** Зона — только когда сюжет действительно у нас в клубе. */
 export const ZONE_CHOICE = [
-  'Сцена по умолчанию — у нас в клубе: "zone" — код зоны (игра и стол — игровой зал, бар — зал с баром, кабинки — кабинка), "views" — 1–3 ракурса зоны для первого кадра.',
+  'Сцена по умолчанию — у нас в клубе: "zone" — код зоны (игра в мафию — главный игровой зал, бар и отдых — зал с баром), "views" — 1–3 ракурса зоны для первого кадра.',
   '"zone": "outside" — только если сам замысел требует другого места (улица, дом, природа). Без зоны сцена встанет в наш основной зал.',
 ].join(' ')
 
@@ -98,8 +98,7 @@ export async function makePostVideo(db: Database, postId: string, wish?: string)
       ].filter(Boolean).join('\n'),
     })
     // Не указал зону (и не «outside») — сцена в нашем основном зале, не в выдуманном помещении.
-    const home = [...zones].sort((a, b) => b.photos.length - a.photos.length)[0]
-    const zone = plan.zone === 'outside' ? undefined : (zoneByCode(zones, plan.zone ?? undefined) ?? (home?.photos.length ? home : undefined))
+    const zone = plan.zone === 'outside' ? undefined : (zoneByCode(zones, plan.zone ?? undefined) ?? homeZone(zones))
     let firstFrame = plan.usePostImage && ownFrame ? ownFrame : null
     if (!firstFrame) {
       await setPostProgress(db, post.id, step('Делаю первый кадр в клубе', 15, 35, 60))

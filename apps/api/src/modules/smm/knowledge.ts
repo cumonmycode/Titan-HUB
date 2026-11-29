@@ -42,6 +42,8 @@ export interface Zone {
   aiText: string
   /** То же коротко по-английски — опора для видеомодели. */
   anchor: string
+  /** Главный игровой зал: игры в мафию по умолчанию рисуются здесь. */
+  mainGame: boolean
   photos: ZonePhoto[]
   progress: SmmProgress | null
   error: string | null
@@ -118,6 +120,7 @@ export async function listZones(db: Database): Promise<Zone[]> {
     ownerText: String(z['owner_text'] ?? ''),
     aiText: String(z['ai_text'] ?? ''),
     anchor: String(z['anchor'] ?? ''),
+    mainGame: z['main_game'] === true,
     photos: photoRows.filter((p) => String(p['zone_id']) === String(z['id'])).map((p) => ({ id: String(p['id']), url: String(p['url']), view: String(p['view'] ?? ''), viewByOwner: p['view_by_owner'] === true })),
     progress: (z['progress'] as SmmProgress | null) ?? null,
     error: (z['error'] as string | null) ?? null,
@@ -135,11 +138,22 @@ export async function addZone(db: Database, title: string): Promise<void> {
   await db.execute(sql`INSERT INTO smm_zones (title, sort) SELECT ${title}, coalesce(max(sort), 0) + 1 FROM smm_zones`)
 }
 
-export async function updateZone(db: Database, id: string, patch: { title?: string; ownerText?: string }): Promise<void> {
+export async function updateZone(db: Database, id: string, patch: { title?: string; ownerText?: string; mainGame?: boolean }): Promise<void> {
+  // Главный игровой зал один на клуб: отметили новый — с прежнего отметка снимается.
+  if (patch.mainGame) await db.execute(sql`UPDATE smm_zones SET main_game = false WHERE main_game AND id <> ${id}::uuid`)
   await db.execute(sql`
-    UPDATE smm_zones SET title = coalesce(${patch.title ?? null}, title), owner_text = coalesce(${patch.ownerText ?? null}, owner_text), updated_at = now()
+    UPDATE smm_zones SET title = coalesce(${patch.title ?? null}, title), owner_text = coalesce(${patch.ownerText ?? null}, owner_text),
+      main_game = coalesce(${patch.mainGame ?? null}, main_game), updated_at = now()
     WHERE id = ${id}::uuid
   `)
+}
+
+/** Зона по умолчанию для сцен в клубе: главный игровой зал, иначе — зона, где больше всего фото. */
+export function homeZone(zones: Zone[]): Zone | undefined {
+  const main = zones.find((z) => z.mainGame && usableZones([z]).length)
+  if (main) return main
+  const most = [...zones].sort((a, b) => b.photos.length - a.photos.length)[0]
+  return most?.photos.length ? most : undefined
 }
 
 export async function removeZone(db: Database, id: string): Promise<void> {
@@ -213,7 +227,8 @@ export function zonesText(zones: Zone[], layout = ''): string {
     layout && `Планировка клуба: ${layout}`,
     ...usable.map((z) => {
       const views = zoneViewsText(z)
-      return `${z.code} ${z.title}${z.photos.length ? ` (${z.photos.length} фото)` : ''}: ${zoneDescription(z) || 'описания пока нет — опирайся на фото'}${views ? `\n  ${views}` : ''}`
+      const main = z.mainGame ? ' [ГЛАВНЫЙ ИГРОВОЙ ЗАЛ — игры в мафию по умолчанию здесь]' : ''
+      return `${z.code} ${z.title}${main}${z.photos.length ? ` (${z.photos.length} фото)` : ''}: ${zoneDescription(z) || 'описания пока нет — опирайся на фото'}${views ? `\n  ${views}` : ''}`
     }),
   ].filter(Boolean).join('\n')
 }

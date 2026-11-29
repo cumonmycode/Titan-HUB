@@ -97,11 +97,12 @@ knowledgeRouter.post('/zones', ownerOnly, zValidator('json', TitleSchema), async
   return respond(c)
 })
 
-knowledgeRouter.patch('/zones/:zoneId', zValidator('json', z.object({ title: z.string().trim().min(2).max(60).optional(), ownerText: z.string().max(3000).optional() })), async (c) => {
+knowledgeRouter.patch('/zones/:zoneId', zValidator('json', z.object({ title: z.string().trim().min(2).max(60).optional(), ownerText: z.string().max(3000).optional(), mainGame: z.boolean().optional() })), async (c) => {
   try {
     const zone = await zoneOr404(c.var.db, c.req.param('zoneId'))
     const body = c.req.valid('json')
-    await updateZone(c.var.db, zone.id, { title: body.title, ownerText: body.ownerText?.trim() })
+    if (body.mainGame !== undefined && c.var.user?.role !== 'owner') return c.json({ error: 'Главный игровой зал отмечает владелец' }, 403)
+    await updateZone(c.var.db, zone.id, { title: body.title, ownerText: body.ownerText?.trim(), mainGame: body.mainGame })
     return respond(c)
   } catch (error) {
     return fail(c, error)
