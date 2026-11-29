@@ -23,10 +23,32 @@ const VIDEO_GIVE_UP_MS = 40 * 60_000
 const IMAGE_ETA_SEC = 60
 const MAX_PEOPLE = 2
 
-/** Логотип клуба из архива — опора, когда на картинке нужен логотип. */
-export async function clubLogo(db: Database): Promise<string | null> {
-  const [logo] = await libraryOfKind(db, 'logo', 1).catch(() => [])
-  return logo ? photoUrl(logo.id, 1200) : null
+/** Ключевые слова логотипа направления (в названии файла или папки архива). */
+const LOGO_WORDS: Record<string, string[]> = {
+  sport: ['спорт', 'sport'],
+  city: ['город', 'city'],
+  school: ['город', 'city'],
+  kids: ['дет', 'kids'],
+}
+/** Фирменный логотип по умолчанию — спортивный. */
+const DEFAULT_LOGO_WORDS = LOGO_WORDS['sport']!
+
+/** Насколько файл подходит: логотип направления, полный, без фона (для наложения на фото). */
+function logoScore(logo: LibraryPhoto, words: string[]): number {
+  const text = `${logo.path} ${logo.name}`.toLowerCase()
+  return (words.some((w) => text.includes(w)) ? 10 : 0) + (text.includes('без фона') || text.includes('no back') ? 3 : 0) + (text.includes('полн') ? 2 : 0) + (logo.quality ?? 3) * 0.1
+}
+
+/**
+ * Логотип клуба для картинки — по направлению поста (у Titan свой цвет у спортивной,
+ * городской, детской), полный и без фона; без случайного выбора из всех файлов архива.
+ */
+export async function clubLogo(db: Database, direction?: string | null): Promise<string | null> {
+  const logos = await libraryOfKind(db, 'logo', 100).catch(() => [])
+  if (!logos.length) return null
+  const words = (direction && LOGO_WORDS[direction]) || DEFAULT_LOGO_WORDS
+  const best = [...logos].sort((a, b) => logoScore(b, words) - logoScore(a, words) || `${a.path}/${a.name}`.localeCompare(`${b.path}/${b.name}`))[0]
+  return best ? photoUrl(best.id, 1200) : null
 }
 
 export type ArchiveMode = 'as_is' | 'edit' | 'inspire'
@@ -134,10 +156,10 @@ const IMAGE_CONCURRENCY = 3
  * Картинки поста пачками по три; шкала готовности идёт от `from` до `to` процентов.
  * Хоть одна получилась — успех; иначе бросаем последнюю ошибку.
  */
-export async function generateImages(db: Database, post: Pick<SmmPost, 'id' | 'format'>, jobs: ImageJob[], range: { from: number; to: number } = { from: 5, to: 95 }): Promise<void> {
+export async function generateImages(db: Database, post: Pick<SmmPost, 'id' | 'format'> & { direction?: string | null }, jobs: ImageJob[], range: { from: number; to: number } = { from: 5, to: 95 }): Promise<void> {
   const needsHome = jobs.some((j) => !j.zone && ((j.place ?? 'club') === 'club' || j.photo?.oldVenue))
   const [logo, layout, old, zones] = await Promise.all([
-    jobs.some((j) => j.logo) ? clubLogo(db) : null,
+    jobs.some((j) => j.logo) ? clubLogo(db, post.direction) : null,
     jobs.some((j) => j.zone || needsHome) ? clubLayout(db) : '',
     oldVenues(db),
     needsHome ? listZones(db) : Promise.resolve([] as Zone[]),
