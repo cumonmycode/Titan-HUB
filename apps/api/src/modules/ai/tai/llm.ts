@@ -9,10 +9,10 @@ import { getClubIntegration } from '../../../lib/secrets.js'
 
 const clean = (v: string | undefined): string => (v ?? '').trim().replace(/^["']|["']$/g, '')
 export const POLZA_BASE = clean(process.env['POLZA_BASE_URL']) || 'https://polza.ai/api/v1'
-// Модель ассистента задаётся отдельно от остальных ИИ-функций (POLZA_MODEL). По замеру
-// 2026-10-11 на сценариях Tai gemini-3.5-flash-lite так же быстра, как 3.1, но точнее
-// пишет выводы по данным; ~0,1 ₽ за реплику.
-const MODEL = clean(process.env['TAI_MODEL']) || 'google/gemini-3.5-flash-lite'
+// Модель ассистента, бота в личке, диалогов с клиентами и рассылок (TAI_MODEL). Выбор владельца
+// 2026-11-30: GPT-6.2 Sol — по замеру вызов инструмента ~1,4 с (Gemini 3.5 Flash Lite ~1,3 с),
+// ответы заметно умнее; ~1 ₽ за реплику вместо ~0,1 ₽.
+const MODEL = clean(process.env['TAI_MODEL']) || 'openai/gpt-6.2-sol'
 const REQUEST_TIMEOUT_MS = 45_000
 // Сколько ждать первое слово модели, прежде чем подстраховаться вторым запросом.
 const HEDGE_AFTER_MS = 5_000

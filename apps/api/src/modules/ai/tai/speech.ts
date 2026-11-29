@@ -99,7 +99,9 @@ async function synthesizeOnce(apiKey: string, input: string, voiceSettings: Pick
   }
 }
 
-const STT_MODEL = (process.env['TAI_STT_MODEL'] ?? '').trim() || 'openai/gpt-4o-mini-transcribe'
+// Распознавание: GPT-4o Transcribe — по замеру 2026-11-30 точнее mini на русском («придём втроём»
+// без ошибок), та же скорость ~1,8 с; 0,73 ₽ за минуту. Российские модели владелец не использует.
+const STT_MODEL = (process.env['TAI_STT_MODEL'] ?? '').trim() || 'openai/gpt-4o-transcribe'
 const STT_TIMEOUT_MS = 30_000
 
 /** Распознать речь (webm из браузера, ogg/opus из Telegram). null — не вышло. */

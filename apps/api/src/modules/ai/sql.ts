@@ -13,8 +13,9 @@ export type DbOrTx = Database | Parameters<Parameters<Database['transaction']>[0
 // Снимаем возможные кавычки/пробелы вокруг значений из .env (docker не всегда их убирает)
 const clean = (v: string | undefined): string => (v ?? '').trim().replace(/^["']|["']$/g, '')
 const POLZA_BASE = clean(process.env['POLZA_BASE_URL']) || 'https://polza.ai/api/v1'
-// id модели на Polza: с префиксом провайдера и точкой в версии
-const POLZA_MODEL = clean(process.env['POLZA_MODEL']) || 'google/gemini-3.1-flash-lite'
+// Ответы по данным кассы (вопрос → SQL): точность важнее цены — GPT-6.2 Sol (выбор владельца 2026-11-30).
+// id модели на Polza: с префиксом провайдера и точкой в версии.
+const SQL_MODEL = clean(process.env['TAI_SQL_MODEL']) || 'openai/gpt-6.2-sol'
 
 export async function callAI(db: Database, systemPrompt: string, userMessage: string): Promise<string> {
   // Ключ AI — пер-клубный (integrations БД клуба) с фолбэком на env. На основном
@@ -28,7 +29,7 @@ export async function callAI(db: Database, systemPrompt: string, userMessage: st
       'Authorization': `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: POLZA_MODEL,
+      model: SQL_MODEL,
       max_tokens: 2048,
       messages: [
         { role: 'system', content: systemPrompt },

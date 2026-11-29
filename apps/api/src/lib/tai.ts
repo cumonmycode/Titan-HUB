@@ -14,7 +14,11 @@ import type { Database } from '@titan/database'
 
 const clean = (v: string | undefined): string => (v ?? '').trim().replace(/^["']|["']$/g, '')
 const POLZA_BASE = clean(process.env['POLZA_BASE_URL']) || 'https://polza.ai/api/v1'
-const POLZA_MODEL = clean(process.env['POLZA_MODEL']) || 'google/gemini-3.1-flash-lite'
+// Модель групповых чатов (выбор владельца 2026-11-30): Claude Haiku 5.5 — свежее и дешевле прежней
+// Gemini 3.1 Flash Lite (12/60 ₽ за млн), сообщений в чатах много. Отдельно от ассистента (TAI_MODEL).
+const CHAT_MODEL = clean(process.env['TAI_CHAT_MODEL']) || 'anthropic/claude-haiku-5.5'
+/** Модели Anthropic принимают temperature только 0…1. */
+const MAX_TEMPERATURE = 1
 const REQUEST_TIMEOUT_MS = 25_000
 /** Ответ «промолчать» в реплике без обращения. */
 const SKIP = 'SKIP'
@@ -159,9 +163,9 @@ export async function taiChatReply(db: Database, opts: TaiReplyOpts): Promise<st
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       body: JSON.stringify({
-        model: POLZA_MODEL,
+        model: CHAT_MODEL,
         max_tokens: task.maxTokens,
-        temperature: opts.task.kind === 'command' ? 0.9 : 1.05,
+        temperature: Math.min(MAX_TEMPERATURE, opts.task.kind === 'command' ? 0.9 : 1.05),
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user.slice(0, 3000) },
