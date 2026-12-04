@@ -1,7 +1,7 @@
 /** Хранение Тайного Санты: игра, участники, пары. Правила переходов — в транзакциях. */
 import {
-  santaGames, santaParticipants, eq, and, asc, inArray, isNull, isNotNull, lt, lte, sql,
-  type Database, type SantaAwaiting, type SantaGame, type SantaGameStatus, type SantaParticipant, type SantaPost,
+  santaGames, santaParticipants, eq, and, asc, inArray, isNull, isNotNull, lt, lte,
+  type Database, type SantaAwaiting, type SantaGame, type SantaGameStatus, type SantaParticipant,
 } from '@titan/database'
 import { drawCycle, MIN_PLAYERS } from './draw.js'
 
@@ -30,24 +30,14 @@ export async function deleteGame(db: Database, id: string): Promise<void> {
   await db.delete(santaGames).where(eq(santaGames.id, id))
 }
 
-export async function addPost(db: Database, gameId: string, post: SantaPost): Promise<void> {
-  await db.update(santaGames).set({ posts: sql`${santaGames.posts} || ${JSON.stringify([post])}::jsonb` }).where(eq(santaGames.id, gameId))
-}
-
 /** Перевести игру из одного состояния в другое; null — уже не в том состоянии. */
-export async function moveGame(db: Database, id: string, from: SantaGameStatus[], to: SantaGameStatus, patch: Partial<Pick<SantaGame, 'drawAt' | 'reviewSentAt' | 'remindedAt'>> = {}): Promise<SantaGame | null> {
+export async function moveGame(db: Database, id: string, from: SantaGameStatus[], to: SantaGameStatus, patch: Partial<Pick<SantaGame, 'drawAt' | 'reviewSentAt'>> = {}): Promise<SantaGame | null> {
   const [row] = await db.update(santaGames).set({ ...patch, status: to }).where(and(eq(santaGames.id, id), inArray(santaGames.status, from))).returning()
   return row ?? null
 }
 
 export async function markReviewSent(db: Database, id: string): Promise<void> {
   await db.update(santaGames).set({ reviewSentAt: new Date() }).where(eq(santaGames.id, id))
-}
-
-/** true — напоминание ещё не отправляли, и теперь оно за нами. */
-export async function claimReminder(db: Database, id: string): Promise<boolean> {
-  const rows = await db.update(santaGames).set({ remindedAt: new Date() }).where(and(eq(santaGames.id, id), isNull(santaGames.remindedAt))).returning({ id: santaGames.id })
-  return rows.length > 0
 }
 
 export async function archiveOld(db: Database): Promise<void> {

@@ -135,10 +135,10 @@ export class TgBot {
     return !!r.ok || /not modified/i.test(r.description ?? '')
   }
 
-  /** url — открыть чат с ботом (t.me/<бот>?start=…), alert — окно вместо всплывающей строки. */
-  async answerCallback(id: string, text?: string, opts: { url?: string; alert?: boolean } = {}): Promise<void> {
+  /** alert — окно вместо всплывающей строки. */
+  async answerCallback(id: string, text?: string, opts: { alert?: boolean } = {}): Promise<void> {
     await this.raw('answerCallbackQuery', {
-      json: { callback_query_id: id, ...(text ? { text } : {}), ...(opts.url ? { url: opts.url } : {}), ...(opts.alert ? { show_alert: true } : {}) },
+      json: { callback_query_id: id, ...(text ? { text } : {}), ...(opts.alert ? { show_alert: true } : {}) },
     })
   }
 

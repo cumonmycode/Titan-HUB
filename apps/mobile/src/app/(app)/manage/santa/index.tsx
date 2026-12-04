@@ -30,7 +30,7 @@ const dayMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long
 const dayMonthYear = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Moscow' });
 
 function statusText(game: SantaOverview['game']): { title: string; text: string } {
-  if (!game) return { title: 'Игра не запущена', text: 'Напишите «Тайный санта» в чате клуба — Tai пришлёт туда сообщение с кнопками.' };
+  if (!game) return { title: 'Игра не запущена', text: 'Напишите «Тайный санта» боту клуба в личку — откроется запись для всех.' };
   const date = dayMonth.format(new Date(game.drawAt));
   if (game.status === 'open') return { title: 'Идёт запись', text: `Подарок от ${game.minPrice} ₽. ${date} в 12:00 Tai пришлёт вам список на подтверждение.` };
   if (game.status === 'review') return { title: 'Ждёт вашего подтверждения', text: 'Список у вас в личке с Tai. Пока не подтвердите, никто не узнает, кому готовит подарок.' };

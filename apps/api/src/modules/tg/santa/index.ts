@@ -1,6 +1,7 @@
 /**
- * Тайный Санта в Telegram. Владелец пишет в чате «Тайный санта» — Tai публикует правила
- * с кнопками. В день жеребьёвки запись закрывается, список уходит организатору в личку, и
+ * Тайный Санта — только в личке с Tai, в группах бот о нём молчит. Первое «Тайный санта»
+ * от владельца открывает запись; дальше любой пишет эту фразу и получает условия с
+ * кнопками. В день жеребьёвки запись закрывается, список уходит организатору в личку, и
  * только после его подтверждения участники узнают, кому готовят подарок.
  *
  * Пары и анонимная переписка идут мимо истории диалогов (tai_messages): её читают
@@ -13,59 +14,22 @@ import { displayName, whoIs, type TgPerson } from '../identity.js'
 import type { TgCallbackQuery, TgMessage } from '../types.js'
 import { isSantaPhrase, MIN_PRICE, nextDrawAt, nextNoon } from './draw.js'
 import * as repo from './repo.js'
-import { announceDrawn, deliverPending, publishPost, refreshPosts, refreshSoon, sendPersonal, sendView } from './service.js'
-import { botLink, cancelConfirmView, cancelInput, organizerView, personalView, removeConfirmView, removeListView, SANTA_START, WISH_PROMPT, type View } from './text.js'
+import { deliverPending, sendPersonal, sendView } from './service.js'
+import { cancelConfirmView, cancelInput, organizerView, personalView, removeConfirmView, removeListView, SANTA_START, WISH_PROMPT, type View } from './text.js'
 
 export { santaTick } from './service.js'
 
 const UUID_RE = /^[0-9a-f-]{36}$/i
 const TEXT_MAX = 1000
-const REPOST_GAP_MS = 10 * 60_000
-const lastRepost = new Map<string, number>()
 
 const entry = (person: TgPerson) => ({ tgId: person.tgId, profileId: person.profile?.id ?? null, name: displayName(person).slice(0, 80) })
 
-// ─── Чат: фраза-активатор ────────────────────────────────────────────────────
+// ─── Запуск ──────────────────────────────────────────────────────────────────
 
-async function launch(club: TgClub, msg: TgMessage): Promise<void> {
-  const reply = { threadId: msg.message_thread_id ?? null, replyTo: msg.message_id }
-  const organizer = String(msg.from!.id)
-  const game = await repo.createGame(club.db, { organizerTgId: organizer, minPrice: MIN_PRICE, drawAt: nextDrawAt(new Date()) })
-  if (!game) return
-  // Список на подтверждение придёт в личку — убеждаемся, что туда можно писать.
-  const dm = await sendView(club, organizer, organizerView(game, []))
-  if (!dm.ok) {
-    await repo.deleteGame(club.db, game.id)
-    const username = await club.bot.username()
-    await club.bot.send(msg.chat.id, 'Сначала открой со мной личку — туда я пришлю список перед жеребьёвкой. Потом напиши «Тайный санта» ещё раз.', {
-      ...reply, markup: username ? { inline_keyboard: [[{ text: 'Открыть личку', url: botLink(username) }]] } : undefined,
-    })
-    return
-  }
-  if (!(await publishPost(club, game, msg.chat.id, reply.threadId))) {
-    await repo.deleteGame(club.db, game.id)
-    await club.bot.send(organizer, 'Не получилось опубликовать Тайного Санту в чате — проверь, что мне можно там писать, и попробуй ещё раз.')
-  }
-}
-
-/** «Тайный санта» в группе. true — сообщение обработано. */
-export async function handleSantaGroup(club: TgClub, msg: TgMessage): Promise<boolean> {
-  if (!msg.from || !isSantaPhrase(msg.text)) return false
-  const game = await repo.activeGame(club.db)
-  const person = await whoIs(club.db, msg.from)
-  const owner = person.profile?.role === 'owner'
-  if (!game) {
-    if (!owner) return false
-    await launch(club, msg)
-    return true
-  }
-  // Игра уже идёт: показываем карточку ещё раз, но участникам — не чаще раза в 10 минут.
-  const key = String(msg.chat.id)
-  const known = game.posts.some((p) => p.chatId === key)
-  if (!owner && (!known || Date.now() - (lastRepost.get(key) ?? 0) < REPOST_GAP_MS)) return true
-  lastRepost.set(key, Date.now())
-  await publishPost(club, game, msg.chat.id, msg.message_thread_id ?? null)
-  return true
+/** Первое «Тайный санта» от владельца в личке открывает запись. */
+async function launch(club: TgClub, person: TgPerson): Promise<SantaGame | null> {
+  const game = await repo.createGame(club.db, { organizerTgId: person.tgId, minPrice: MIN_PRICE, drawAt: nextDrawAt(new Date()) })
+  return game ?? repo.activeGame(club.db)
 }
 
 // ─── Личка: карточка, пожелания, анонимная переписка ─────────────────────────
@@ -127,12 +91,11 @@ async function onAwaited(club: TgClub, game: SantaGame, p: SantaParticipant, awa
 /** Личные сообщения Тайного Санты. true — обработано, в разговор с Tai не идёт. */
 export async function handleSantaPrivate(club: TgClub, person: TgPerson, msg: TgMessage, text: string): Promise<boolean> {
   const asked = text === `/start ${SANTA_START}` || isSantaPhrase(text)
-  const game = await repo.activeGame(club.db)
+  const active = await repo.activeGame(club.db)
+  const game = active ?? (asked && person.profile?.role === 'owner' ? await launch(club, person) : null)
   if (!game) {
     if (!asked) return false
-    await club.bot.send(msg.chat.id, person.profile?.role === 'owner'
-      ? '🎅 Чтобы запустить Тайного Санту, напиши «Тайный санта» в чате клуба — там появится сообщение с кнопками.'
-      : '🎅 Тайный Санта сейчас не идёт.')
+    await club.bot.send(msg.chat.id, '🎅 Запись на Тайного Санту сейчас не идёт.')
     return true
   }
   if (asked) {
@@ -153,23 +116,21 @@ async function onJoin(club: TgClub, cq: TgCallbackQuery, game: SantaGame, person
   const r = await repo.join(club.db, game.id, entry(person))
   if (r.kind === 'closed') return club.bot.answerCallback(cq.id, 'Запись уже закрыта', { alert: true })
   if (r.kind === 'other_account') return club.bot.answerCallback(cq.id, 'Ты уже участвуешь с другого аккаунта', { alert: true })
-  if (r.kind === 'joined') refreshSoon(club, game.id)
   if (r.kind === 'already' && r.participant.dmOpen) return club.bot.answerCallback(cq.id, 'Ты уже участвуешь 🎅')
   const sent = await sendPersonal(club, game, r.participant)
-  if (!sent.ok) {
-    // Писать первым нельзя — открываем личку с ботом прямо из нажатия.
-    const username = await club.bot.username()
-    return club.bot.answerCallback(cq.id, undefined, username ? { url: botLink(username) } : {})
-  }
-  await club.bot.answerCallback(cq.id, 'Ты участвуешь! Написал тебе в личку 🎅')
+  if (!sent.ok) return club.bot.answerCallback(cq.id, 'Не получилось ответить — попробуй ещё раз', { alert: true })
+  await club.bot.answerCallback(cq.id, 'Ты участвуешь! 🎅')
   if (!r.participant.wish) await askWish(club, game, r.participant)
 }
 
 async function onLeave(club: TgClub, cq: TgCallbackQuery, game: SantaGame, person: TgPerson): Promise<void> {
   const r = await repo.leave(club.db, game.id, entry(person))
   if (r === 'closed') return club.bot.answerCallback(cq.id, 'Запись закрыта — напиши организатору', { alert: true })
-  refreshSoon(club, game.id)
-  await club.bot.answerCallback(cq.id, 'Понял, не участвуешь. Передумаешь — нажми «Участвую»')
+  await club.bot.answerCallback(cq.id, 'Понял')
+  await showView(club, cq, {
+    text: '🎅 Понял, в Тайном Санте ты не участвуешь. Передумаешь до жеребьёвки — нажми кнопку.',
+    markup: { inline_keyboard: [[{ text: '🎅 Участвую', callback_data: `ss:in:${game.id}` }]] },
+  })
 }
 
 const INPUT_PROMPT: Record<'ask' | 'santa', string> = {
@@ -223,8 +184,6 @@ async function confirmDraw(club: TgClub, cq: TgCallbackQuery, gameId: string): P
   const game = (await repo.gameById(club.db, gameId))!
   await deliverPending(club, game)
   await showPanel(club, cq, gameId)
-  await refreshPosts(club, gameId)
-  await announceDrawn(club, game, r.count)
 }
 
 async function removeOne(club: TgClub, cq: TgCallbackQuery, game: SantaGame, p: SantaParticipant): Promise<void> {
@@ -240,7 +199,6 @@ async function removeOne(club: TgClub, cq: TgCallbackQuery, game: SantaGame, p: 
     await deliverPending(club, game)
   }
   await showPanel(club, cq, game.id)
-  refreshSoon(club, game.id)
 }
 
 async function cancelGame(club: TgClub, cq: TgCallbackQuery, game: SantaGame): Promise<void> {
@@ -249,7 +207,6 @@ async function cancelGame(club: TgClub, cq: TgCallbackQuery, game: SantaGame): P
   await club.bot.answerCallback(cq.id, cancelled ? 'Игра отменена' : 'Игра уже закончилась')
   if (!cancelled) return
   await showPanel(club, cq, game.id)
-  await refreshPosts(club, game.id)
   for (const p of list) if (p.dmOpen) await club.bot.send(p.tgId, '🎅 Организатор отменил Тайного Санту.')
 }
 
@@ -261,14 +218,12 @@ async function onOrganizer(club: TgClub, cq: TgCallbackQuery, game: SantaGame, o
     case 'cl': {
       const closed = await repo.moveGame(club.db, game.id, ['open'], 'review', { reviewSentAt: new Date() })
       await club.bot.answerCallback(cq.id, closed ? 'Запись закрыта — проверь список' : 'Запись уже закрыта')
-      await showPanel(club, cq, game.id)
-      return refreshPosts(club, game.id)
+      return showPanel(club, cq, game.id)
     }
     case 'op': {
       const opened = await repo.moveGame(club.db, game.id, ['review'], 'open', { drawAt: new Date(Math.max(nextNoon(new Date(), 1).getTime(), game.drawAt.getTime())), reviewSentAt: null })
       await club.bot.answerCallback(cq.id, opened ? 'Запись снова открыта' : 'Уже нельзя')
-      await showPanel(club, cq, game.id)
-      return refreshPosts(club, game.id)
+      return showPanel(club, cq, game.id)
     }
     case 'rl':
       await club.bot.answerCallback(cq.id)

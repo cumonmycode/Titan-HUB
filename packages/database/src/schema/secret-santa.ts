@@ -1,13 +1,8 @@
-import { pgTable, uuid, text, boolean, timestamp, integer, jsonb } from 'drizzle-orm/pg-core'
+import { pgTable, uuid, text, boolean, timestamp, integer } from 'drizzle-orm/pg-core'
 import { profiles } from './profiles.js'
 
 export type SantaGameStatus = 'open' | 'review' | 'drawn' | 'done' | 'cancelled'
 export type SantaAwaiting = 'wish' | 'ask' | 'santa'
-export interface SantaPost {
-  chatId: string
-  messageId: number
-  threadId: number | null
-}
 
 // Тайный Санта (миграция 108). Кто кому дарит, не показываем никому, кроме самого Санты:
 // имена таблиц с «secret» закрыты для вопросов к базе (modules/ai/sql.ts).
@@ -17,8 +12,6 @@ export const santaGames = pgTable('secret_santa_games', {
   organizerTgId: text('organizer_tg_id').notNull(),
   minPrice: integer('min_price').notNull(),
   drawAt: timestamp('draw_at', { withTimezone: true }).notNull(),
-  posts: jsonb('posts').$type<SantaPost[]>().notNull().default([]),
-  remindedAt: timestamp('reminded_at', { withTimezone: true }),
   reviewSentAt: timestamp('review_sent_at', { withTimezone: true }),
   drawnAt: timestamp('drawn_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

@@ -4,7 +4,6 @@ import { escapeHtml, type InlineButton, type ReplyMarkup } from '../../../lib/tg
 import { MIN_PLAYERS } from './draw.js'
 
 export const SANTA_START = 'santa'
-const NAMES_IN_POST = 60
 const NAME_BUTTONS = 90
 
 export interface View {
@@ -21,48 +20,18 @@ export const botLink = (username: string): string => `https://t.me/${username}?s
 const personLink = (p: SantaParticipant): string => `<a href="tg://user?id=${p.tgId}">${escapeHtml(p.name)}</a>`
 const wishLine = (p: SantaParticipant): string => (p.wish ? `«${escapeHtml(p.wish)}»` : 'не указаны')
 
-/** Карточка в чате: правила, участники и кнопки. */
-export function postView(g: SantaGame, list: SantaParticipant[], username: string | null): View {
-  const names = list.slice(0, NAMES_IN_POST).map((p) => escapeHtml(p.name)).join(', ')
-  const more = list.length > NAMES_IN_POST ? ` и ещё ${list.length - NAMES_IN_POST}` : ''
-  const who = list.length ? `<b>Участвуют (${list.length}):</b> ${names}${more}` : 'Пока никого — будь первым!'
-  const head = '🎅 <b>Тайный Санта</b>'
-  if (g.status === 'cancelled') return { text: `${head}\n\nИгра отменена.`, markup: rows() }
-  const rules = [
-    `${head}\n`,
-    'Каждый готовит подарок одному участнику. Кому — узнаёт только он сам, а от кого подарок — секрет.\n',
-    `🎁 Подарок — <b>${priceLabel(g)}</b>`,
-    `🎲 Жеребьёвка — <b>${dateLabel(g.drawAt)}</b>\n`,
-  ]
-  if (g.status === 'open') {
-    return {
-      text: [...rules, 'Жми «Участвую» — спрошу в личке, что тебе подарить.\n', who].join('\n'),
-      markup: rows([btn('🎅 Участвую', 'in', g.id), btn('Не участвую', 'out', g.id)]),
-    }
-  }
-  const state = g.status === 'review' ? 'Запись закрыта, скоро жеребьёвка.' : '✅ Жеребьёвка прошла.'
-  const link = g.status === 'drawn' && username ? rows([{ text: '🎁 Кому я дарю?', url: botLink(username) }]) : rows()
-  return { text: [...rules, `${state}\n`, who].join('\n'), markup: link }
-}
-
-export function reminderText(g: SantaGame, list: SantaParticipant[]): string {
-  const silent = list.filter((p) => !p.dmOpen)
-  return [
-    `🎅 Завтра жеребьёвка Тайного Санты! Уже участвуют: ${list.length}. Кто ещё думает — самое время.`,
-    silent.length ? `\n${silent.map(personLink).join(', ')} — откройте со мной личку кнопкой ниже, иначе не смогу прислать, кому вы дарите.` : '',
-  ].filter(Boolean).join('\n')
-}
-
-export function drawnAnnouncement(count: number): string {
-  return `🎲 Жеребьёвка Тайного Санты прошла! Участников: ${count}. Каждому написал в личку, кому он готовит подарок. Если сообщения нет — нажми кнопку.`
-}
-
 /** Личная карточка участника. */
 export function personalView(g: SantaGame, p: SantaParticipant | null, recipient: SantaParticipant | null): View {
   if (!p || p.status === 'out') {
     return g.status === 'open'
       ? {
-          text: `🎅 <b>Тайный Санта</b>\n\nПодарок — ${priceLabel(g)}, жеребьёвка — ${dateLabel(g.drawAt)}. Участвуешь?`,
+          text: [
+            '🎅 <b>Тайный Санта</b>\n',
+            'Каждый готовит подарок одному участнику. Кому — узнаёт только он сам, а от кого подарок — секрет.\n',
+            `🎁 Подарок — <b>${priceLabel(g)}</b>`,
+            `🎲 Жеребьёвка — <b>${dateLabel(g.drawAt)}</b>\n`,
+            'Участвуешь?',
+          ].join('\n'),
           markup: rows([btn('🎅 Участвую', 'in', g.id), btn('Не участвую', 'out', g.id)]),
         }
       : { text: '🎅 Запись на Тайного Санту уже закрыта, тебя нет в списке участников.' }

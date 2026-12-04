@@ -263,7 +263,7 @@ function scheduleTaiCron() {
   // Приколы и факты в чатах (раз в 10 минут) и открытие чатов после /mutechat (раз в минуту).
   setInterval(() => runForAllClubs('tai-fun', runFunPosts).catch(console.error), FUN_TICK_MS)
   setInterval(() => runForAllClubs('tg-unlocks', runChatUnlocks).catch(console.error), 60_000)
-  // Тайный Санта: напоминание накануне, закрытие записи, список организатору.
+  // Тайный Санта: закрытие записи, список организатору.
   setInterval(() => runForAllClubs('santa', santaTick).catch(console.error), 60_000)
   // «Диалоги Tai»: сотрудник молчит час — Tai возвращается в чат и отвечает сам.
   setInterval(() => runForAllClubs('tai-resume', resumeIdleChats).catch(console.error), 60_000)
