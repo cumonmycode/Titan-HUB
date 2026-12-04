@@ -43,3 +43,38 @@ export function drawCycle(ids: readonly string[]): Map<string, string> {
   }
   return new Map(order.map((id, i) => [id, order[(i + 1) % order.length]!]))
 }
+
+const santaFor = (pairs: ReadonlyMap<string, string>, recipient: string): string | undefined =>
+  [...pairs].find(([, to]) => to === recipient)?.[0]
+
+/**
+ * Отдать Санте другого подопечного. Обычно двое Сант просто меняются. Если нового подопечного
+ * уже одаривает прежний (A→X→Y→Z), обмен замкнул бы X на себя — тогда X и Y меняются местами
+ * в цепочке: A→Y→X→Z.
+ */
+export function reassign(pairs: ReadonlyMap<string, string>, santa: string, recipient: string): Map<string, string> {
+  const previous = pairs.get(santa)
+  const other = santaFor(pairs, recipient)
+  if (!previous || !other || santa === recipient) throw new Error('Такую пару составить нельзя')
+  if (previous === recipient) return new Map(pairs)
+  const changes: [string, string][] = other === previous
+    ? [[santa, recipient], [recipient, previous], [previous, pairs.get(recipient)!]]
+    : [[santa, recipient], [other, previous]]
+  return new Map([...pairs, ...changes])
+}
+
+/** Участник выбыл: его Санта получает его подопечного. */
+export function dropFromPairs(pairs: ReadonlyMap<string, string>, gone: string): Map<string, string> {
+  const santa = santaFor(pairs, gone)
+  const recipient = pairs.get(gone)
+  const rest = new Map([...pairs].filter(([from]) => from !== gone))
+  if (!santa || !recipient) return rest
+  if (santa !== recipient) return rest.set(santa, recipient)
+  // Дарили друг другу: оставшегося вставляем в любую другую пару.
+  const [from, to] = [...rest].find(([key]) => key !== santa)!
+  return rest.set(from, santa).set(santa, to)
+}
+
+/** У каких Сант сменился подопечный. */
+export const changedSantas = (before: ReadonlyMap<string, string>, after: ReadonlyMap<string, string>): string[] =>
+  [...after].filter(([from, to]) => before.get(from) !== to).map(([from]) => from)

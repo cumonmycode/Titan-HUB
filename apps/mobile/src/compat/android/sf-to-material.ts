@@ -150,6 +150,7 @@ const TABLE: Record<string, string> = {
   chat: 'chat',
   'envelope.badge': 'mark_email_unread',
   paperplane: 'send',
+  shuffle: 'shuffle',
   megaphone: 'campaign',
   'square.and.pencil': 'edit_square',
   iphone: 'smartphone',

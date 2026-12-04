@@ -49,7 +49,7 @@ export async function callAI(db: Database, systemPrompt: string, userMessage: st
 // Схема базы из information_schema (кэш 5 мин). Исключаем служебные и
 // чувствительные таблицы/колонки (пароли, пины, токены, ключи).
 let schemaCache: { doc: string; ts: number } | null = null
-const SENSITIVE_TABLES = new Set(['_migrations', 'push_subscriptions', 'secret_santa_games', 'secret_santa_participants'])
+const SENSITIVE_TABLES = new Set(['_migrations', 'push_subscriptions', 'secret_santa_games', 'secret_santa_participants', 'secret_santa_managers'])
 const SENSITIVE_COL = /pass|pin|hash|secret|token|credential|webauthn|private_key|public_key/i
 
 async function getSchemaDoc(db: DbOrTx): Promise<string> {

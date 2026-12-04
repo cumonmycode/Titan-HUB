@@ -1,13 +1,19 @@
 /**
- * Тайный Санта в HUB («Маркетинг → Тайный Санта»), только владелец:
- *   GET /api/telegram/santa — игра и люди по группам: участвуют, отказались, не ответили,
- *   не писали боту. Пары и тексты пожеланий сюда не попадают никогда.
+ * Тайный Санта в HUB («Маркетинг → Тайный Санта»):
+ *   GET /api/telegram/santa       — владельцы: игра и люди по группам (участвуют, отказались,
+ *                                   не ответили, не писали боту); без пар;
+ *   GET /api/telegram/santa/pairs — только управляющий: кто кому дарит;
+ *   PUT /api/telegram/santa/pairs — отдать Санте другого подопечного;
+ *   POST …/pairs/draw, …/pairs/send — провести (перемешать) жеребьёвку и разослать пары.
  */
 import type { Hono } from 'hono'
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
 import { sql, type Database } from '@titan/database'
 import type { AppEnv } from '../../../types.js'
-import { taiUsername } from '../club.js'
-import { activeGame } from './repo.js'
+import { clubForDb, taiUsername } from '../club.js'
+import { activeGame, drawPairs, isManager, players, setPair, type DrawResult } from './repo.js'
+import { approveAndSend, notifyChanged } from './service.js'
 import { botLink } from './text.js'
 
 export type SantaGroup = 'in' | 'out' | 'silent' | 'unreached'
@@ -20,7 +26,6 @@ export interface SantaPerson {
   photoUrl: string | null
   phone: string | null
   username: string | null
-  hasWish: boolean
   /** Бот может написать человеку в личку. */
   dmOpen: boolean
   ready: boolean
@@ -69,7 +74,7 @@ async function people(db: Database, gameId: string | null): Promise<SantaPerson[
     SELECT p.id AS profile_id, pl.id AS participant_id, COALESCE(p.nickname, pl.name) AS name, p.phone,
            COALESCE(p.tg_username, tc.username) AS username,
            COALESCE(p.photo_url, p.tg_photo_url, p.gomafia_photo_url) AS photo_url,
-           pl.status, pl.wish IS NOT NULL AS has_wish, pl.ready_at IS NOT NULL AS ready,
+           pl.status, pl.ready_at IS NOT NULL AS ready,
            CASE WHEN pl.status = 'in' THEN pl.dm_open ELSE COALESCE(o.dm_open, false) END AS dm_open, v.last_at
     FROM base p
     FULL JOIN players pl ON pl.pid = p.id
@@ -89,7 +94,6 @@ async function people(db: Database, gameId: string | null): Promise<SantaPerson[
       photoUrl: str(r['photo_url']),
       phone: str(r['phone']),
       username: str(r['username']),
-      hasWish: r['has_wish'] === true,
       dmOpen,
       ready: r['ready'] === true,
       lastVisitAt: r['last_at'] ? new Date(r['last_at'] as string).toISOString() : null,
@@ -97,14 +101,60 @@ async function people(db: Database, gameId: string | null): Promise<SantaPerson[
   })
 }
 
+const DRAW_ERROR: Record<Exclude<DrawResult, 'ok'>, string> = {
+  state: 'Список изменился — обновите экран',
+  few: 'Сначала нужна жеребьёвка и минимум трое участников',
+}
+
 export function registerSantaRoutes(router: Hono<AppEnv>): void {
   router.get('/santa', async (c) => {
     const game = await activeGame(c.var.db)
-    const [list, username] = await Promise.all([people(c.var.db, game?.id ?? null), taiUsername(c.var.db)])
+    const [list, username, manager] = await Promise.all([people(c.var.db, game?.id ?? null), taiUsername(c.var.db), isManager(c.var.db, c.get('user').sub)])
     return c.json({
       game: game ? { status: game.status, minPrice: game.minPrice, drawAt: game.drawAt.toISOString() } : null,
       link: username ? botLink(username) : null,
       people: list,
+      manager,
     })
+  })
+
+  // Второй владелец пары не видит и не меняет: он тоже может играть. «/*» закрывает и сам /pairs.
+  router.use('/santa/pairs/*', async (c, next) => {
+    if (!(await isManager(c.var.db, c.get('user').sub))) return c.json({ error: 'Пары видит только организатор' }, 403)
+    return next()
+  })
+
+  router.get('/santa/pairs', async (c) => {
+    const game = await activeGame(c.var.db)
+    const list = game && game.status !== 'open' ? await players(c.var.db, game.id) : []
+    return c.json({
+      status: game?.status ?? null,
+      players: list.length,
+      pairs: list.filter((p) => p.recipientId).map((p) => ({ id: p.id, name: p.name, recipientId: p.recipientId, delivered: !!p.deliveredAt, ready: !!p.readyAt })),
+    })
+  })
+
+  router.put('/santa/pairs', zValidator('json', z.object({ santaId: z.string().uuid(), recipientId: z.string().uuid() })), async (c) => {
+    const { santaId, recipientId } = c.req.valid('json')
+    const game = await activeGame(c.var.db)
+    const r = game ? await setPair(c.var.db, game.id, santaId, recipientId) : null
+    if (!r?.ok) return c.json({ error: 'Список изменился — обновите экран' }, 409)
+    // Рассылка идёт в фоне: сорвётся — повторит минутный тик.
+    const club = await clubForDb(c.var.db, c.var.club?.id ?? null)
+    if (club) void notifyChanged(club, r.game, r.changed).catch((e) => console.error('[santa] новые пары не разосланы', e))
+    return c.json({ ok: true, changed: r.changed.length })
+  })
+
+  router.post('/santa/pairs/draw', async (c) => {
+    const game = await activeGame(c.var.db)
+    const r = game ? await drawPairs(c.var.db, game.id) : 'state'
+    return r === 'ok' ? c.json({ ok: true }) : c.json({ error: DRAW_ERROR[r] }, 409)
+  })
+
+  router.post('/santa/pairs/send', async (c) => {
+    const [game, club] = [await activeGame(c.var.db), await clubForDb(c.var.db, c.var.club?.id ?? null)]
+    if (!club) return c.json({ error: 'Бот клуба не подключён' }, 409)
+    const r = game ? await approveAndSend(club, game.id) : 'state'
+    return r === 'ok' ? c.json({ ok: true }) : c.json({ error: DRAW_ERROR[r] }, 409)
   })
 }

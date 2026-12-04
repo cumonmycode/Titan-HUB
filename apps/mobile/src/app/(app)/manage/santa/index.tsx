@@ -4,7 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Share } from 'react-native';
 
-import { ActionRow, primary, SearchRow, secondary } from '@/components/native-form';
+import { ActionRow, LinkRow, primary, SearchRow, secondary } from '@/components/native-form';
 import { Avatar } from '@/components/new-check-parts';
 import { useDebounced } from '@/components/player-picker';
 import { haptic } from '@/lib/haptics';
@@ -14,7 +14,7 @@ const WARN = '#FF9500';
 const DONE = '#34C759';
 
 const GROUPS: { key: SantaGroup; tab: string; title: string; empty: string; hint: string }[] = [
-  { key: 'in', tab: 'Да', title: 'Участвуют', empty: 'Пока никто не записался', hint: 'Пожелания и пары видят только сами Санты.' },
+  { key: 'in', tab: 'Да', title: 'Участвуют', empty: 'Пока никто не записался', hint: 'Этот список видят только владельцы, участникам он не показывается.' },
   { key: 'out', tab: 'Нет', title: 'Не участвуют', empty: 'Никто не отказался', hint: 'Нажали «Не участвую». Пока идёт запись, можно передумать.' },
   { key: 'silent', tab: 'Молчат', title: 'Не ответили', empty: 'Ответили все, кто писал боту', hint: 'Боту писали, но про Тайного Санту ещё не ответили.' },
   {
@@ -30,16 +30,17 @@ const dayMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long
 const dayMonthYear = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Moscow' });
 
 function statusText(game: SantaOverview['game']): { title: string; text: string } {
-  if (!game) return { title: 'Игра не запущена', text: 'Напишите «Тайный санта» боту клуба в личку — откроется запись для всех.' };
+  if (!game) return { title: 'Игра не запущена', text: 'Организатор пишет «Тайный санта» боту клуба в личку — и запись открывается для всех.' };
   const date = dayMonth.format(new Date(game.drawAt));
-  if (game.status === 'open') return { title: 'Идёт запись', text: `Подарок от ${game.minPrice} ₽. ${date} в 12:00 Tai пришлёт вам список на подтверждение.` };
-  if (game.status === 'review') return { title: 'Ждёт вашего подтверждения', text: 'Список у вас в личке с Tai. Пока не подтвердите, никто не узнает, кому готовит подарок.' };
-  return { title: 'Жеребьёвка прошла', text: 'Каждый знает, кому готовит подарок.' };
+  if (game.status === 'open') return { title: 'Идёт запись', text: `Подарок от ${game.minPrice} ₽. ${date} в 12:00 запись закроется, организатор проведёт жеребьёвку.` };
+  if (game.status === 'review') return { title: 'Жеребьёвка', text: 'Запись закрыта: организатор проверяет список и пары. До рассылки никто не узнает, кому готовит подарок.' };
+  return { title: 'Пары разосланы', text: 'Каждый знает, кому готовит подарок.' };
 }
 
 /**
  * Тайный Санта: кто участвует, кто отказался, кто молчит и кто из базы ещё не писал боту —
- * последних владелец зовёт сам. Запуск, подтверждение списка и отмена — у Tai в Telegram.
+ * последних владелец зовёт сам. Запуск и отмена — у Tai в Telegram, жеребьёвка, пары
+ * и рассылка — на отдельном экране и только у организатора.
  */
 export default function SantaScreen() {
   const router = useRouter();
@@ -90,6 +91,12 @@ export default function SantaScreen() {
                 ) : null}
               </Section>
 
+              {santa.data?.manager && santa.data.game && santa.data.game.status !== 'open' ? (
+                <Section footer={<Text>Видите только вы. Если играете сами — там будет и ваш Санта.</Text>}>
+                  <LinkRow icon="arrow.left.arrow.right" color="#5856D6" title="Пары" subtitle="Кто кому дарит, перестановка" onPress={() => router.push('/manage/santa/pairs')} />
+                </Section>
+              ) : null}
+
               <Section>
                 <Picker
                   selection={group}
@@ -126,7 +133,7 @@ function noteOf(person: SantaPerson): { text: string; color?: string } | null {
   if (person.group === 'in') {
     if (!person.dmOpen) return { text: 'не открыл личку', color: WARN };
     if (person.ready) return { text: 'подарок готов', color: DONE };
-    return person.hasWish ? { text: 'есть пожелания' } : { text: 'без пожеланий' };
+    return null;
   }
   return person.lastVisitAt ? { text: `был ${dayMonthYear.format(new Date(person.lastVisitAt)).replace(' г.', '')}` } : { text: 'ещё не был' };
 }
