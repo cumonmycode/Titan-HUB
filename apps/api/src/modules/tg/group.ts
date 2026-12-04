@@ -20,6 +20,7 @@ import { handleStaffAnswer } from './dialog/request-desk.js'
 import { handleChatCommand, nicknamesByTgId } from './commands.js'
 import { chatContext, rememberLine, taiSays } from './chatTai.js'
 import { maybeJoinConversation } from './fun.js'
+import { handleSantaGroup } from './santa/index.js'
 import { handleModeration } from './moderation.js'
 import { handleStartInGroup, onBotMembership as onMembership, welcomeNewMembers } from './membership.js'
 
@@ -142,6 +143,7 @@ export async function onGroupMessage(club: TgClub, msg: TgMessage, edited: boole
   if (msg.text && config.mode === 'game' && !msg.text.startsWith('/')) rememberLine(msg.chat.id, await speakerName(club, msg), msg.text)
   if (await handleModeration(club, msg, config)) return
   if (await handleChatCommand(club, msg, config)) return
+  if (await handleSantaGroup(club, msg)) return
   if (await relayStaffAnswer(club, msg)) return
 
   if (!config.tai.on || config.mode === 'notify') return

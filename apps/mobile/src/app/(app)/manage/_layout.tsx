@@ -91,6 +91,7 @@ export default function ManageLayout() {
 
       <Stack.Screen name="broadcasts/index" options={formHeader({ title: 'Рассылки' })} />
       <Stack.Screen name="broadcasts/compose" options={editorModal} />
+      <Stack.Screen name="santa/index" options={formHeader({ title: 'Тайный Санта' })} />
       <Stack.Screen name="streams/index" options={formHeader({ title: 'Трансляции' })} />
       <Stack.Screen name="streams/channels" options={editorModal} />
       <Stack.Screen name="streams/push-text" options={editorModal} />

@@ -18,6 +18,7 @@ import { converse, loadChoice } from './dialog/converse.js'
 import { appendMessage, getContact, touchContact } from './dialog/memory.js'
 import { onSmmCallback } from '../smm/tg-handlers.js'
 import { CARD_CALLBACK_PREFIX } from '../../lib/tgWidget.js'
+import { onSantaCallback } from './santa/index.js'
 import { onCardCallback } from './widgets.js'
 
 const REJECTED_TEXT = '🛡 Вход отклонён — доступ никому не выдан. Если это был не ты, ничего делать не нужно.'
@@ -80,6 +81,9 @@ export async function onCallback(club: TgClub, cq: TgCallbackQuery): Promise<voi
       return
     case 'sv':
       await onSupply(club, cq, data.split(':'))
+      return
+    case 'ss':
+      await onSantaCallback(club, cq, arg, extra)
       return
     case 'sm':
       await onSmmCallback(club, cq, arg, extra)

@@ -24,6 +24,7 @@ export type ManageSectionKey =
   | 'polls'
   | 'broadcasts'
   | 'streams'
+  | 'santa'
   | 'staff'
   | 'shifts'
   | 'salary'
@@ -82,6 +83,7 @@ export const MANAGE_GROUPS: { title: string; items: ManageSection[] }[] = [
       { key: 'broadcasts', title: 'Рассылки', subtitle: 'Push и сообщения клиентам', icon: 'megaphone', color: '#AF52DE', roles: ['owner'] },
       { key: 'polls', title: 'Опросы', subtitle: 'Опросы в чатах клуба', icon: 'checklist', color: '#FF3B30', roles: ['owner'] },
       { key: 'streams', title: 'Трансляции', subtitle: 'Push о начале эфира, площадки и донат', icon: 'dot.radiowaves.left.and.right', color: '#FF2D55', roles: ['owner'] },
+      { key: 'santa', title: 'Тайный Санта', subtitle: 'Кто участвует и кого позвать в бота', icon: 'gift.fill', color: '#34C759', roles: ['owner'] },
     ],
   },
   {

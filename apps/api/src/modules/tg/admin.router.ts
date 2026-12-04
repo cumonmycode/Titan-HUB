@@ -27,6 +27,7 @@ import { MODERATION_COMMANDS } from './moderation.js'
 import { COMMAND_KINDS, type CommandKind } from '../../lib/tgChatCommands.js'
 import { registerAccessRoutes } from './admin.access.js'
 import { registerStreamRoutes } from './admin.streams.js'
+import { registerSantaRoutes } from './santa/admin.js'
 
 export const tgAdminRouter = new Hono<AppEnv>()
 tgAdminRouter.use('*', requireAuth, requireRole('owner'))
@@ -410,3 +411,4 @@ tgAdminRouter.post('/resolve-link', zValidator('json', z.object({ url: z.string(
 
 registerAccessRoutes(tgAdminRouter)
 registerStreamRoutes(tgAdminRouter)
+registerSantaRoutes(tgAdminRouter)

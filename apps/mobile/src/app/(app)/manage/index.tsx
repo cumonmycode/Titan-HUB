@@ -30,6 +30,7 @@ const SECTION_SCREENS: Record<ManageSectionKey, Href> = {
   polls: '/manage/polls',
   broadcasts: '/manage/broadcasts',
   streams: '/manage/streams',
+  santa: '/manage/santa',
   shifts: '/manage/shifts',
   salary: '/manage/salary',
   expenses: '/manage/expenses',

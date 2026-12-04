@@ -22,6 +22,7 @@ import { converse } from './dialog/converse.js'
 import { touchContact, updateContact } from './dialog/memory.js'
 import { holdForStaff, resumeTai } from './inbox.js'
 import { onSmmPrivate } from '../smm/tg-handlers.js'
+import { handleSantaPrivate } from './santa/index.js'
 import { handleCardCommand } from './widgets.js'
 
 /** Номер в карточку клиента, если там пусто (номер мог занять другой профиль — не страшно). */
@@ -138,6 +139,8 @@ export async function onPrivateMessage(club: TgClub, msg: TgMessage): Promise<vo
     await club.bot.send(chatId, 'Понял, сам больше писать не буду 🤝 Если что — я здесь, пиши в любой момент.')
     return
   }
+  // Тайный Санта: мимо истории диалогов и ИИ — её читают сотрудники.
+  if (await handleSantaPrivate(club, person, msg, text)) return
   // Карточки (/games, /me, /club, /shift) — без ИИ, сразу из данных клуба.
   if (text.startsWith('/') && (await handleCardCommand(club, from, chatId, text))) return
   // Сотрудник молчал час — Tai возвращается в чат и отвечает сам.
