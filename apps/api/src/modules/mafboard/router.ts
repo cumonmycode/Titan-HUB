@@ -33,6 +33,8 @@ import { openSecrets, sealSecrets, STUDIO_BODY_LIMIT_BYTES, STUDIO_SAVES_PER_HOU
 import type { GoMafiaLinkState, HostAccess, MafboardUser, StoredStudioSettings } from './types.js'
 import { authorizeUrl, callbackPage, VkError, VkLogins, type VkGateway, type VkTokens } from './vk.js'
 import { daAuthorizeUrl, type DaGateway } from './donationalerts.js'
+import type { ShelterHub } from './shelter/hub.js'
+import { registerShelterRoutes } from './shelter/routes.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // API приложения MafBoard (/api/mafboard). Контракт — docs/MAFBOARD.md; клиент —
@@ -286,7 +288,12 @@ async function issueSession(deps: MafboardDeps, user: MafboardUser, device: { na
   return { accessToken: access.token, refreshToken, accessExpiresAt: access.expiresAt.toISOString() }
 }
 
-export function createMafboardRouter(resolveDeps: DepsResolver): Hono<Env> {
+export interface MafboardRouterOptions {
+  /** Комнаты «Убежища» (shelter/hub.ts); null — игра недоступна. */
+  shelter?: () => ShelterHub | null
+}
+
+export function createMafboardRouter(resolveDeps: DepsResolver, options: MafboardRouterOptions = {}): Hono<Env> {
   const router = new Hono<Env>()
   const vkLogins = new VkLogins()
   const daLogins = new VkLogins()
@@ -1032,6 +1039,7 @@ export function createMafboardRouter(resolveDeps: DepsResolver): Hono<Env> {
 
   registerTournamentRoutes(router, requireUser)
   registerShareRoutes(router, requireUser)
+  registerShelterRoutes(router, requireUser, options.shelter ?? (() => null))
 
   return router
 }

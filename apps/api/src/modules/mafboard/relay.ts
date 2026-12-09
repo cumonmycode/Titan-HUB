@@ -283,20 +283,37 @@ function requestPath(request: IncomingMessage): string | null {
   }
 }
 
-export function attachStudioRelay(server: Server, resolveDeps: DepsResolver, options: Partial<RelayOptions> = {}): StudioRelay {
-  const relay = new StudioRelay(resolveDeps, options)
+export type UpgradeHandler = (request: IncomingMessage, socket: Duplex, head: Buffer) => Promise<void>
+
+/**
+ * Один обработчик upgrade на сервер для всех WebSocket MafBoard: путь → обработчик.
+ * Остальные пути закрываются — других WebSocket у API нет.
+ */
+export function routeUpgrades(server: Server, routes: Readonly<Record<string, UpgradeHandler>>): void {
   server.on('upgrade', (request, socket, head) => {
     // Node снимает свой обработчик ошибок сокета перед этим событием. Без своего любой обрыв соединения
     // стал бы необработанной ошибкой и уронил весь API, причём запрос может прийти на любой путь.
     socket.on('error', () => socket.destroy())
-    if (requestPath(request) !== RELAY_PATH) {
+    const path = requestPath(request)
+    const handler = path ? routes[path] : undefined
+    if (!handler) {
       socket.destroy()
       return
     }
-    relay.accept(request, socket, head).catch((error: unknown) => {
-      console.error('[mafboard] релей: соединение не принято', error instanceof Error ? error.message : 'неизвестная ошибка')
+    handler(request, socket, head).catch((error: unknown) => {
+      console.error(`[mafboard] WebSocket ${path}: соединение не принято`, error instanceof Error ? error.message : 'неизвестная ошибка')
       reject(socket, 503)
     })
   })
+}
+
+export function attachStudioRelay(
+  server: Server,
+  resolveDeps: DepsResolver,
+  options: Partial<RelayOptions> = {},
+  others: Readonly<Record<string, UpgradeHandler>> = {},
+): StudioRelay {
+  const relay = new StudioRelay(resolveDeps, options)
+  routeUpgrades(server, { ...others, [RELAY_PATH]: (request, socket, head) => relay.accept(request, socket, head) })
   return relay
 }

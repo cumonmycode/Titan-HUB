@@ -14,7 +14,10 @@ import { liveTitanConnect, TitanRosterCache } from './titan.js'
 import { ensureMafboardDatabase, reconcileMafboardClubs, runMafboardMigrations } from './migrations.js'
 import { PgMafboardRepo } from './pgRepo.js'
 import { minioPhotos } from './photos.js'
-import { attachStudioRelay, type StudioRelay } from './relay.js'
+import { attachStudioRelay } from './relay.js'
+import { ShelterHub } from './shelter/hub.js'
+import { SHELTER_PATH } from './shelter/protocol.js'
+import { RedisShelterStore } from './shelter/store.js'
 import { createMafboardRouter, type MafboardDeps, type RateLimiter } from './router.js'
 import { liveVkGateway } from './vk.js'
 import { liveDaGateway } from './donationalerts.js'
@@ -119,11 +122,25 @@ function resolveDeps(): MafboardDeps | { error: string } {
   }
 }
 
-export const mafboardRouter = createMafboardRouter(resolveDeps)
+/** Комнаты «Убежища»: игры в памяти, снимки в Redis. */
+const shelterHub = new ShelterHub(resolveDeps, new RedisShelterStore())
 
-/** Облачный канал пульта MafBoard Studio: WebSocket идёт мимо Hono, прямо на сервер. */
-export function attachMafboardRelay(server: Server): StudioRelay {
-  return attachStudioRelay(server, resolveDeps)
+export const mafboardRouter = createMafboardRouter(resolveDeps, { shelter: () => shelterHub })
+
+/**
+ * WebSocket MafBoard мимо Hono, прямо на сервер: облачный канал пульта MafBoard Studio
+ * и игра «Убежище». Возвращает остановку обоих.
+ */
+export function attachMafboardRelay(server: Server): { close(): void } {
+  const relay = attachStudioRelay(server, resolveDeps, {}, {
+    [SHELTER_PATH]: (request, socket, head) => shelterHub.accept(request, socket, head),
+  })
+  return {
+    close() {
+      relay.close()
+      shelterHub.close()
+    },
+  }
 }
 
 

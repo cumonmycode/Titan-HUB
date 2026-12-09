@@ -64,3 +64,6 @@ nginx/mafboard/updates/
 
 # APK и latest.json Android-версий HUB и My Titan: файлы только на сервере
 nginx/apps/
+
+# Озвучка катастроф «Убежища» — mp3 кладутся на сервер отдельно (scripts/shelter/voice)
+nginx/mafboard/site/voice/
