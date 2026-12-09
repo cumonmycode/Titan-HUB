@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Протокол городской мафии — TITAN KBR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&family=Unbounded:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* Трёхсекционный лист (как буклет в три сложения). Строго ч/б, без заливок — линии, рамки, шрифт. */
+  @page { size: A4 landscape; margin: 0; }
+  :root {
+    --ink: #000;
+    --bold: 0.6mm;   /* рамки карточек и разделители групп (Chrome округляет до 2px) */
+    --hair: 0.26mm;  /* внутренние линии (1px) */
+    --radius: 2.4mm;
+    --display: "Unbounded", "Golos Text", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 297mm; height: 210mm; background: #fff; }
+  body { font-family: "Golos Text", -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+
+  .sheet { position: relative; width: 297mm; height: 210mm; padding: 7mm 8mm; display: grid; grid-template-columns: 92mm 82mm 93mm; column-gap: 7mm; }
+  .col { display: flex; flex-direction: column; height: 196mm; min-width: 0; }
+
+  .crop { position: absolute; width: 3.5mm; height: 3.5mm; border: 0 solid var(--ink); }
+  .crop.tl { top: 2.5mm; left: 2.5mm; border-top-width: var(--hair); border-left-width: var(--hair); }
+  .crop.tr { top: 2.5mm; right: 2.5mm; border-top-width: var(--hair); border-right-width: var(--hair); }
+  .crop.bl { bottom: 2.5mm; left: 2.5mm; border-bottom-width: var(--hair); border-left-width: var(--hair); }
+  .crop.br { bottom: 2.5mm; right: 2.5mm; border-bottom-width: var(--hair); border-right-width: var(--hair); }
+  /* две линии сгиба между секциями */
+  .fold { position: absolute; top: 9mm; bottom: 9mm; border-left: var(--hair) dashed var(--ink); }
+  .fold.a, .fold-txt.a { left: 103.5mm; }   /* 8 + 92 + 3.5 */
+  .fold.b, .fold-txt.b { left: 192.5mm; }   /* 8 + 92 + 7 + 82 + 3.5 */
+  .fold-txt { position: absolute; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); background: #fff; padding: 0 2mm;
+    font-family: var(--display); font-size: 1.7mm; font-weight: 500; letter-spacing: 0.7mm; text-transform: uppercase; white-space: nowrap; }
+  .fold-txt b { font-weight: 800; }
+
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; border-style: hidden; }
+  td, th { border: var(--hair) solid var(--ink); padding: 0; vertical-align: middle; font-weight: inherit; }
+
+  .card { position: relative; border: var(--bold) solid var(--ink); border-radius: var(--radius); margin-top: 3.6mm; }
+  .tag {
+    position: absolute; top: 0; left: 3.2mm; transform: translateY(-52%);
+    background: #fff; padding: 0.7mm 2mm 0.6mm; display: flex; align-items: center; gap: 1.4mm;
+    border: var(--hair) solid var(--ink); border-radius: 2mm;
+    font-family: var(--display); font-weight: 700; font-size: 2.3mm; letter-spacing: 0.3mm; text-transform: uppercase; line-height: 1;
+  }
+
+  .cap { font-size: 2.1mm; font-weight: 600; text-transform: uppercase; letter-spacing: 0.25mm; }
+  .tiny { font-size: 1.85mm; font-weight: 500; letter-spacing: 0.05mm; }
+  .box { display: inline-block; width: 3.2mm; height: 3.2mm; border: var(--hair) solid var(--ink); border-radius: 0.6mm; vertical-align: -0.6mm; }
+  .line { display: inline-block; border-bottom: var(--hair) solid var(--ink); height: 4mm; vertical-align: bottom; }
+  .light { font-weight: 300 !important; }
+  .num { font-family: var(--display); font-weight: 400; }
+
+  /* заголовок секции: крупное слово и двойная линия — одинаковой высоты во всех трёх секциях */
+  .head { display: flex; align-items: center; gap: 2.4mm; height: 13mm; padding-bottom: 1.2mm; position: relative; border-bottom: var(--bold) solid var(--ink); }
+  .head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1.5mm; border-bottom: var(--hair) solid var(--ink); }
+  .head .t { font-family: var(--display); font-weight: 800; font-size: 4.6mm; letter-spacing: 0.25mm; text-transform: uppercase; line-height: 1; }
+  .head .hint { margin-left: auto; text-align: right; line-height: 1.35; }
+
+  /* ---------- секция 1: бренд и состав ---------- */
+  .head svg { width: 10mm; height: 9mm; flex: none; }
+  .wordmark { line-height: 1; }
+  .wordmark .name { display: inline-block; white-space: nowrap; font-family: var(--display); font-weight: 900; font-size: 5.4mm; letter-spacing: 0.3mm; margin-right: -0.3mm; }
+  .wordmark .name span { font-weight: 400; }
+  .wordmark .club { display: block; width: max-content; white-space: nowrap; margin-top: 0.9mm; font-size: 1.7mm; font-weight: 600; letter-spacing: 0.5mm; text-transform: uppercase; }
+  .kind { margin-left: auto; text-align: right; font-family: var(--display); font-weight: 800; font-size: 2.9mm; letter-spacing: 0.15mm; text-transform: uppercase; line-height: 1.1; }
+  .kind span { display: block; font-weight: 300; }
+
+  .fields { display: grid; grid-template-columns: 1fr; margin-top: 2mm; }
+  .field { display: flex; align-items: flex-end; gap: 1.6mm; height: 5.6mm; }
+  .field .cap { white-space: nowrap; padding-bottom: 0.5mm; font-weight: 700; }
+  .field .line { flex: 1; }
+
+  .players th { font-size: 1.9mm; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1mm; line-height: 1.05; }
+  .players tr.h1 th { height: 6.2mm; padding-top: 1.8mm; }
+  .players tr.h2 th { height: 3.8mm; font-weight: 600; font-size: 1.75mm; letter-spacing: 0; }
+  .players tr.h2 th, .players th.rs { border-bottom: var(--bold) solid var(--ink); }
+  .players th.nick { font-family: var(--display); font-size: 2.7mm; font-weight: 700; letter-spacing: 0.5mm; }
+  .players td { height: 38px; } /* целые px — ровные линии при печати */
+  .players tr.four td { border-bottom: var(--bold) solid var(--ink); } /* разбивка по 4 игрока */
+  .players td.num { text-align: center; }
+  .players td.num span { display: inline-flex; align-items: center; justify-content: center; width: 5mm; height: 5mm; border: var(--hair) solid var(--ink); border-radius: 50%; font-family: var(--display); font-weight: 700; font-size: 2.3mm; letter-spacing: -0.1mm; }
+  .players .g { border-left: var(--bold) solid var(--ink); }
+
+  /* ---------- секция 2: голосования (строка — игрок, столбец — день) ---------- */
+  .votes th { font-weight: 700; }
+  .votes tr.h1 th { height: 8mm; border-bottom: var(--bold) solid var(--ink); }
+  .votes tr.h1 th .num { font-weight: 300; font-size: 4.2mm; line-height: 1; }
+  .votes tr.h1 th.k { font-size: 1.7mm; text-transform: uppercase; letter-spacing: 0.1mm; }
+  .votes td { height: 40px; }
+  .votes .d { border-left: var(--bold) solid var(--ink); }              /* начало дня */
+  .votes tr.four td { border-bottom: var(--bold) solid var(--ink); }
+  .votes td.num { text-align: center; font-family: var(--display); font-weight: 700; font-size: 2.4mm; border-right: var(--bold) solid var(--ink); }
+
+  /* ---------- секция 3: ночи, итог, роли, заметки ---------- */
+  .nights th { height: 6mm; font-size: 2.2mm; font-weight: 700; border-bottom: var(--bold) solid var(--ink); }
+  .nights th .num { font-size: 3.2mm; font-weight: 300; }
+  .nights td { height: 31px; }
+  .nights .k { text-align: left; padding-left: 2mm; border-right: var(--bold) solid var(--ink); }
+  .nights th.k { font-weight: 800; text-transform: uppercase; letter-spacing: 0.2mm; font-size: 2mm; }
+  .nights td.k { font-size: 2.2mm; font-weight: 700; white-space: nowrap; line-height: 1.15; }
+  .nights td.k small { display: block; font-weight: 500; font-size: 1.75mm; }
+
+  .result td { height: 7.6mm; padding: 0 2mm; }
+  .result tr:first-child td { height: 8.8mm; padding-top: 1.6mm; }
+  .result td.k { font-weight: 800; font-size: 2.1mm; text-transform: uppercase; letter-spacing: 0.15mm; border-right: var(--bold) solid var(--ink); }
+  .opt { display: inline-flex; align-items: center; gap: 1mm; margin-right: 3mm; font-size: 2.35mm; font-weight: 600; white-space: nowrap; }
+  .opt .box { width: 3.2mm; height: 3.2mm; }
+  .inline { display: flex; align-items: flex-end; gap: 1.4mm; }
+  .inline .cap { padding-bottom: 0.4mm; white-space: nowrap; font-size: 1.9mm; }
+  .inline .grow { flex: 1; }
+
+  .roles { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 1.3mm; column-gap: 2mm; padding: 4mm 2.4mm 2.4mm; }
+  .roles span { font-size: 2mm; white-space: nowrap; }
+  .roles b { display: inline-block; min-width: 4.8mm; padding: 0.3mm 0.8mm; margin-right: 1mm; border: var(--hair) solid var(--ink); border-radius: 1mm; text-align: center; font-weight: 800; font-size: 1.9mm; }
+
+  .notes { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; padding: 4.5mm 2.4mm 1.5mm; }
+  .notes i { display: block; border-bottom: var(--hair) solid var(--ink); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+  <span class="fold a"></span><span class="fold b"></span>
+  <span class="fold-txt a"><b>TITAN KBR</b> · городская мафия</span>
+  <span class="fold-txt b"><b>TITAN KBR</b> · клуб спортивной мафии</span>
+
+  <!-- ================= СЕКЦИЯ 1: СОСТАВ ================= -->
+  <section class="col">
+    <header class="head">
+      <svg viewBox="60 80 392 352" aria-label="TITAN">
+        <g fill="#000">
+          <polygon points="72,88 260,88 236,126 96,126"/>
+          <polygon points="108,146 222,146 198,184 132,184"/>
+          <polygon points="282,88 440,88 378,184 302,184 302,426 208,362 208,202"/>
+        </g>
+      </svg>
+      <div class="wordmark">
+        <div class="name">TITAN <span>KBR</span></div>
+        <div class="club">клуб спортивной мафии</div>
+      </div>
+      <div class="kind">Городская<span>мафия</span></div>
+    </header>
+
+    <div class="fields">
+      <div class="field"><span class="cap">Дата</span><span class="line"></span></div>
+    </div>
+
+    <div class="card">
+      <div class="tag">Состав стола</div>
+      <table class="players">
+        <colgroup>
+          <col style="width:7.5mm"><col><col style="width:8.5mm">
+          <col style="width:5mm"><col style="width:5mm"><col style="width:5mm">
+          <col style="width:7mm"><col style="width:7mm"><col style="width:7.5mm">
+        </colgroup>
+        <tr class="h1">
+          <th rowspan="2" class="rs">№</th>
+          <th rowspan="2" class="rs g nick">Никнейм</th>
+          <th rowspan="2" class="rs g">Роль</th>
+          <th colspan="3" class="g">Фолы</th>
+          <th colspan="3" class="g">Баллы</th>
+        </tr>
+        <tr class="h2">
+          <th class="g">1</th><th>2</th><th>3</th>
+          <th class="g">Осн</th><th>Доп</th><th>Итог</th>
+        </tr>
+        <tbody id="players"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= СЕКЦИЯ 2: ГОЛОСОВАНИЯ ================= -->
+  <section class="col">
+    <header class="head">
+      <span class="t">Голосования</span>
+      <span class="hint tiny">в строке — голоса за игрока<br>переголосование: <b>3 / 5</b></span>
+    </header>
+    <div class="card" style="margin-top:4.6mm">
+      <table class="votes" id="votes"></table>
+    </div>
+  </section>
+
+  <!-- ================= СЕКЦИЯ 3: НОЧИ И ИТОГ ================= -->
+  <section class="col">
+    <header class="head">
+      <span class="t">Ночи</span>
+      <span class="hint tiny">в клетке — номер игрока,<br>к которому пришла роль</span>
+    </header>
+    <div class="card" style="margin-top:4.6mm">
+      <table class="nights" id="nights"></table>
+    </div>
+
+    <div class="card">
+      <div class="tag">Итог игры</div>
+      <table class="result">
+        <colgroup><col style="width:21mm"><col></colgroup>
+        <tr>
+          <td class="k">Победа</td>
+          <td>
+            <span class="opt"><span class="box"></span>Мирные</span>
+            <span class="opt"><span class="box"></span>Мафия</span>
+            <span class="opt"><span class="box"></span>Маньяк</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="k">Лучший ход</td>
+          <td><div class="inline">
+            <span class="cap">ПУ №</span><span class="line" style="width:7mm"></span>
+            <span class="cap" style="margin-left:2mm">чёрные</span>
+            <span class="line" style="width:7mm"></span><span class="line" style="width:7mm"></span><span class="line" style="width:7mm"></span>
+          </div></td>
+        </tr>
+        <tr>
+          <td class="k">Судья</td>
+          <td><div class="inline"><span class="cap">Никнейм</span><span class="line grow"></span></div></td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="tag">Роли</div>
+      <div class="roles" id="roles"></div>
+    </div>
+
+    <div class="card" style="flex:1; display:flex">
+      <div class="tag">Заметки</div>
+      <div class="notes" id="notes"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const PLAYERS = 16, DAYS = 10, NIGHTS = 10, NOTE_LINES = 5;
+  const ROLES = [
+    ['К', 'мирный'], ['Ш', 'шериф'], ['М', 'мафия'], ['Д', 'дон'], ['Др', 'доктор'],
+    ['Мн', 'маньяк'], ['Км', 'камикадзе'], ['Кр', 'красотка'], ['Т', 'телохранитель'],
+  ];
+  // Ночные ходы ролей: в клетку ночи пишется номер игрока.
+  const NIGHT_ROWS = [
+    ['Мафия', 'стреляла'], ['Дон', 'проверил'], ['Шериф', 'проверил'], ['Доктор', 'лечил'],
+    ['Маньяк', 'убил'], ['Красотка', 'была у'], ['Телохранитель', 'охранял'],
+  ];
+  const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
+  const groupEnd = (n) => (n % 4 === 0 && n < PLAYERS ? ' class="four"' : '');
+
+  // секция 1 — состав, жирная линия после каждых четырёх
+  document.getElementById('players').innerHTML = range(PLAYERS).map((n) => `
+    <tr${groupEnd(n)}>
+      <td class="num"><span>${n}</span></td><td class="g"></td><td class="g"></td>
+      <td class="g"></td><td></td><td></td>
+      <td class="g"></td><td></td><td></td></tr>`).join('');
+
+  // секция 2 — голосования: номера игроков уже напечатаны, одна клетка на день;
+  // переголосование пишется в ту же клетку через черту (3 / 5)
+  const dayCells = '<td></td>'.repeat(DAYS);
+  document.getElementById('votes').innerHTML = `
+    <colgroup><col style="width:7mm">${'<col>'.repeat(DAYS)}</colgroup>
+    <tr class="h1"><th class="k">День</th>${range(DAYS).map((d) => `<th><span class="num">${d}</span></th>`).join('')}</tr>
+    ${range(PLAYERS).map((n) => `<tr${groupEnd(n)}><td class="num">${n}</td>${dayCells}</tr>`).join('')}`;
+
+  // секция 3 — ночи по ролям, роли, строки для заметок
+  document.getElementById('nights').innerHTML = `
+    <colgroup><col style="width:23mm">${'<col>'.repeat(NIGHTS)}</colgroup>
+    <tr><th class="k">Ночь</th>${range(NIGHTS).map((n) => `<th><span class="num">${n}</span></th>`).join('')}</tr>
+    ${NIGHT_ROWS.map(([role, act]) => `<tr><td class="k">${role}<small>${act}</small></td>${'<td></td>'.repeat(NIGHTS)}</tr>`).join('')}`;
+  document.getElementById('roles').innerHTML =
+    ROLES.map(([code, name]) => `<span><b>${code}</b>${name}</span>`).join('');
+  document.getElementById('notes').innerHTML = '<i></i>'.repeat(NOTE_LINES);
+
+  // «клуб спортивной мафии» — ровно по ширине «TITAN KBR»
+  document.fonts.ready.then(() => {
+    const name = document.querySelector('.wordmark .name');
+    const club = document.querySelector('.wordmark .club');
+    const target = name.getBoundingClientRect().width - parseFloat(getComputedStyle(name).letterSpacing);
+    club.style.letterSpacing = '0px';
+    const natural = club.getBoundingClientRect().width;
+    const ls = (target - natural) / (club.textContent.length - 1);
+    club.style.letterSpacing = `${ls}px`;
+    club.style.marginRight = `${-ls}px`;
+  });
+</script>
+</body>
+</html>

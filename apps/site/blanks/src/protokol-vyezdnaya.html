@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Протокол выездной мафии — TITAN KBR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&family=Unbounded:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* Выездная мафия: цветной трёхсекционный лист, остаётся у гостей — рабочий бланк ведущего + реклама клуба. */
+  @page { size: A4 landscape; margin: 0; }
+  :root {
+    --ink: #120E24;          /* тёмный текст, ночь сайта */
+    --violet: #7C4DFF;       /* фирменный акцент titanmafia.ru */
+    --violet-d: #4B2BB8;
+    --lilac: #C6B4FF;
+    --line: #B7A6F2;         /* внутренние линии таблиц */
+    --tint: rgba(124, 77, 255, .055);   /* через одну группу из четырёх строк; полупрозрачно — виден водяной знак */
+    --head-bg: rgba(124, 77, 255, .13);
+    --town: #F2A93B;         /* мирные */
+    --mafia: #120E24;        /* мафия */
+    --maniac: #FF4682;       /* маньяк */
+    --bold: 0.6mm;
+    --hair: 0.26mm;
+    --radius: 2.4mm;
+    --display: "Unbounded", "Onest", sans-serif;
+    --grad: linear-gradient(100deg, #7C4DFF 0%, #B04DFF 55%, #FF4682 100%);   /* фирменный перелив: фиолет → розовый */
+    --grad-v: linear-gradient(135deg, #9B78FF 0%, #6A3CF0 100%);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { width: 297mm; height: 210mm; background: #fff; }
+  body { font-family: "Onest", -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+
+  .sheet { position: relative; overflow: hidden; width: 297mm; height: 210mm; padding: 7mm 8mm; display: grid; grid-template-columns: 88mm 86mm 93mm; column-gap: 7mm; }
+  .col { position: relative; z-index: 1; display: flex; flex-direction: column; height: 196mm; min-width: 0; }
+  .wm { position: absolute; z-index: 0; left: 50%; top: 54%; width: 178mm; height: auto; transform: translate(-50%, -50%); opacity: .075; }
+
+  .fold { position: absolute; top: 9mm; bottom: 9mm; border-left: var(--hair) dashed var(--lilac); }
+  .fold.a, .fold-txt.a { left: 99.5mm; }   /* 8 + 88 + 3.5 */
+  .fold.b, .fold-txt.b { left: 192.5mm; }  /* 8 + 88 + 7 + 86 + 3.5 */
+  .fold-txt { position: absolute; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); background: #fff; padding: 0 2mm; color: var(--violet-d);
+    font-family: var(--display); font-size: 1.7mm; font-weight: 500; letter-spacing: 0.7mm; text-transform: uppercase; white-space: nowrap; }
+  .fold-txt b { font-weight: 800; }
+
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; border-style: hidden; }
+  td, th { border: var(--hair) solid var(--line); padding: 0; vertical-align: middle; font-weight: inherit; }
+
+  .card { position: relative; border: var(--bold) solid var(--violet); border-radius: var(--radius); margin-top: 3.6mm; overflow: hidden; }
+  .card.open { overflow: visible; }
+  /* подпись над карточкой с заливкой: вынесена из обрезки скруглённых углов */
+  .tagged { position: relative; margin-top: 3.6mm; }
+  .tagged > .card { margin-top: 0; }
+  .tag {
+    position: absolute; top: 0; left: 3.2mm; transform: translateY(-52%); z-index: 2;
+    background: var(--grad); color: #fff; padding: 0.8mm 2.2mm 0.7mm; border-radius: 2mm;
+    font-family: var(--display); font-weight: 700; font-size: 2.2mm; letter-spacing: 0.3mm; text-transform: uppercase; line-height: 1;
+  }
+
+  .cap { font-size: 2.1mm; font-weight: 700; text-transform: uppercase; letter-spacing: 0.25mm; }
+  .tiny { font-size: 1.85mm; font-weight: 500; letter-spacing: 0.05mm; color: #4a4560; }
+  .tiny b { color: var(--violet-d); font-weight: 800; }
+  .box { display: inline-block; width: 3.4mm; height: 3.4mm; border: var(--bold) solid currentColor; border-radius: 0.8mm; vertical-align: -0.7mm; }
+  .line { display: inline-block; border-bottom: var(--hair) solid var(--violet); height: 4mm; vertical-align: bottom; }
+  .num { font-family: var(--display); font-weight: 400; }
+
+  /* заголовок секции: слово + фиолетовая двойная линия */
+  .head { display: flex; align-items: center; gap: 2.4mm; height: 13mm; padding-bottom: 1.2mm; position: relative; }
+  .head::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0.8mm; border-radius: 0.4mm; background: var(--grad); }
+  .head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1.5mm; border-bottom: var(--hair) solid var(--lilac); }
+  .head .t { font-family: var(--display); font-weight: 800; font-size: 4.6mm; letter-spacing: 0.25mm; text-transform: uppercase; line-height: 1; }
+  .head .hint { margin-left: auto; text-align: right; line-height: 1.35; }
+
+  /* ---------- секция 1: бренд и состав ---------- */
+  .head .logo { width: 10mm; height: 9mm; flex: none; }
+  .ico { flex: none; width: 8mm; height: 8mm; border-radius: 50%; background: var(--grad); display: grid; place-items: center; }
+  .ico svg { width: 4.8mm; height: 4.8mm; }
+  .wordmark { line-height: 1; }
+  .wordmark .name { display: inline-block; white-space: nowrap; font-family: var(--display); font-weight: 900; font-size: 5.4mm; letter-spacing: 0.3mm; margin-right: -0.3mm; }
+  .wordmark .name span { font-weight: 400; color: var(--violet); }
+  .wordmark .club { display: block; width: max-content; white-space: nowrap; margin-top: 0.9mm; font-size: 1.7mm; font-weight: 700; letter-spacing: 0.5mm; text-transform: uppercase; color: var(--violet-d); }
+  .hdate { margin-left: auto; width: 31mm; display: flex; align-items: flex-end; gap: 1.4mm; padding-bottom: 0.6mm; }
+  .hdate .line { flex: 1; }
+  /* надписи в фирменном переливе — SVG-текст, рамка подогнана по контуру букв */
+  .gtext { display: block; overflow: hidden; }
+  .hero { width: 100%; height: auto; margin-top: 5.4mm; }
+  .tagged.after-hero { margin-top: 4.6mm; }
+
+  .field { display: flex; align-items: flex-end; gap: 1.6mm; height: 5.6mm; margin-top: 3.8mm; }
+  .field .line { flex: 1; }
+
+  .players th, .votes th, .nights th { background: var(--head-bg); color: var(--violet-d); }
+  .players th { font-size: 1.9mm; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1mm; line-height: 1.05; }
+  .players tr.h1 th { height: 10.2mm; padding-top: 1.6mm; }
+  .players th.rs { border-bottom: var(--bold) solid var(--violet); }
+  .players th.nick { font-family: var(--display); font-size: 3.2mm; letter-spacing: 0.6mm; color: var(--ink); }
+  .players td { height: 28px; }
+  .players td.num, .votes td.num { text-align: center; border-right: var(--bold) solid var(--violet); }
+  .players td.num span, .votes td.num span { display: inline-flex; align-items: center; justify-content: center; width: 5.2mm; height: 5.2mm; border-radius: 1.4mm; background: var(--grad-v); color: #fff;
+    font-family: var(--display); font-weight: 700; font-size: 2.3mm; letter-spacing: -0.1mm; }
+  .players .g { border-left: var(--bold) solid var(--violet); }
+  tr.alt td:not(.num) { background: var(--tint); }
+  tr.four td { border-bottom: var(--bold) solid var(--violet); }
+
+  /* ---------- секция 2: голосования ---------- */
+  .votes tr.h1 th { height: 8mm; border-bottom: var(--bold) solid var(--violet); }
+  .votes tr.h1 th .num { font-weight: 300; font-size: 4mm; line-height: 1; color: var(--ink); }
+  .votes tr.h1 th.k { font-size: 1.6mm; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1mm; }
+  .votes td { height: 32px; }
+  .votes td.num span { width: 4.6mm; height: 4.6mm; font-size: 2.1mm; border-radius: 1.2mm; }
+
+  /* ---------- секция 3: ночи, итог, роли, реклама ---------- */
+  .nights th { height: 6mm; font-size: 2.2mm; font-weight: 800; border-bottom: var(--bold) solid var(--violet); }
+  .nights th .num { font-size: 3.2mm; font-weight: 300; color: var(--ink); }
+  .nights td { height: 26px; }
+  .nights .k { text-align: left; padding-left: 2mm; border-right: var(--bold) solid var(--violet); }
+  .nights th.k { text-transform: uppercase; letter-spacing: 0.2mm; font-size: 2mm; }
+  .nights td.k { font-size: 2.2mm; font-weight: 700; white-space: nowrap; line-height: 1.15; position: relative; padding-left: 3.6mm; }
+  .nights td.k::before { content: ""; position: absolute; left: 1.4mm; top: 1.3mm; bottom: 1.3mm; width: 0.9mm; border-radius: 0.5mm; background: var(--team); }
+  .nights td.k small { display: block; font-weight: 500; font-size: 1.75mm; color: #4a4560; }
+  .t-town { --team: var(--town); } .t-mafia { --team: var(--mafia); } .t-maniac { --team: var(--maniac); }
+
+  .result td { height: 7.4mm; padding: 0 2mm; }
+  .result tr:first-child td { height: 9.4mm; padding-top: 1.8mm; }
+  .result td.k { font-weight: 800; font-size: 2.1mm; text-transform: uppercase; letter-spacing: 0.15mm; color: var(--violet-d); border-right: var(--bold) solid var(--violet); }
+  .opt { display: inline-flex; align-items: center; gap: 1.1mm; margin-right: 3.4mm; font-size: 2.4mm; font-weight: 700; white-space: nowrap; }
+  .opt.town .box { color: var(--town); } .opt.mafia .box { color: var(--mafia); } .opt.maniac .box { color: var(--maniac); }
+  .inline { display: flex; align-items: flex-end; gap: 1.4mm; }
+  .inline .cap { padding-bottom: 0.4mm; white-space: nowrap; font-size: 1.9mm; }
+  .inline .grow { flex: 1; }
+
+  .roles { display: grid; grid-template-columns: auto 1fr; column-gap: 2.4mm; row-gap: 1.4mm; align-items: center; padding: 4.2mm 2.6mm 2.4mm; }
+  .roles .team { font-size: 1.8mm; font-weight: 800; text-transform: uppercase; letter-spacing: 0.2mm; color: var(--team); }
+  .roles .t-mafia { color: var(--ink); }
+  .roles .list { display: flex; flex-wrap: wrap; gap: 1.2mm 2.6mm; }
+  .roles span { font-size: 2mm; white-space: nowrap; }
+  .roles b { display: inline-block; min-width: 4.8mm; padding: 0.35mm 0.8mm; margin-right: 0.9mm; border-radius: 1mm; text-align: center; font-weight: 800; font-size: 1.9mm; background: var(--team); color: #fff; }
+  .roles .t-town b { color: var(--ink); }
+
+  /* реклама: один яркий блок в фирменном переливе — заголовок, QR, сайт */
+  .promo { flex: 1; margin-top: 3.6mm; position: relative; overflow: hidden; border-radius: var(--radius); color: #fff;
+    background: linear-gradient(135deg, #5B2EE6 0%, #8E4DFF 48%, #FF4682 100%);
+    display: grid; grid-template-columns: minmax(0, 1fr) 31mm; grid-template-rows: 1fr auto; column-gap: 3mm; padding: 4.2mm 4.2mm 3.4mm; }
+  .promo .bg-logo { position: absolute; left: -9mm; bottom: -16mm; width: 74mm; height: auto; opacity: .16; }
+  .promo .txt { position: relative; display: flex; flex-direction: column; }
+  .promo .kicker { font-size: 2mm; font-weight: 800; letter-spacing: 0.45mm; text-transform: uppercase; opacity: .85; }
+  .promo .h { margin-top: 2.4mm; font-family: var(--display); font-weight: 900; font-size: 8.6mm; line-height: 0.96; text-transform: uppercase; }
+  .promo .url { margin-top: auto; font-family: var(--display); font-weight: 700; font-size: 3.6mm; letter-spacing: 0.05mm; }
+  .promo .qr { position: relative; align-self: center; text-align: center; }
+  .promo .tile { background: #fff; border-radius: 2.4mm; padding: 1.8mm; }
+  .promo .tile svg { display: block; width: 100%; height: auto; }
+  .promo .scan { margin-top: 1.8mm; font-size: 1.75mm; font-weight: 800; letter-spacing: 0.35mm; text-transform: uppercase; }
+  .promo .foot { position: relative; grid-column: 1 / -1; margin-top: 3mm; padding-top: 2mm; border-top: var(--hair) solid rgba(255, 255, 255, .45);
+    display: flex; justify-content: space-between; font-size: 2.1mm; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <svg class="wm" viewBox="60 80 392 352" aria-hidden="true"><defs><linearGradient id="wmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C4DFF"/><stop offset="1" stop-color="#FF4682"/></linearGradient></defs><g fill="url(#wmg)"><polygon points="72,88 260,88 236,126 96,126"/><polygon points="108,146 222,146 198,184 132,184"/><polygon points="282,88 440,88 378,184 302,184 302,426 208,362 208,202"/></g></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="0.25"><stop offset="0" stop-color="#7C4DFF"/><stop offset="0.55" stop-color="#B04DFF"/><stop offset="1" stop-color="#FF4682"/></linearGradient></defs></svg>
+  <span class="fold a"></span><span class="fold b"></span>
+  <span class="fold-txt a"><b>TITAN KBR</b> · мафия</span>
+  <span class="fold-txt b"><b>titanmafia.ru</b> · мафия в Нальчике</span>
+
+  <!-- ================= СЕКЦИЯ 1: СОСТАВ ================= -->
+  <section class="col">
+    <header class="head">
+      <svg class="logo" viewBox="60 80 392 352" aria-label="TITAN">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8E66FF"/><stop offset="1" stop-color="#4B2BB8"/></linearGradient></defs>
+        <g fill="url(#lg)">
+          <polygon points="72,88 260,88 236,126 96,126"/>
+          <polygon points="108,146 222,146 198,184 132,184"/>
+          <polygon points="282,88 440,88 378,184 302,184 302,426 208,362 208,202"/>
+        </g>
+      </svg>
+      <div class="wordmark">
+        <div class="name">TITAN <span>KBR</span></div>
+        <div class="club">клуб спортивной мафии</div>
+      </div>
+      <div class="hdate"><span class="cap">Дата</span><span class="line"></span></div>
+    </header>
+
+    <svg class="gtext hero" data-text="Мафия" aria-label="Мафия"></svg>
+
+    <div class="tagged after-hero">
+      <div class="tag">Состав стола</div>
+      <div class="card">
+      <table class="players">
+        <colgroup><col style="width:8mm"><col><col style="width:14mm"></colgroup>
+        <tr class="h1">
+          <th class="rs">№</th>
+          <th class="rs g nick">Никнейм</th>
+          <th class="rs g">Роль</th>
+        </tr>
+        <tbody id="players"></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= СЕКЦИЯ 2: ГОЛОСОВАНИЯ ================= -->
+  <section class="col">
+    <header class="head">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="#fff"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg></span>
+      <span class="t">Голосования</span>
+      <span class="hint tiny">голоса за игрока<br>переголосование: <b>3 / 5</b></span>
+    </header>
+    <div class="card" style="margin-top:4.6mm">
+      <table class="votes" id="votes"></table>
+    </div>
+  </section>
+
+  <!-- ================= СЕКЦИЯ 3: НОЧИ, ИТОГ, РЕКЛАМА ================= -->
+  <section class="col">
+    <header class="head">
+      <span class="ico"><svg viewBox="0 0 24 24"><path fill="#fff" d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/><circle cx="17.6" cy="5.2" r="1.1" fill="#fff"/><circle cx="20.4" cy="9" r="0.7" fill="#fff"/></svg></span>
+      <span class="t">Ночи</span>
+      <span class="hint tiny">в клетке — номер игрока,<br>к которому пришла роль</span>
+    </header>
+    <div class="card" style="margin-top:4.6mm">
+      <table class="nights" id="nights"></table>
+    </div>
+
+    <div class="card open">
+      <div class="tag">Итог игры</div>
+      <table class="result">
+        <colgroup><col style="width:21mm"><col></colgroup>
+        <tr>
+          <td class="k">Победа</td>
+          <td>
+            <span class="opt town"><span class="box"></span>Мирные</span>
+            <span class="opt mafia"><span class="box"></span>Мафия</span>
+            <span class="opt maniac"><span class="box"></span>Маньяк</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="k">Камикадзе</td>
+          <td><div class="inline">
+            <span class="cap">забрал №</span><span class="line" style="width:9mm"></span>
+            <span class="cap" style="margin-left:3mm">в день</span><span class="line" style="width:9mm"></span>
+            <span class="tiny" style="margin-left:auto; padding-bottom:0.4mm; white-space:nowrap">1 раз за игру</span>
+          </div></td>
+        </tr>
+        <tr>
+          <td class="k">Ведущий</td>
+          <td><div class="inline"><span class="cap">Никнейм</span><span class="line grow"></span></div></td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card open">
+      <div class="tag">Роли</div>
+      <div class="roles" id="roles"></div>
+    </div>
+
+    <aside class="promo">
+      <svg class="bg-logo" viewBox="60 80 392 352" aria-hidden="true"><g fill="#fff"><polygon points="72,88 260,88 236,126 96,126"/><polygon points="108,146 222,146 198,184 132,184"/><polygon points="282,88 440,88 378,184 302,184 302,426 208,362 208,202"/></g></svg>
+      <div class="txt">
+        <div class="kicker">Понравилась игра?</div>
+        <div class="h">Играй<br>с&nbsp;нами</div>
+        <div class="url">titanmafia.ru</div>
+      </div>
+      <div class="qr">
+        <div class="tile"><svg viewBox="-0.5 -0.5 30 30" shape-rendering="crispEdges" aria-label="QR: titanmafia.ru"><path fill="#120E24" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM13 0h1v1h-1zM17 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM25 8h1v1h-1zM0 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM20 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM27 9h1v1h-1zM28 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM13 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM23 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM2 11h1v1h-1zM5 11h1v1h-1zM9 11h1v1h-1zM15 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM25 12h1v1h-1zM27 12h1v1h-1zM1 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM22 13h1v1h-1zM25 13h1v1h-1zM28 13h1v1h-1zM1 14h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM2 15h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM8 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM25 15h1v1h-1zM27 15h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM7 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM21 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM19 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM28 18h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM7 19h1v1h-1zM8 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM25 19h1v1h-1zM27 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM14 20h1v1h-1zM16 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM28 20h1v1h-1zM8 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM28 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM11 23h1v1h-1zM17 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM15 24h1v1h-1zM17 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM9 25h1v1h-1zM11 25h1v1h-1zM14 25h1v1h-1zM17 25h1v1h-1zM19 25h1v1h-1zM20 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM27 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM17 26h1v1h-1zM21 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM27 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM10 27h1v1h-1zM11 27h1v1h-1zM18 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM25 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM11 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM15 28h1v1h-1zM16 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM28 28h1v1h-1z"/></svg></div>
+        <div class="scan">запись на игру</div>
+      </div>
+      <div class="foot"><span>+7 965 666-07-00</span><span>Нальчик, Кабардинская, 152</span></div>
+    </aside>
+  </section>
+</div>
+
+<script>
+  const PLAYERS = 20, DAYS = 10, NIGHTS = 10;
+  // Роли по командам: цвет команды — в легенде, у ночных ходов и в «Победе».
+  const TEAMS = [
+    ['t-town', 'Мирные', [['К', 'мирный'], ['Ш', 'шериф'], ['Др', 'доктор'], ['Кр', 'красотка'], ['Т', 'телохранитель'], ['Км', 'камикадзе'], ['Лн', 'лунатик'], ['Б', 'бессмертный']]],
+    ['t-mafia', 'Мафия', [['М', 'мафия'], ['Д', 'дон']]],
+    ['t-maniac', 'Сам за себя', [['Мн', 'маньяк']]],
+  ];
+  const NIGHT_ROWS = [
+    // порядок хода ночью; шериф либо проверяет, либо стреляет — выстрел обводится в кружок
+    ['t-mafia', 'Мафия', 'стреляла'], ['t-maniac', 'Маньяк', 'убил'], ['t-town', 'Шериф', 'проверил · убил = ◯'],
+    ['t-town', 'Доктор', 'лечил'], ['t-town', 'Красотка', 'была у'], ['t-town', 'Телохранитель', 'охранял'],
+  ];
+  const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
+  // группы по четыре: жирная линия после группы, каждая вторая группа подкрашена
+  const rowClass = (n) => {
+    const cls = [];
+    if (n % 4 === 0 && n < PLAYERS) cls.push('four');
+    if (Math.ceil(n / 4) % 2 === 0) cls.push('alt');
+    return cls.length ? ` class="${cls.join(' ')}"` : '';
+  };
+
+  document.getElementById('players').innerHTML = range(PLAYERS).map((n) => `
+    <tr${rowClass(n)}><td class="num"><span>${n}</span></td><td class="g"></td><td class="g"></td></tr>`).join('');
+
+  document.getElementById('votes').innerHTML = `
+    <colgroup><col style="width:7mm">${'<col>'.repeat(DAYS)}</colgroup>
+    <tr class="h1"><th class="k">День</th>${range(DAYS).map((d) => `<th><span class="num">${d}</span></th>`).join('')}</tr>
+    ${range(PLAYERS).map((n) => `<tr${rowClass(n)}><td class="num"><span>${n}</span></td>${'<td></td>'.repeat(DAYS)}</tr>`).join('')}`;
+
+  document.getElementById('nights').innerHTML = `
+    <colgroup><col style="width:23mm">${'<col>'.repeat(NIGHTS)}</colgroup>
+    <tr><th class="k">Ночь</th>${range(NIGHTS).map((n) => `<th><span class="num">${n}</span></th>`).join('')}</tr>
+    ${NIGHT_ROWS.map(([team, role, act]) => `<tr><td class="k ${team}">${role}<small>${act}</small></td>${'<td></td>'.repeat(NIGHTS)}</tr>`).join('')}`;
+
+  document.getElementById('roles').innerHTML = TEAMS.map(([team, title, roles]) => `
+    <div class="team ${team}">${title}</div>
+    <div class="list ${team}">${roles.map(([code, name]) => `<span><b>${code}</b>${name}</span>`).join('')}</div>`).join('');
+
+  // SVG-надпись в переливе: viewBox = точный контур букв, ширину задаёт CSS
+  const STOPS = [[0, [124, 77, 255]], [0.55, [176, 77, 255]], [1, [255, 70, 130]]];   // #7C4DFF → #B04DFF → #FF4682
+  const brandColor = (t) => {
+    const k = STOPS.findIndex(([at]) => at >= t);
+    if (k <= 0) return `rgb(${STOPS[0][1]})`;
+    const [a0, c0] = STOPS[k - 1], [a1, c1] = STOPS[k];
+    const f = (t - a0) / (a1 - a0);
+    return `rgb(${c0.map((v, j) => Math.round(v + (c1[j] - v) * f))})`;
+  };
+  const fitGradientText = (svg) => {
+    const text = svg.dataset.text.toUpperCase();
+    const font = '900 100px Unbounded';
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = font;
+    const m = ctx.measureText(text);
+    const left = m.actualBoundingBoxLeft, w = left + m.actualBoundingBoxRight;
+    const top = m.actualBoundingBoxAscent, h = top + m.actualBoundingBoxDescent;
+    svg.setAttribute('viewBox', `${-left} ${-top} ${w} ${h}`);
+    // ступенчатый перелив: у каждой буквы свой сплошной цвет (градиент внутри букв PDF-просмотрщики не обрезают)
+    const letters = [...text];
+    const spans = letters.map((ch, i) => `<tspan fill="${brandColor(letters.length === 1 ? 0 : i / (letters.length - 1))}">${ch}</tspan>`).join('');
+    svg.innerHTML = `<text x="0" y="0" font-family="Unbounded" font-weight="900" font-size="100">${spans}</text>`;
+  };
+
+  // «клуб спортивной мафии» — ровно по ширине «TITAN KBR»
+  document.fonts.ready.then(() => {
+    document.querySelectorAll('.gtext').forEach(fitGradientText);
+    const name = document.querySelector('.wordmark .name');
+    const club = document.querySelector('.wordmark .club');
+    const target = name.getBoundingClientRect().width - parseFloat(getComputedStyle(name).letterSpacing);
+    club.style.letterSpacing = '0px';
+    const natural = club.getBoundingClientRect().width;
+    const ls = (target - natural) / (club.textContent.length - 1);
+    club.style.letterSpacing = `${ls}px`;
+    club.style.marginRight = `${-ls}px`;
+  });
+</script>
+</body>
+</html>

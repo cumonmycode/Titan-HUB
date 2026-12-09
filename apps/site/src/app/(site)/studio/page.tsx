@@ -3,6 +3,7 @@ import { SITE } from '@/content/site'
 import { getSiteConfig, getStories } from '@/lib/hub'
 import { CtaBand, PageHead, Section } from '@/components/sections/blocks'
 import { Reviews, StoriesGrid, Team, Values } from '@/components/sections/community'
+import { Blanks } from '@/components/sections/Blanks'
 
 export const revalidate = 60
 export const metadata: Metadata = {
@@ -30,6 +31,9 @@ export default async function AboutPage() {
       </Section>
       <Section title="Нам доверяют">
         <Reviews reviews={content.reviews} />
+      </Section>
+      <Section title="Бланки ведущего" id="blanks" lead="Протоколы, по которым мы ведём игры. Отметьте нужные листы и выберите, как скачать: для обычного принтера или для типографии.">
+        <Blanks />
       </Section>
       <Section title="Наши события">
         <StoriesGrid stories={stories} limit={3} />
