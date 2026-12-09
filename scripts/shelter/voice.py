@@ -2,7 +2,7 @@
 
 Всё окружение — на внешнем SSD (/Volumes/SSD/tts, см. env.sh там же):
     source /Volumes/SSD/tts/env.sh && source /Volumes/SSD/tts/venv/bin/activate
-    python scripts/shelter/voice.py ref  /path/to/запись.m4a     # подготовить образец голоса
+    python scripts/shelter/voice.py ref  запись.m4a 0-7.1,16-18.3    # образец из чистых кусков (текст — Whisper)
     python scripts/shelter/voice.py one  standard 0               # пробная катастрофа
     python scripts/shelter/voice.py all                            # все 300 (уже готовые пропускает)
     python scripts/shelter/voice.py fx   input.wav out.mp3         # только эффекты (подбор звука)
@@ -21,12 +21,10 @@ DECKS = ROOT / "apps/api/src/modules/mafboard/shelter/decks"
 TTS = Path("/Volumes/SSD/tts")
 OUT = TTS / "out"
 REF_WAV = TTS / "ref/ref.wav"
+REF_TXT = TTS / "ref/ref.txt"   # точный текст образца — модель сверяет запись с ним
 MODEL = TTS / "models/F5TTS_v1_Base_v2/model_last_inference.safetensors"
 VOCAB = TTS / "models/F5TTS_v1_Base/vocab.txt"
 
-# Ровно этот текст ведущий читает в образце — модель сверяет запись с ним.
-REF_TEXT = ("Внимание. Это не учебная тревога. Связь с внешним миром потеряна, запасы на исходе, "
-            "а двери убежища закроются через несколько минут. Решайте быстро — места хватит не всем.")
 
 INTRO_SEC = 2.2   # сирена и гул до первого слова
 TAIL_SEC = 3.0    # хвост эха и гула после последнего
@@ -45,15 +43,32 @@ def duration(path: Path) -> float:
 
 # ─── Образец голоса ─────────────────────────────────────────────────────────
 
-def prepare_ref(src: str) -> None:
-    """Запись с iPhone → моно 24 кГц, без гула и тишины по краям, не длиннее 15 с."""
+REF_MAX_SEC = 11.5   # F5-TTS режет образец длиннее 12 с — текст тогда разойдётся с записью
+GAP_SEC = 0.35       # тишина между склеенными кусками
+
+
+def prepare_ref(src: str, spans: str) -> None:
+    """Чистые куски записи (без музыки и шума) → один образец ≤ 11,5 с, моно 24 кГц; текст — Whisper."""
+    parts = [tuple(float(v) for v in span.split("-")) for span in spans.split(",")]
+    total = sum(b - a for a, b in parts) + GAP_SEC * (len(parts) - 1)
+    if total > REF_MAX_SEC:
+        sys.exit(f"образец {total:.1f} с длиннее {REF_MAX_SEC} с — уберите кусок")
     REF_WAV.parent.mkdir(parents=True, exist_ok=True)
-    run("ffmpeg", "-y", "-i", src, "-ac", "1", "-ar", "24000",
-        "-af", "highpass=f=70,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.15,"
-               "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.3,areverse,"
-               "loudnorm=I=-18:TP=-2,atrim=0:15",
-        str(REF_WAV))
-    print(f"образец: {REF_WAV} ({duration(REF_WAV):.1f} с)")
+    chains = [f"[0:a]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st={b - a - 0.06:.2f}:d=0.06,"
+              f"apad=pad_dur={GAP_SEC if i < len(parts) - 1 else 0}[p{i}]" for i, (a, b) in enumerate(parts)]
+    graph = ";".join(chains) + ";" + "".join(f"[p{i}]" for i in range(len(parts))) + \
+        f"concat=n={len(parts)}:v=0:a=1,highpass=f=70,loudnorm=I=-18:TP=-2[out]"
+    run("ffmpeg", "-y", "-i", src, "-filter_complex", graph, "-map", "[out]", "-ac", "1", "-ar", "24000", str(REF_WAV))
+    REF_TXT.write_text(transcribe(REF_WAV), encoding="utf-8")
+    print(f"образец: {REF_WAV} ({duration(REF_WAV):.1f} с)\nтекст: {REF_TXT.read_text(encoding='utf-8')}")
+
+
+def transcribe(wav: Path) -> str:
+    import torch
+    from transformers import pipeline
+    asr = pipeline("automatic-speech-recognition", model="openai/whisper-large-v3-turbo",
+                   dtype=torch.float16, device="mps")
+    return asr(str(wav), generate_kwargs={"language": "russian", "task": "transcribe"})["text"].strip()
 
 
 # ─── Текст ──────────────────────────────────────────────────────────────────
@@ -86,7 +101,8 @@ def speak(text: str, wav: Path) -> None:
     if _tts is None:
         from f5_tts.api import F5TTS
         _tts = F5TTS(model="F5TTS_v1_Base", ckpt_file=str(MODEL), vocab_file=str(VOCAB), device="mps")
-    _tts.infer(ref_file=str(REF_WAV), ref_text=stressed(REF_TEXT), gen_text=stressed(text),
+    ref_text = stressed(REF_TXT.read_text(encoding="utf-8"))
+    _tts.infer(ref_file=str(REF_WAV), ref_text=ref_text, gen_text=stressed(text),
                file_wave=str(wav), speed=SPEED, nfe_step=32, seed=7, remove_silence=False)
 
 
@@ -144,7 +160,7 @@ def render(deck: str, index: int, force: bool = False) -> Path:
 def main() -> None:
     cmd = sys.argv[1] if len(sys.argv) > 1 else "all"
     if cmd == "ref":
-        prepare_ref(sys.argv[2])
+        prepare_ref(sys.argv[2], sys.argv[3])
     elif cmd == "fx":
         effects(Path(sys.argv[2]), Path(sys.argv[3]))
     elif cmd == "one":
