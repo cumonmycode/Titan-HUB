@@ -3,6 +3,7 @@ import { activeMods } from './effects.js'
 import { aliveOf, effectiveVotes, revealQuota, seatsOf, votersOf, votingsLeftInRound } from './engine.js'
 import { pickable, playBlocker, specialOf } from './play.js'
 import type { ChooseKind, Pick } from './specials.js'
+import { demoSeatUrl } from './demo.js'
 import { turnView } from './turns.js'
 import { catastropheVoiceUrl } from './voice.js'
 import { SHELTER_LIMITS, type HandCard, type HandKind, type ShelterGame, type ShelterMod, type ShelterPlayer, type Trait } from './types.js'
@@ -100,6 +101,8 @@ export interface HostView extends CommonView {
   requests: RequestView[]
   /** Название последней сработавшей карты — её можно отменить. */
   undoTitle: string | null
+  /** Демо-игра: ссылка на страницу игрока за место гостя. */
+  demoUrl: string | null
 }
 
 export interface PlayerView extends CommonView {
@@ -269,6 +272,7 @@ export function hostView(game: ShelterGame, online: ReadonlySet<string>): HostVi
     players: game.players.map((p) => summary(game, p, online, true)),
     requests: requestsView(game),
     undoTitle: game.specialLog.at(-1)?.title ?? null,
+    demoUrl: demoSeatUrl(game),
   }
 }
 

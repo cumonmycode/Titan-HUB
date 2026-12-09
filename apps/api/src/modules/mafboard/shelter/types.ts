@@ -170,6 +170,8 @@ export interface ShelterGame {
   timer: { label: string; endsAt: number } | null
   /** Очередь выступлений: речи по кругу в раунде или защита лидеров ничьей. */
   turn: Turn | null
+  /** Демо-игра с ботами: место гостя и его секрет — для ссылки на страницу игрока. */
+  demo?: { seatId: string; secret: string } | null
   /** Выданные номера карт по видам — замена не повторит уже сыгранную карту. */
   used: Partial<Record<HandKind | 'SHELTER' | 'CATASTROPHE', number[]>>
   feed: FeedItem[]
@@ -204,6 +206,7 @@ export function withDefaults(game: ShelterGame): ShelterGame {
     bonusReveals: game.bonusReveals ?? {},
     lastCandidates: game.lastCandidates ?? [],
     turn: game.turn ?? null,
+    demo: game.demo ?? null,
   }
 }
 

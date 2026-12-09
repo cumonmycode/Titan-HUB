@@ -5,6 +5,7 @@ import { WebSocket, WebSocketServer, type RawData } from 'ws'
 import { DESKTOP_PLATFORMS } from '../config.js'
 import { ipKey, type DepsResolver, type MafboardDeps } from '../router.js'
 import { sha256, verifyAccessToken } from '../tokens.js'
+import { botIds, botsAct, startDemo } from './demo.js'
 import { applyHost, applyPlayer, createGame, joinPlayer, type HostCommand, type PlayerCommand } from './engine.js'
 import {
   CODE_ALPHABET, commandEnvelopeSchema, helloSchema, hostCommandSchema, playerCommandSchema, ShelterClose, type Hello,
@@ -22,6 +23,8 @@ import { hostView, playerView } from './views.js'
 
 const MAX_FRAME_BYTES = 8 * 1024
 const AUTH_TIMEOUT_MS = 10_000
+/** Задержка ответа ботов в демо-игре. */
+const BOT_DELAY_MS = 900
 const PING_EVERY_MS = 25_000
 const CMDS_PER_SEC = 10
 const CONNECT_LIMIT = { count: 120, windowSec: 600 }
@@ -71,14 +74,16 @@ export class ShelterHub {
 
   // ─── Создание игры (REST) ────────────────────────────────────────────────
 
-  async create(hostUserId: string, deckId: DeckId): Promise<ShelterGame> {
+  async create(hostUserId: string, deckId: DeckId, demo = false): Promise<ShelterGame> {
     let code = ''
     for (let attempt = 0; attempt < 20 && !code; attempt += 1) {
       const candidate = Array.from({ length: 5 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
       if (!this.rooms.has(candidate) && !(await this.store.load(candidate))) code = candidate
     }
     if (!code) throw new Error('не удалось подобрать код игры')
-    const game = createGame({ code, hostUserId, deckId, now: this.now(), random: this.random })
+    const fresh = createGame({ code, hostUserId, deckId, now: this.now(), random: this.random })
+    const seat = { id: randomBytes(9).toString('base64url'), secret: randomBytes(24).toString('base64url') }
+    const game = demo ? botsAct(startDemo(fresh, seat, this.now(), this.random), this.now(), this.random) : fresh
     this.rooms.set(code, { game, conns: new Set(), saving: Promise.resolve(), idleSince: this.now() })
     await this.store.save(game)
     return game
@@ -213,6 +218,7 @@ export class ShelterHub {
         if (!cmd.success) return send(conn.socket, { type: 'error', id, code: 'bad_request', message: 'Непонятная команда' })
         this.commit(room, applyPlayer(room.game, conn.playerId!, cmd.data as PlayerCommand, now))
       }
+      this.wakeBots(room)
       send(conn.socket, { type: 'ack', id })
     } catch (error) {
       if (!(error instanceof ShelterError)) {
@@ -235,6 +241,20 @@ export class ShelterHub {
     }
   }
 
+  /** В демо-игре боты отвечают с небольшой задержкой — как живые игроки. */
+  private wakeBots(room: Room): void {
+    if (!room.game.demo) return
+    const version = room.game.version
+    setTimeout(() => {
+      if (room.game.version !== version) return
+      try {
+        this.commit(room, botsAct(room.game, this.now(), this.random))
+      } catch (error) {
+        console.error('[mafboard] убежище: боты демо не сходили', error instanceof Error ? error.message : error)
+      }
+    }, BOT_DELAY_MS).unref()
+  }
+
   /** Новая версия игры: разослать всем и сохранить снимок (сохранения идут по очереди). */
   private commit(room: Room, game: ShelterGame): void {
     if (game === room.game) return
@@ -248,6 +268,7 @@ export class ShelterHub {
   private broadcast(room: Room): void {
     const online = new Set<string>()
     for (const conn of room.conns) if (conn.playerId) online.add(conn.playerId)
+    for (const id of botIds(room.game)) online.add(id)
     const hostOnline = [...room.conns].some((conn) => conn.role === 'host')
     for (const conn of room.conns) {
       if (conn.role === 'host') send(conn.socket, { type: 'state', view: hostView(room.game, online) })

@@ -498,6 +498,13 @@
   }
 
   function loadMe() { try { return JSON.parse(localStorage.getItem(storeKey) || 'null'); } catch (e) { return null; } }
+  // Демо-ссылка ведущего: #demo=<место>.<секрет> — входим за «Гостя» без ввода имени, фрагмент сразу стираем.
+  (function () {
+    var m = /^#demo=([\w-]+)\.([\w-]+)$/.exec(location.hash || '');
+    if (!m) return;
+    try { localStorage.setItem(storeKey, JSON.stringify({ playerId: m[1], secret: m[2] })); } catch (e) {}
+    history.replaceState(null, '', location.pathname + location.search);
+  })();
   function saveMe(v) { try { if (v) localStorage.setItem(storeKey, JSON.stringify(v)); else localStorage.removeItem(storeKey); } catch (e) {} }
   function show(id) { ['joinView', 'msgView', 'gameView'].forEach(function (v) { $(v).classList.toggle('hidden', v !== id); }); }
   var toastTimer = null;
