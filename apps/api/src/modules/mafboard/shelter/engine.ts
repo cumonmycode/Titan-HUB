@@ -2,6 +2,7 @@ import { deckById, HAND_TITLES } from './decks.js'
 import { activeMods, neighbour } from './effects.js'
 import { approveRequest, cancelRequest, hostPlaySpecial, rejectRequest, requestSpecial, undoLastSpecial } from './play.js'
 import { isDealableSpecial } from './specials.js'
+import { nextTurn, startTurns, stopTurns } from './turns.js'
 import {
   HAND_KINDS, SHELTER_LIMITS, ShelterError, VOTING_PLAN,
   type DeckId, type HandCard, type HandKind, type ShelterGame, type ShelterPlayer, type Trait, type Verdict,
@@ -44,6 +45,9 @@ export type HostCommand =
   | { type: 'finish' }
   | { type: 'timer'; seconds: number; label: string }
   | { type: 'stopTimer' }
+  | { type: 'startTurns'; mode: 'speech' | 'defence' }
+  | { type: 'nextTurn' }
+  | { type: 'stopTurns' }
   | { type: 'approveSpecial'; requestId: string }
   | { type: 'rejectSpecial'; requestId: string }
   | { type: 'hostPlay'; playerId: string; targets: string[]; kind?: Trait; shelter?: number }
@@ -81,6 +85,7 @@ export function createGame(input: { code: string; hostUserId: string; deckId: De
     votingsInRound: 0,
     lastExiledId: null,
     timer: null,
+    turn: null,
     used: {},
     feed: [],
     ...EMPTY_SPECIALS,
@@ -218,7 +223,13 @@ function hostStep(game: ShelterGame, command: HostCommand, now: number, random: 
       return { ...game, timer: { label: command.label.trim().slice(0, 40) || 'Время', endsAt: now + seconds * 1000 } }
     }
     case 'stopTimer':
-      return { ...game, timer: null }
+      return { ...game, timer: null, turn: null }
+    case 'startTurns':
+      return startTurns(game, command.mode, now)
+    case 'nextTurn':
+      return nextTurn(game, now)
+    case 'stopTurns':
+      return stopTurns(game)
     case 'approveSpecial':
       return approveRequest(game, command.requestId, now, random)
     case 'rejectSpecial':
@@ -257,7 +268,7 @@ function start(game: ShelterGame, now: number, random: Random): ShelterGame {
   return note(
     {
       ...game, ...EMPTY_SPECIALS, players, seats, shelter, shelterRevealed: 1, used,
-      phase: 'reveal', round: 1, voting: null, verdict: null, votingsInRound: 0, lastExiledId: null, timer: null,
+      phase: 'reveal', round: 1, voting: null, verdict: null, votingsInRound: 0, lastExiledId: null, timer: null, turn: null,
     },
     `Раунд 1. Игроков ${game.players.length}, мест в убежище — ${seats}. Все открывают профессию`,
     now,
@@ -276,7 +287,7 @@ function nextRound(game: ShelterGame, now: number): ShelterGame {
   }))
   const mods = game.mods.filter((m) => m.untilRound === null || m.untilRound >= round)
   return note(
-    { ...game, players, mods, phase: 'reveal', round, shelterRevealed, voting: null, verdict: null, votingsInRound: 0, timer: null },
+    { ...game, players, mods, phase: 'reveal', round, shelterRevealed, voting: null, verdict: null, votingsInRound: 0, timer: null, turn: null },
     `Раунд ${round}. Открыта карта убежища, каждый открывает одну карту`,
     now,
   )
@@ -370,7 +381,7 @@ export function startVoting(game: ShelterGame, candidates: string[], revote: boo
   const text = revote
     ? `Переголосование между: ${candidates.map((id) => playerOf(game, id).name).join(', ')}`
     : 'Голосование: кого не пускаем в убежище?'
-  return note({ ...game, phase: 'voting', voting: { candidates, votes: {}, revote }, verdict: null, timer: null }, text, now)
+  return note({ ...game, phase: 'voting', voting: { candidates, votes: {}, revote }, verdict: null, timer: null, turn: null }, text, now)
 }
 
 function closeVoting(game: ShelterGame, now: number): ShelterGame {
@@ -469,7 +480,7 @@ export function exilePlayer(game: ShelterGame, playerId: string, now: number, by
   const counted = byVerdict && game.voting ? 1 : 0
   let next = updatePlayer(game, player.id, (p) => ({ ...p, status: 'exiled', exiledRound: game.round }))
   next = byVerdict
-    ? { ...next, voting: null, verdict: null, phase: 'verdict', lastExiledId: player.id, votingsInRound: game.votingsInRound + counted, timer: null }
+    ? { ...next, voting: null, verdict: null, phase: 'verdict', lastExiledId: player.id, votingsInRound: game.votingsInRound + counted, timer: null, turn: null }
     : { ...next, lastExiledId: player.id }
   next = note(next, `${player.name} изгнан`, now)
   for (const m of activeMods(next, 'follow', player.id)) {
@@ -510,7 +521,7 @@ function finish(game: ShelterGame, now: number): ShelterGame {
     cards: p.cards.map((c) => (c.revealed || c.kind === 'SPECIAL' ? c : { ...c, revealed: true, revealedRound: 0 })),
   }))
   return note(
-    { ...game, players, phase: 'final', voting: null, verdict: null, timer: null, shelterRevealed: game.shelter.length },
+    { ...game, players, phase: 'final', voting: null, verdict: null, timer: null, turn: null, shelterRevealed: game.shelter.length },
     `Двери убежища закрылись. Внутри: ${survivors.join(', ') || 'никого'}`,
     now,
   )

@@ -624,6 +624,17 @@
 
   function stageCopy(v) {
     var alive = v.me.status === 'alive';
+    var turn = v.turn, round = 'Раунд ' + v.round + ' из ' + v.rounds;
+    if (turn && (v.phase === 'reveal' || v.phase === 'verdict')) {
+      var defence = turn.mode === 'defence';
+      if (turn.speakerId === v.me.id) {
+        return [round, defence ? 'Ваша защита' : 'Ваша речь',
+          defence ? '30 секунд: убедите всех, что вы нужны в убежище' : (v.me.toReveal > 0 ? 'Откройте карту и расскажите, чем вы полезны' : 'Расскажите, чем вы полезны убежищу')];
+      }
+      var hint = turn.nextId === v.me.id ? 'Вы следующий — готовьтесь'
+        : alive && v.me.toReveal > 0 ? 'Пока можно выбрать карту для своей речи' : 'Слушайте и запоминайте';
+      return [round + ' · ' + turn.index + ' из ' + turn.total, (defence ? 'Защищается ' : 'Говорит ') + nameOf(v, turn.speakerId), hint];
+    }
     switch (v.phase) {
       case 'lobby': return ['Сбор', 'Ждём начала', 'Ведущий раздаст карты, когда все войдут'];
       case 'reveal':
@@ -650,7 +661,10 @@
     var t = v.timer;
     if (t && t.endsAt !== timerEndsAt) { timerEndsAt = t.endsAt; timerStart = Date.now(); }
     if (!t) timerEndsAt = null;
-    $('ringLabel').textContent = t ? t.label : '';
+    $('ringLabel').textContent = t ? (v.turn ? t.label.split(':')[0] : t.label) : '';
+    var mineNow = v.turn && v.turn.speakerId === v.me.id;
+    var minePrev = p && p.turn && p.turn.speakerId === p.me.id;
+    if (mineNow && !minePrev) { buzz([30, 60, 30]); toast(v.turn.mode === 'defence' ? 'Ваша защита — 30 секунд' : 'Ваша очередь говорить'); }
     tick();
   }
 

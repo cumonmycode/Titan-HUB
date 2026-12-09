@@ -218,3 +218,60 @@ describe('«Убежище»: что кому видно', () => {
     assert.equal(asPlayer.voting!.votedCount, 1)
   })
 })
+
+describe('«Убежище»: очередь выступлений', () => {
+  it('речи по кругу: каждый раунд первым говорит следующий, таймер ставится сам', () => {
+    let game = host(lobby(5), { type: 'start' })
+    game = host(game, { type: 'startTurns', mode: 'speech' })
+    assert.deepEqual(game.turn!.order, ['p1', 'p2', 'p3', 'p4', 'p5'])
+    assert.equal(game.timer!.label, 'Речь: Игрок 1')
+    assert.equal(game.timer!.endsAt, NOW + 60_000)
+    assert.equal(hostView(game, new Set()).turn!.nextId, 'p2')
+
+    for (let i = 0; i < 4; i += 1) game = host(game, { type: 'nextTurn' })
+    assert.equal(game.timer!.label, 'Речь: Игрок 5')
+    game = host(game, { type: 'nextTurn' })
+    assert.equal(game.turn, null)
+    assert.equal(game.timer, null)
+
+    game = host(revealAll(game), { type: 'nextRound' })
+    game = host(game, { type: 'startTurns', mode: 'speech' })
+    assert.equal(game.turn!.order[0], 'p2')
+  })
+
+  it('изгнанных очередь пропускает, голосование и новый раунд её закрывают', () => {
+    let game = revealAll(host(lobby(8), { type: 'start' }))
+    game = revealAll(host(game, { type: 'nextRound' }))
+    game = host(game, { type: 'startTurns', mode: 'speech' })
+    game = host(game, { type: 'exile', playerId: 'p3' })
+    assert.equal(game.turn, null)
+    game = host(game, { type: 'nextRound' })
+    game = host(game, { type: 'startTurns', mode: 'speech' })
+    assert.equal(game.turn!.order.includes('p3'), false)
+    game = host(game, { type: 'startVoting' })
+    assert.equal(game.turn, null)
+  })
+
+  it('защита при ничьей: по 30 секунд каждому лидеру, без ничьей — нельзя', () => {
+    let game = revealAll(host(lobby(8), { type: 'start' }))
+    game = revealAll(host(game, { type: 'nextRound' }))
+    expectError(() => host(game, { type: 'startTurns', mode: 'defence' }), 'wrong_phase')
+    game = host(game, { type: 'startVoting' })
+    game = player(game, 'p1', { type: 'vote', targetId: 'p2' })
+    game = player(game, 'p2', { type: 'vote', targetId: 'p1' })
+    game = host(game, { type: 'closeVoting' })
+    game = host(game, { type: 'startTurns', mode: 'defence' })
+    assert.equal(game.turn!.order.length, 2)
+    assert.equal(game.timer!.endsAt, NOW + 30_000)
+    assert.match(game.timer!.label, /^Защита: /)
+    game = host(host(game, { type: 'nextTurn' }), { type: 'nextTurn' })
+    assert.equal(game.turn, null)
+    game = host(game, { type: 'revote' })
+    assert.equal(game.phase, 'voting')
+  })
+
+  it('без очереди «следующий» — ошибка', () => {
+    const game = host(lobby(4), { type: 'start' })
+    expectError(() => host(game, { type: 'nextTurn' }), 'no_turns')
+  })
+})

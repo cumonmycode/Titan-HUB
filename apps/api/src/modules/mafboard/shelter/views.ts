@@ -3,6 +3,7 @@ import { activeMods } from './effects.js'
 import { aliveOf, effectiveVotes, revealQuota, seatsOf, votersOf, votingsLeftInRound } from './engine.js'
 import { pickable, playBlocker, specialOf } from './play.js'
 import type { ChooseKind, Pick } from './specials.js'
+import { turnView } from './turns.js'
 import { catastropheVoiceUrl } from './voice.js'
 import { SHELTER_LIMITS, type HandCard, type HandKind, type ShelterGame, type ShelterMod, type ShelterPlayer, type Trait } from './types.js'
 
@@ -79,6 +80,8 @@ interface CommonView {
   voting: { candidates: string[]; revote: boolean; votersCount: number; votedCount: number } | null
   verdict: ShelterGame['verdict']
   timer: ShelterGame['timer']
+  /** Очередь выступлений: кто говорит, кто следующий. */
+  turn: ReturnType<typeof turnView>
   feed: ShelterGame['feed']
   /** Предметы, добавленные картами, и состояние предметов убежища. */
   shelterExtra: string[]
@@ -248,6 +251,7 @@ function common(game: ShelterGame): CommonView {
       : null,
     verdict: game.verdict,
     timer: game.timer,
+    turn: turnView(game),
     feed: game.feed.slice(-20),
     shelterExtra: game.shelterExtra,
     shelterState: game.shelterState,

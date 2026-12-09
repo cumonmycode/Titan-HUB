@@ -168,6 +168,8 @@ export interface ShelterGame {
   lastExiledId: string | null
   /** Таймер речи или обсуждения — видят все. */
   timer: { label: string; endsAt: number } | null
+  /** Очередь выступлений: речи по кругу в раунде или защита лидеров ничьей. */
+  turn: Turn | null
   /** Выданные номера карт по видам — замена не повторит уже сыгранную карту. */
   used: Partial<Record<HandKind | 'SHELTER' | 'CATASTROPHE', number[]>>
   feed: FeedItem[]
@@ -201,7 +203,18 @@ export function withDefaults(game: ShelterGame): ShelterGame {
     shelterState: game.shelterState ?? {},
     bonusReveals: game.bonusReveals ?? {},
     lastCandidates: game.lastCandidates ?? [],
+    turn: game.turn ?? null,
   }
+}
+
+export type TurnMode = 'speech' | 'defence'
+
+export interface Turn {
+  mode: TurnMode
+  /** Игроки в порядке выступления. */
+  order: string[]
+  /** Кто говорит сейчас — номер в order. */
+  index: number
 }
 
 export const SHELTER_LIMITS = {
