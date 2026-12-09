@@ -26,24 +26,19 @@
     .hidden { display: none !important; }
     main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 0 16px; }
 
-    /* Фон: два медленных пятна света, двигаются только transform */
-    .aurora { position: fixed; inset: -20vmax; z-index: 0; pointer-events: none; overflow: hidden; }
-    .aurora i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(60px); opacity: .5; will-change: transform; }
-    .aurora i:nth-child(1) { background: radial-gradient(circle, var(--tint, #3b1d8f) 0, transparent 62%); top: 0; left: -10vmax; animation: drift1 22s ease-in-out infinite alternate; }
-    .aurora i:nth-child(2) { background: radial-gradient(circle, var(--tint2, #1e2a8a) 0, transparent 60%); bottom: -10vmax; right: -15vmax; animation: drift2 26s ease-in-out infinite alternate; }
-    body[data-phase="voting"] { --tint: #7f1d1d; --tint2: #9f1239; }
-    body[data-phase="final"] { --tint: #365314; --tint2: #14532d; }
-    body[data-out="1"] { --tint: #3f0d12; --tint2: #1c1917; }
-    @keyframes drift1 { to { transform: translate(18vmax, 22vmax) scale(1.15); } }
-    @keyframes drift2 { to { transform: translate(-20vmax, -16vmax) scale(.9); } }
-    .aurora i { transition: background 1.2s; }
+    /* Фон: неподвижный градиент без размытия — размытые движущиеся пятна тормозили телефоны */
+    .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: radial-gradient(90% 55% at 0% 0%, var(--tint, #2a1566) 0, transparent 70%), radial-gradient(80% 50% at 100% 100%, var(--tint2, #16205e) 0, transparent 70%);
+      transition: opacity .6s; }
+    body[data-phase="voting"] { --tint: #5c1420; --tint2: #6b0f2a; }
+    body[data-phase="final"] { --tint: #263d0e; --tint2: #0f3d20; }
+    body[data-out="1"] { --tint: #2e0a0e; --tint2: #1c1917; }
 
     /* Общие */
-    .glass { background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-lg);
-      backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
-      box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 50px rgba(0,0,0,.35); }
+    .glass { background: rgba(22, 19, 34, .9); border: 1px solid var(--line); border-radius: var(--r-lg);
+      box-shadow: inset 0 1px 0 var(--glass-hi), 0 10px 30px rgba(0,0,0,.3); }
     .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-    .section { margin-top: 26px; }
+    .section { margin-top: 18px; }
     .section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 10px; }
     .section-head h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
     .section-head span { font-size: 13px; color: var(--muted); }
@@ -72,8 +67,7 @@
 
     /* Верхняя панель */
     .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; margin: 0 -16px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-      background: rgba(7,6,14,.72); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
-      border-bottom: 1px solid var(--line); }
+      background: rgba(7,6,14,.96); border-bottom: 1px solid var(--line); }
     .top .who { flex: 1; min-width: 0; }
     .top .name { font-weight: 800; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .top .sub { font-size: 12px; color: var(--muted); }
@@ -85,7 +79,7 @@
     .secrets .eyebrow { color: var(--brand-hi); display: flex; align-items: center; gap: 6px; }
     .secrets div.s { font-size: 14px; line-height: 1.35; padding-left: 10px; border-left: 2px solid rgba(124,77,255,.6); }
     .secrets div.s.new { animation: enter 420ms var(--ease) both; }
-    .sheet-back { position: fixed; inset: 0; z-index: 40; background: rgba(4,3,10,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    .sheet-back { position: fixed; inset: 0; z-index: 40; background: rgba(4,3,10,.72);
       display: flex; align-items: flex-end; justify-content: center; animation: fade 180ms var(--ease) both; }
     .sheet-back.leave { animation: fade 160ms var(--ease) reverse both; }
     .sheet { width: 100%; max-width: 560px; max-height: 86vh; overflow: auto; padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
@@ -119,8 +113,8 @@
     @keyframes blink { 50% { opacity: .3; } }
 
     /* Сцена: раунд, фаза, таймер */
-    .stage { padding: 18px; margin-top: 4px; overflow: hidden; position: relative; }
-    .rounds { display: flex; gap: 6px; margin-bottom: 14px; }
+    .stage { padding: 14px 16px; margin-top: 10px; overflow: hidden; position: relative; }
+    .rounds { display: flex; gap: 6px; margin-bottom: 10px; }
     .rounds i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); position: relative; overflow: hidden; }
     .rounds i.done { background: rgba(255,255,255,.55); }
     .rounds i.now { background: rgba(255,255,255,.18); }
@@ -128,11 +122,11 @@
     @keyframes roundfill { 0% { transform: scaleX(0); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
     .stage-row { display: flex; align-items: center; gap: 14px; }
     .stage-text { flex: 1; min-width: 0; }
-    .stage h2 { margin: 4px 0 4px; font-size: 30px; line-height: 1.05; font-weight: 900; letter-spacing: -.035em; }
+    .stage h2 { margin: 2px 0 2px; font-size: 24px; line-height: 1.08; font-weight: 900; letter-spacing: -.03em; }
     .stage p { margin: 0; color: var(--muted); font-size: 14px; }
     .swap { animation: swap 320ms var(--ease) both; }
     @keyframes swap { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
-    .ring { position: relative; width: 74px; height: 74px; flex: none; transition: transform var(--mid) var(--ease), opacity var(--mid); }
+    .ring { position: relative; width: 62px; height: 62px; flex: none; transition: transform var(--mid) var(--ease), opacity var(--mid); }
     .ring.idle { opacity: 0; transform: scale(.6); width: 0; margin-left: -14px; }
     .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
     .ring circle { fill: none; stroke-width: 6; stroke-linecap: round; }
@@ -182,40 +176,64 @@
     .tally-row.lead .tally-bar { box-shadow: 0 0 0 1px rgba(255,59,92,.6); }
     @keyframes grow { from { width: 0; } }
 
-    /* Рука */
-    .hand { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 16px 18px; margin: 0 -16px; scrollbar-width: none; }
-    .hand::-webkit-scrollbar { display: none; }
-    .hcard { --c: #888; position: relative; flex: 0 0 72%; max-width: 300px; min-height: 280px; scroll-snap-align: center; border-radius: 24px; padding: 18px;
-      display: flex; flex-direction: column; gap: 10px; overflow: hidden; isolation: isolate;
-      background: linear-gradient(160deg, color-mix(in srgb, var(--c) 26%, #15121f) 0%, #120f1b 58%);
-      border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
-      box-shadow: 0 20px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07);
-      transition: transform var(--mid) var(--ease), box-shadow var(--mid), border-color var(--mid); }
-    .hcard::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .35;
-      background: radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--c) 55%, transparent), transparent 60%); }
-    .hcard .kind { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--c); }
-    .hcard .state { flex: none; white-space: nowrap; font-size: 10px; letter-spacing: .06em; padding: 4px 8px; border-radius: 999px; background: rgba(0,0,0,.35); color: var(--muted); }
-    .hcard .txt { font-size: 22px; line-height: 1.18; font-weight: 800; letter-spacing: -.02em; }
-    .hcard .notes { font-size: 13px; color: var(--muted); }
-    .hcard .spacer { flex: 1; }
-    .hcard.open { border-color: color-mix(in srgb, var(--c) 80%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent), 0 20px 50px color-mix(in srgb, var(--c) 25%, rgba(0,0,0,.5)); }
-    .hcard.open .state { background: var(--c); color: #0b0912; }
-    .hcard.deal { animation: deal 520ms var(--ease) both; animation-delay: calc(var(--i) * 70ms); }
-    @keyframes deal { from { opacity: 0; transform: translate(-40px, 60px) rotate(-12deg) scale(.85); } }
-    .hcard.burst::after { content: ""; position: absolute; inset: -40%; z-index: 2; pointer-events: none;
-      background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); animation: shine 700ms var(--ease) both; }
-    .hcard.burst { animation: lift 700ms var(--ease); }
-    @keyframes shine { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
-    @keyframes lift { 30% { transform: translateY(-8px) scale(1.02); } }
-    .hold { position: relative; overflow: hidden; width: 100%; padding: 14px; border-radius: 14px; font-weight: 800; font-size: 14px;
-      background: rgba(255,255,255,.1); color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: none; }
-    .hold::before { content: ""; position: absolute; inset: 0; background: var(--c); transform: scaleX(0); transform-origin: left; z-index: -1; }
-    .hold { z-index: 0; }
-    .holding .hold { color: #0b0912; }
-    .holding .hold::before { transform: scaleX(1); transition: transform 650ms linear; }
-    .hand-count { display: flex; justify-content: center; gap: 6px; margin-top: -6px; }
-    .hand-count i { width: 6px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.18); transition: width var(--mid) var(--ease), background var(--mid); }
-    .hand-count i.open { background: var(--c); width: 16px; }
+    /* Рука: все карты видны сразу, сеткой */
+    .hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 520px) { .hand { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .hcard { --c: #888; position: relative; min-height: 112px; border-radius: 18px; padding: 11px 12px; display: flex; flex-direction: column; gap: 6px;
+      overflow: hidden; isolation: isolate; text-align: left; cursor: pointer;
+      background: #110e1a; border: 1.5px dashed color-mix(in srgb, var(--c) 40%, transparent);
+      transition: transform var(--fast) var(--ease), border-color var(--mid), background var(--mid), box-shadow var(--mid); }
+    .hcard:active { transform: scale(.97); }
+    .hcard .kind { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
+    .hcard .kname { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+    .hcard .kname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hcard .lk { width: 13px; height: 13px; flex: none; color: var(--muted); }
+    .hcard .txt { font-size: 15px; line-height: 1.22; font-weight: 700; letter-spacing: -.01em; color: #cfcadb;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .hcard .state { margin-top: auto; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .hcard.open { border: 1.5px solid var(--c); background: linear-gradient(155deg, color-mix(in srgb, var(--c) 42%, #15121f), color-mix(in srgb, var(--c) 14%, #120f1b)); }
+    .hcard.open .txt { color: #fff; }
+    .hcard.open .state { color: #fff; opacity: .85; }
+    .hcard.open .lk { color: #fff; }
+    .hcard.can { border-color: color-mix(in srgb, var(--c) 75%, transparent); }
+    .hcard.can .state { color: var(--c); }
+    .hcard.pending .state { color: var(--brand-hi); }
+    .hcard.deal { animation: deal 420ms var(--ease) both; animation-delay: calc(var(--i) * 50ms); }
+    @keyframes deal { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+    .hcard.burst { animation: lift 600ms var(--ease); }
+    @keyframes lift { 30% { transform: scale(1.04); } }
+    .legend { display: flex; gap: 14px; margin: 10px 4px 0; font-size: 12px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 14px; height: 10px; border-radius: 3px; border: 1.5px dashed #6b6680; }
+    .legend i.o { border: 0; background: linear-gradient(135deg, #B49BFF, #7C4DFF); }
+
+    /* Карта крупно (лист снизу) */
+    .big { --c: #888; border-radius: 22px; padding: 18px; margin-bottom: 14px; border: 1.5px dashed color-mix(in srgb, var(--c) 50%, transparent); background: #110e1a; }
+    .big.open { border: 1.5px solid var(--c); background: linear-gradient(155deg, color-mix(in srgb, var(--c) 42%, #15121f), color-mix(in srgb, var(--c) 14%, #120f1b)); }
+    .big .kind { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--c); }
+    .big .txt { font-size: 24px; line-height: 1.18; font-weight: 800; letter-spacing: -.02em; margin: 10px 0 6px; }
+    .big .notes { font-size: 14px; color: var(--muted); }
+    .big .state { display: inline-block; margin-top: 12px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; background: rgba(0,0,0,.35); color: var(--muted); }
+    .big.open .state { background: var(--c); color: #0b0912; }
+    .hold { position: relative; overflow: hidden; width: 100%; margin-top: 4px; padding: 18px; border-radius: 18px; font-weight: 800; font-size: 17px;
+      background: rgba(255,255,255,.1); color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: none; z-index: 0; }
+    .hold::before { content: ""; position: absolute; inset: 0; background: var(--c, var(--violet)); transform: scaleX(0); transform-origin: left; z-index: -1; }
+    .hold.holding { color: #0b0912; }
+    .hold.holding::before { transform: scaleX(1); transition: transform 650ms linear; }
+    .wait { font-size: 14px; font-weight: 700; color: var(--brand-hi); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 14px; border-radius: 16px; background: rgba(124,77,255,.12); border: 1px solid rgba(124,77,255,.3); }
+    .wait button { font-size: 14px; font-weight: 700; color: var(--ink); background: rgba(255,255,255,.08); border-radius: 10px; padding: 8px 12px; }
+    .blocked { font-size: 14px; color: var(--muted); padding: 4px 2px; }
+
+    /* Вкладки */
+    .tabpanel { padding-bottom: calc(env(safe-area-inset-bottom) + 84px); }
+    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; gap: 4px;
+      padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px); background: rgba(9,8,16,.97); border-top: 1px solid var(--line); }
+    .tabbar button { position: relative; flex: 1; max-width: 180px; display: grid; justify-items: center; gap: 3px; padding: 7px 4px; border-radius: 14px;
+      font-size: 11px; font-weight: 700; color: var(--muted); transition: color var(--fast), background var(--fast); }
+    .tabbar button svg { width: 22px; height: 22px; }
+    .tabbar button[aria-selected="true"] { color: var(--ink); background: rgba(124,77,255,.16); }
+    .tabbar button .dot { position: absolute; top: 6px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: #ff3b5c; box-shadow: 0 0 0 2px rgba(9,8,16,.97); }
 
     /* Мир: катастрофа и убежище */
     .cat { padding: 18px; position: relative; overflow: hidden; border-color: rgba(225,29,72,.35); }
@@ -236,7 +254,7 @@
 
     /* Игроки */
     .players { display: grid; gap: 8px; }
-    .prow { padding: 14px; border-radius: 20px; background: rgba(255,255,255,.035); border: 1px solid var(--line); transition: opacity var(--mid), background var(--mid); }
+    .prow { padding: 12px; border-radius: 18px; background: rgba(255,255,255,.035); border: 1px solid var(--line); transition: opacity var(--mid), background var(--mid); }
     .prow.flash { animation: flash 900ms var(--ease); }
     @keyframes flash { 0% { background: rgba(139,92,246,.25); } }
     .prow.out { opacity: .55; }
@@ -244,6 +262,9 @@
     .phead { display: flex; align-items: center; gap: 10px; }
     .pname { font-weight: 800; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ptag { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .pdots { display: flex; gap: 3px; flex: none; }
+    .pdots i { --c: #888; width: 7px; height: 11px; border-radius: 2px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
+    .pdots i.o { background: var(--c); border-color: var(--c); }
     .ptag.voted { color: #ffb3c1; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .chips:empty { display: none; }
@@ -264,8 +285,7 @@
 
     /* Оверлеи и тосты */
     .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center; padding: 30px;
-      background: radial-gradient(circle at 50% 40%, rgba(190,18,60,.55), rgba(7,6,14,.96) 70%); animation: ovin 300ms var(--ease) both;
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+      background: radial-gradient(circle at 50% 40%, rgba(190,18,60,.55), rgba(7,6,14,.97) 70%); animation: ovin 300ms var(--ease) both; }
     .overlay.leave { animation: ovout 260ms var(--ease) both; }
     .overlay h1 { font-size: 46px; font-weight: 900; letter-spacing: -.04em; margin: 0; animation: slam 520ms var(--ease) both; }
     .overlay p { color: #ffc2cf; font-size: 17px; margin: 12px 0 0; animation: enter 400ms 250ms var(--ease) both; }
@@ -300,9 +320,8 @@
       background: radial-gradient(circle at 50% 40%, #241a4a, #0d0a1a); border: 1px solid rgba(124,77,255,.45); box-shadow: 0 0 16px rgba(124,77,255,.35); }
     .logo-tile svg { width: 22px; height: 20px; }
     .ico { width: 15px; height: 15px; flex: none; }
-    .hcard .wm { position: absolute; right: -26px; bottom: -22px; width: 150px; height: 138px; fill: var(--c); opacity: .11; z-index: -1; transform: rotate(-8deg); }
-    .hcard .kname { display: inline-flex; align-items: center; gap: 6px; }
-    .site-foot { margin: 44px 0 8px; display: grid; justify-items: center; gap: 8px; color: var(--faint); font-size: 12px; }
+    .hcard .wm { position: absolute; right: -18px; bottom: -16px; width: 90px; height: 84px; fill: var(--c); opacity: .1; z-index: -1; transform: rotate(-8deg); }
+        .site-foot { margin: 44px 0 8px; display: grid; justify-items: center; gap: 8px; color: var(--faint); font-size: 12px; }
     .site-foot svg { width: 26px; height: 24px; fill: var(--faint); }
     .site-foot b { letter-spacing: .4em; padding-left: .4em; color: var(--muted); font-size: 11px; }
     .join .code-chips span { border-color: rgba(124,77,255,.35); }
@@ -312,13 +331,12 @@
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
-      .aurora { display: none; }
     }
   </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B49BFF"/><stop offset=".55" stop-color="#7C4DFF"/><stop offset="1" stop-color="#3B5BFF"/></linearGradient><symbol id="titan" viewBox="0 0 368 339"><polygon points="0,0 186,0 163,37 24,37"/><polygon points="36,58 150,58 126,95 60,95"/><polygon points="210,0 368,0 305,95 230,95 230,339 136,275 136,114"/></symbol><symbol id="i-BIO" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c0 7 10 11 10 18M17 3c0 7-10 11-10 18M8.5 6.5h7M8.5 17.5h7"/></symbol><symbol id="i-PROF" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/></symbol><symbol id="i-HEALTH" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h4.5l2-4.5 3 9 2.2-4.5h7.3"/></symbol><symbol id="i-HOBBY" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12,3 14.6,9 21,9.3 16,13.5 17.6,20 12,16.4 6.4,20 8,13.5 3,9.3 9.4,9"/></symbol><symbol id="i-PHOBIA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-TRAIT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/></symbol><symbol id="i-BAG" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7M5 13h14M10 13v3h4v-3"/></symbol><symbol id="i-FACT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v6M12 16.5h.01"/></symbol><symbol id="i-SPECIAL" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13,2 4,14 11,14 10,22 20,9 13,9"/></symbol><symbol id="i-CATASTROPHE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20.5h20z"/><path d="M12 9.5v5M12 17.5h.01"/></symbol><symbol id="i-SHELTER" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/></symbol></defs></svg>
-<div class="aurora" aria-hidden="true"><i></i><i></i></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B49BFF"/><stop offset=".55" stop-color="#7C4DFF"/><stop offset="1" stop-color="#3B5BFF"/></linearGradient><symbol id="titan" viewBox="0 0 368 339"><polygon points="0,0 186,0 163,37 24,37"/><polygon points="36,58 150,58 126,95 60,95"/><polygon points="210,0 368,0 305,95 230,95 230,339 136,275 136,114"/></symbol><symbol id="i-BIO" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c0 7 10 11 10 18M17 3c0 7-10 11-10 18M8.5 6.5h7M8.5 17.5h7"/></symbol><symbol id="i-PROF" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/></symbol><symbol id="i-HEALTH" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h4.5l2-4.5 3 9 2.2-4.5h7.3"/></symbol><symbol id="i-HOBBY" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12,3 14.6,9 21,9.3 16,13.5 17.6,20 12,16.4 6.4,20 8,13.5 3,9.3 9.4,9"/></symbol><symbol id="i-PHOBIA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-TRAIT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/></symbol><symbol id="i-BAG" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7M5 13h14M10 13v3h4v-3"/></symbol><symbol id="i-FACT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v6M12 16.5h.01"/></symbol><symbol id="i-SPECIAL" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13,2 4,14 11,14 10,22 20,9 13,9"/></symbol><symbol id="i-CATASTROPHE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20.5h20z"/><path d="M12 9.5v5M12 17.5h.01"/></symbol><symbol id="i-SHELTER" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol></defs></svg>
+<div class="bg" aria-hidden="true"></div>
 <main>
   <section id="joinView" class="join hidden">
 <div class="emblem big"><div class="orbit"></div><svg class="mark" viewBox="0 0 368 339"><use href="#titan" fill="url(#tg)"/></svg></div>
@@ -368,46 +386,55 @@
 
     <div id="action"></div>
 
-    <section class="section" id="handSection">
-      <div class="section-head"><h3>Мои карты</h3><span id="handMeta"></span></div>
-      <div class="hand" id="hand"></div>
-      <div class="hand-count" id="handDots"></div>
-      <div class="badges" id="myBadges"></div>
-    </section>
+    <div class="tabpanel" id="tab-cards" role="tabpanel">
+      <section class="section" id="handSection">
+        <div class="section-head"><h3>Мои карты</h3><span id="handMeta"></span></div>
+        <div class="hand" id="hand"></div>
+        <div class="legend"><span><i class="o"></i>видят все</span><span><i></i>видите только вы</span></div>
+        <div class="badges" id="myBadges"></div>
+      </section>
+      <section class="section hidden" id="secretSection">
+        <div class="secrets glass">
+          <div class="eyebrow"><svg class="ico"><use href="#i-PHOBIA"/></svg>Знаете только вы</div>
+          <div id="spy"></div>
+          <div id="secrets" style="display:grid;gap:8px"></div>
+        </div>
+      </section>
+    </div>
 
-    <section class="section hidden" id="secretSection">
-      <div class="secrets glass">
-        <div class="eyebrow"><svg class="ico"><use href="#i-PHOBIA"/></svg>Знаете только вы</div>
-        <div id="spy"></div>
-        <div id="secrets" style="display:grid;gap:8px"></div>
-      </div>
-    </section>
+    <div class="tabpanel hidden" id="tab-players" role="tabpanel">
+      <section class="section">
+        <div class="section-head"><h3>Игроки</h3><span id="playersMeta"></span></div>
+        <div class="players" id="players"></div>
+      </section>
+    </div>
 
-    <section class="section">
-      <div class="cat glass" id="cat" role="button" tabindex="0">
-        <div class="eyebrow" style="color:#ff8aa1;display:flex;align-items:center;gap:6px"><svg class="ico"><use href="#i-CATASTROPHE"/></svg>Катастрофа</div>
-        <h4 id="catTitle"></h4>
-        <div class="term" id="catTerm"></div>
-        <p id="catText"></p>
-        <div class="more" id="catMore">Читать полностью</div>
-      </div>
-    </section>
+    <div class="tabpanel hidden" id="tab-world" role="tabpanel">
+      <section class="section">
+        <div class="cat glass" id="cat" role="button" tabindex="0">
+          <div class="eyebrow" style="color:#ff8aa1;display:flex;align-items:center;gap:6px"><svg class="ico"><use href="#i-CATASTROPHE"/></svg>Катастрофа</div>
+          <h4 id="catTitle"></h4>
+          <div class="term" id="catTerm"></div>
+          <p id="catText"></p>
+          <div class="more" id="catMore">Читать полностью</div>
+        </div>
+      </section>
+      <section class="section" id="shelterSection">
+        <div class="section-head"><h3>Убежище</h3><span id="shelterMeta"></span></div>
+        <div class="shelter" id="shelter"></div>
+      </section>
+      <section class="section">
+        <div class="section-head"><h3>Ход игры</h3></div>
+        <div class="feed" id="feed"></div>
+      </section>
+      <footer class="site-foot"><svg viewBox="0 0 368 339"><use href="#titan"/></svg><b>TITAN</b><span>Убежище · играем через MafBoard</span></footer>
+    </div>
 
-    <section class="section" id="shelterSection">
-      <div class="section-head"><h3>Убежище</h3><span id="shelterMeta"></span></div>
-      <div class="shelter" id="shelter"></div>
-    </section>
-
-    <section class="section">
-      <div class="section-head"><h3>Игроки</h3><span id="playersMeta"></span></div>
-      <div class="players" id="players"></div>
-    </section>
-
-    <section class="section">
-      <div class="section-head"><h3>Ход игры</h3></div>
-      <div class="feed" id="feed"></div>
-    </section>
-    <footer class="site-foot"><svg viewBox="0 0 368 339"><use href="#titan"/></svg><b>TITAN</b><span>Убежище · играем через MafBoard</span></footer>
+    <nav class="tabbar" role="tablist" aria-label="Разделы">
+      <button type="button" role="tab" data-tab="cards" aria-selected="true"><svg><use href="#i-BAG"/></svg>Мои карты</button>
+      <button type="button" role="tab" data-tab="players" aria-selected="false"><svg><use href="#i-PROF"/></svg>Игроки<i class="dot hidden"></i></button>
+      <button type="button" role="tab" data-tab="world" aria-selected="false"><svg><use href="#i-SHELTER"/></svg>Убежище<i class="dot hidden"></i></button>
+    </nav>
   </section>
 </main>
 <div class="toast glass" id="toast" role="status"></div>
@@ -581,6 +608,8 @@
     renderWorld(v, p);
     renderPlayers(v, p);
     renderFeed(v);
+    if (!p) { seenFeed = v.feed.length; v.players.forEach(function (pl) { if (pl.id !== v.me.id) pl.cards.forEach(function (c) { if (c.revealed) seenOpen++; }); }); }
+    renderDots();
     effects(v, p);
   }
 
@@ -692,7 +721,7 @@
     }
     if (mode === 'myturn') {
       return '<div class="callout glass hot"><div class="ico">👇</div><div><b>' + (v.me.mustProfession ? 'Карта «Профессия» — ниже' : 'Выберите карту ниже') +
-        '</b><span>Удерживайте кнопку на карте — она откроется всем</span></div></div>';
+        '</b><span>Нажмите на карту и удерживайте кнопку — её увидят все</span></div></div>';
     }
     if (mode === 'wait') return '<div class="callout glass"><div class="ico">👀</div><div><b>Слушаем остальных</b><span>Вы уже открыли карту этого раунда</span></div></div>';
     if (mode === 'out') {
@@ -730,6 +759,15 @@
     return '';
   }
 
+  function stateOf(v, c) {
+    var sp = c.kind === 'SPECIAL' && !c.revealed ? v.me.special : null;
+    if (c.revealed) return c.kind === 'SPECIAL' ? 'сыграно' : 'видят все';
+    if (v.phase === 'final') return 'не раскрыто';
+    if (sp && sp.pending) return 'ждёт ведущего';
+    if (canReveal(v, c)) return c.kind === 'SPECIAL' ? 'можно сыграть' : 'можно открыть';
+    return 'видите только вы';
+  }
+
   function renderHand(v, p) {
     var me = byId(v, v.me.id);
     var cards = me ? me.cards : [];
@@ -746,53 +784,112 @@
       node.style.setProperty('--i', i);
       if (isNew && dealt) node.classList.add('deal');
       node.classList.toggle('open', c.revealed);
-      node.querySelector('.kname > span').textContent = c.title;
       var sp = c.kind === 'SPECIAL' && !c.revealed ? v.me.special : null;
-      node.querySelector('.state').textContent = c.revealed ? (c.kind === 'SPECIAL' ? 'сыграно' : 'видят все') : v.phase === 'final' ? 'не раскрыто' : sp && sp.pending ? 'ждёт ведущего' : c.kind === 'SPECIAL' ? 'в любой момент' : 'только вы';
-      var wait = node.querySelector('.wait');
-      wait.classList.toggle('hidden', !(sp && sp.pending));
-      var blocked = node.querySelector('.blocked');
-      var reason = sp && !sp.pending && sp.blocked && v.phase !== 'final' && v.phase !== 'lobby' ? sp.blocked : '';
-      blocked.textContent = reason;
-      blocked.classList.toggle('hidden', !reason);
+      node.classList.toggle('can', canReveal(v, c));
+      node.classList.toggle('pending', !!(sp && sp.pending));
+      node.querySelector('.kname > span').textContent = c.title;
+      node.querySelector('.lk use').setAttribute('href', c.revealed ? '#i-eye' : '#i-lock');
       node.querySelector('.txt').textContent = c.text ? cardText(c) : '';
-      node.querySelector('.notes').textContent = (c.notes || []).join(' · ');
-      var can = canReveal(v, c);
-      var hold = node.querySelector('.hold');
-      hold.classList.toggle('hidden', !can);
-      hold.textContent = c.kind === 'SPECIAL' ? 'Удерживайте — сыграть' : 'Удерживайте — показать всем';
-      if (!can) node.classList.remove('holding');
-      if (before[c.kind] === false && c.revealed) { once(node, 'burst', 720); buzz([20, 40, 20]); }
+      node.querySelector('.state').textContent = stateOf(v, c);
+      node.setAttribute('aria-label', c.title + ': ' + cardText(c) + '. ' + stateOf(v, c));
+      if (before[c.kind] === false && c.revealed) { once(node, 'burst', 620); buzz([20, 40, 20]); }
     });
     var mine = me ? me.badges || [] : [];
     sync($('myBadges'), mine, function (b) { return b; }, function (b) { return el('span', 'bdg', esc(b)); }, function () {});
-    sync($('handDots'), cards, function (c) { return c.kind; }, function () { return el('i'); }, function (node, c) {
-      node.style.setProperty('--c', COLORS[c.kind] || '#888');
-      node.classList.toggle('open', c.revealed);
-    });
+    if (openSheet) openSheet.refresh();
   }
 
   function createHandCard(c) {
-    var node = el('article', 'hcard',
+    var node = el('button', 'hcard',
       '<svg class="wm" viewBox="0 0 368 339"><use href="#titan"/></svg>' +
-      '<div class="kind"><span class="kname"><svg class="ico"><use href="#i-' + c.kind + '"/></svg><span></span></span><span class="state"></span></div><div class="txt"></div><div class="notes"></div><div class="spacer"></div>' +
+      '<div class="kind"><span class="kname"><svg class="ico"><use href="#i-' + c.kind + '"/></svg><span></span></span><svg class="lk"><use href="#i-lock"/></svg></div>' +
+      '<div class="txt"></div><div class="state"></div>');
+    node.type = 'button';
+    node.addEventListener('click', function () { openCard(c.kind); });
+    return node;
+  }
+
+  // Карта крупно: полный текст и кнопка-удержание. Удержание — только здесь, а не в ленте при прокрутке.
+  var openSheet = null;
+  function openCard(kind) {
+    var back = el('div', 'sheet-back');
+    var sheet = el('div', 'sheet',
+      '<div class="big"><div class="kind"><svg class="ico"><use href="#i-' + kind + '"/></svg><span class="kt"></span></div><div class="txt"></div><div class="notes"></div><span class="state"></span></div>' +
       '<div class="blocked hidden"></div><div class="wait hidden">Ждёт решения ведущего<button type="button">Отозвать</button></div>' +
-      '<button type="button" class="hold"></button>');
-    node.querySelector('.wait button').addEventListener('click', function () { cmd({ type: 'cancelPlay' }); });
-    var act = function () { if (c.kind === 'SPECIAL') openPlay(); else cmd({ type: 'reveal', kind: c.kind }); };
-    var hold = node.querySelector('.hold'), timer = null;
-    var cancel = function () { clearTimeout(timer); timer = null; node.classList.remove('holding'); };
+      '<button type="button" class="hold hidden"></button><button class="cta ghost" type="button" data-close>Закрыть</button>');
+    back.appendChild(sheet);
+    document.body.appendChild(back);
+    var hold = sheet.querySelector('.hold'), timer = null;
+    var close = function () {
+      openSheet = null; clearTimeout(timer);
+      back.classList.add('leave'); setTimeout(function () { back.remove(); }, 170);
+    };
+    back.addEventListener('click', function (e) { if (e.target === back || e.target.hasAttribute('data-close')) close(); });
+    sheet.querySelector('.wait button').addEventListener('click', function () { cmd({ type: 'cancelPlay' }); });
+    var act = function () {
+      close();
+      if (kind === 'SPECIAL') openPlay(); else cmd({ type: 'reveal', kind: kind });
+    };
+    var cancel = function () { clearTimeout(timer); timer = null; hold.classList.remove('holding'); };
     hold.addEventListener('pointerdown', function (e) {
       e.preventDefault();
-      node.classList.add('holding');
+      hold.classList.add('holding');
       buzz(10);
       timer = setTimeout(function () { cancel(); act(); }, HOLD_MS);
     });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { hold.addEventListener(t, cancel); });
     hold.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    // С клавиатуры удержание недоступно — там нажатие открывает карту сразу.
     hold.addEventListener('click', function (e) { if (e.detail === 0) act(); });
-    return node;
+
+    openSheet = { refresh: function () {
+      var v = view, me = v && byId(v, v.me.id);
+      var c = me && me.cards.filter(function (x) { return x.kind === kind; })[0];
+      if (!c) return close();
+      var big = sheet.querySelector('.big');
+      big.style.setProperty('--c', COLORS[kind] || '#888');
+      hold.style.setProperty('--c', COLORS[kind] || '#888');
+      big.classList.toggle('open', c.revealed);
+      sheet.querySelector('.kt').textContent = c.title;
+      sheet.querySelector('.big .txt').textContent = c.text ? cardText(c) : '';
+      sheet.querySelector('.notes').textContent = (c.notes || []).join(' · ');
+      sheet.querySelector('.big .state').textContent = stateOf(v, c);
+      var sp = kind === 'SPECIAL' && !c.revealed ? v.me.special : null;
+      sheet.querySelector('.wait').classList.toggle('hidden', !(sp && sp.pending));
+      var reason = sp && !sp.pending && sp.blocked && v.phase !== 'final' && v.phase !== 'lobby' ? sp.blocked
+        : !c.revealed && !canReveal(v, c) && kind !== 'SPECIAL' && v.phase === 'reveal' && v.me.toReveal === 0 ? 'В этом раунде вы уже открыли карту.' : '';
+      var blocked = sheet.querySelector('.blocked');
+      blocked.textContent = reason; blocked.classList.toggle('hidden', !reason);
+      var can = canReveal(v, c);
+      hold.classList.toggle('hidden', !can);
+      hold.textContent = kind === 'SPECIAL' ? 'Удерживайте — сыграть' : 'Удерживайте — показать всем';
+      if (!can) cancel();
+    } };
+    openSheet.refresh();
+  }
+
+  // ─── Вкладки ─────────────────────────────────────────────────────────────
+  var tab = 'cards';
+  var seenFeed = 0, seenOpen = 0;
+  function selectTab(name) {
+    tab = name;
+    ['cards', 'players', 'world'].forEach(function (t) { $('tab-' + t).classList.toggle('hidden', t !== name); });
+    document.querySelectorAll('.tabbar button').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === name)); });
+    window.scrollTo(0, 0);
+    renderDots();
+  }
+  document.querySelectorAll('.tabbar button').forEach(function (b) {
+    b.addEventListener('click', function () { selectTab(b.getAttribute('data-tab')); buzz(5); });
+  });
+  // Точка на вкладке: у других открылись новые карты или в мире что-то поменялось.
+  function renderDots() {
+    var v = view; if (!v) return;
+    var opened = 0;
+    v.players.forEach(function (pl) { if (pl.id !== v.me.id) pl.cards.forEach(function (c) { if (c.revealed) opened++; }); });
+    var feedLen = v.feed.length;
+    if (tab === 'players') seenOpen = opened;
+    if (tab === 'world') seenFeed = feedLen;
+    document.querySelector('[data-tab="players"] .dot').classList.toggle('hidden', opened <= seenOpen);
+    document.querySelector('[data-tab="world"] .dot').classList.toggle('hidden', feedLen <= seenFeed);
   }
 
   // ─── Розыгрыш особого условия ───────────────────────────────────────────
@@ -929,7 +1026,7 @@
     var seenBefore = {};
     if (p) p.players.forEach(function (pl) { pl.cards.forEach(function (c) { if (c.revealed) seenBefore[pl.id + c.kind] = true; }); });
     sync($('players'), others, function (pl) { return pl.id; },
-      function () { return el('div', 'prow', '<div class="phead"><span class="av"></span><span class="pname"></span><span class="ptag"></span></div><div class="badges"></div><div class="chips"></div>'); },
+      function () { return el('div', 'prow', '<div class="phead"><span class="av"></span><span class="pname"></span><span class="ptag"></span><span class="pdots"></span></div><div class="badges"></div><div class="chips"></div>'); },
       function (node, pl, isNew) {
         node.classList.toggle('out', pl.status === 'exiled');
         if (isNew && p) node.classList.add('enter');
@@ -941,6 +1038,11 @@
         var voted = v.phase === 'voting' && pl.voted;
         tag.textContent = pl.status === 'exiled' ? 'изгнан' : voted ? 'проголосовал' : v.phase === 'reveal' && pl.toReveal > 0 ? 'думает…' : '';
         tag.classList.toggle('voted', voted);
+        sync(node.querySelector('.pdots'), pl.cards, function (c) { return c.kind; }, function () { return el('i'); }, function (d, c) {
+          d.style.setProperty('--c', COLORS[c.kind] || '#888');
+          d.classList.toggle('o', c.revealed);
+        });
+        node.querySelector('.pdots').setAttribute('aria-label', 'открыто ' + pl.cards.filter(function (c) { return c.revealed; }).length + ' из ' + pl.cards.length);
         sync(node.querySelector('.badges'), pl.badges || [], function (b) { return b; }, function (b) { return el('span', 'bdg', esc(b)); }, function () {});
         var open = pl.cards.filter(function (c) { return c.revealed && c.text != null; });
         var fresh = false;
@@ -989,6 +1091,7 @@
   }
 
   $('action').addEventListener('click', function (e) {
+    if (e.target.closest('.callout.hot') && tab !== 'cards') { selectTab('cards'); return; }
     var b = e.target.closest('[data-vote]');
     if (!b || !view) return;
     var id = b.getAttribute('data-vote');
