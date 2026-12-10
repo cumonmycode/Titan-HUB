@@ -97,7 +97,7 @@ menuRouter.delete('/categories/:id', requireAuth, requireRole('owner'), async (c
 // «Экраны» (первый экран-меню). Экраны из раздела открываются по /screen/<id>.
 menuRouter.get('/public', async (c) => {
   const db = c.var.db
-  return c.json(await screenPayload(db, await defaultMenuScreen(db)))
+  return c.json(await screenPayload(db, await defaultMenuScreen(db), { theme: c.req.query('theme'), variant: c.req.query('variant') }))
 })
 
 // ── Реклама «Экрана меню» — прежний API (веб и приложение HUB до раздела «Экраны»).

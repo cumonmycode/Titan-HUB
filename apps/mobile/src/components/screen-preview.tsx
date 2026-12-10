@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import type { Rotation, ScreenSlide } from '@/lib/screens-api';
 
-/** Цвета тем меню ТВ — фон, акцент и текст, как на самом экране (public/tv-menu.html). */
+/** Цвета классических тем меню ТВ — запасные, пока не пришёл каталог тем с сервера. */
 const SWATCH: Record<string, { bg: string; accent: string; ink: string }> = {
   night: { bg: '#0B1020', accent: '#A78BFA', ink: '#E5E7EB' },
   neon: { bg: '#0D0221', accent: '#FF2BD6', ink: '#F5D0FE' },
@@ -22,11 +22,18 @@ export const swatchOf = (theme: string) => SWATCH[theme] ?? SWATCH.night!;
  * меню в цветах темы. Не живой экран, а понятный образ.
  * width — сколько места есть; вертикальный ТВ занимает его по высоте.
  */
-export function ScreenPreview({ rotation, theme, first, poster, width, status }: {
-  rotation: Rotation; theme: string; first?: ScreenSlide | null; poster?: string | null; width: number; status?: { label: string; color: string };
+export function ScreenPreview({ rotation, theme, swatch: themeSwatch, first, poster, width, status }: {
+  rotation: Rotation;
+  theme: string;
+  /** Цвета вида темы из каталога (GET /screens/themes); без них — запасные по ключу. */
+  swatch?: { bg: string; accent: string; ink: string };
+  first?: ScreenSlide | null;
+  poster?: string | null;
+  width: number;
+  status?: { label: string; color: string };
 }) {
   const vertical = rotation !== 0;
-  const swatch = swatchOf(theme);
+  const swatch = themeSwatch ?? swatchOf(theme);
   const frameWidth = vertical ? Math.round((Math.min(width * 1.15, 320) * 9) / 16) : width;
   const frameHeight = vertical ? Math.round((frameWidth * 16) / 9) : Math.round((width * 9) / 16);
   const isPage = first?.kind === 'page';

@@ -7,7 +7,7 @@ import { api } from './api';
 import { type ImageFit, uploadImage } from './photo';
 import { queryClient } from './query';
 import { useClubKey } from './queries';
-import { useSession } from './session';
+import { hostOrigin, useSession } from './session';
 
 /**
  * «Экраны» — телевизоры клуба с приложением Titan Menu (тот же раздел, что «Управление →
@@ -40,6 +40,12 @@ export type Screen = {
   show: ShowSummary;
   rotation: Rotation;
   theme: string;
+  /** Вид темы: тёмный, светлый или по расписанию (светлый с lightFrom до darkFrom, время клуба). */
+  appearance: Appearance;
+  lightFrom: string;
+  darkFrom: string;
+  /** В дни праздника экран сам показывает его тему. */
+  holidayAuto: boolean;
   bandSec: number;
   sortOrder: number;
   paired: boolean;
@@ -119,7 +125,7 @@ export type SlideInput = {
   isActive?: boolean;
 };
 
-export type ScreenPatch = Partial<Pick<Screen, 'name' | 'rotation' | 'theme' | 'bandSec' | 'adsEnabled' | 'adsScreenId' | 'displayId'>>;
+export type ScreenPatch = Partial<Pick<Screen, 'name' | 'rotation' | 'theme' | 'appearance' | 'lightFrom' | 'darkFrom' | 'holidayAuto' | 'bandSec' | 'adsEnabled' | 'adsScreenId' | 'displayId'>>;
 
 /** «1. DELL U2720Q · 2560×1440 · основной». */
 export function displayLabel(d: ScreenDisplay, index: number): string {
@@ -149,15 +155,54 @@ export const FITS: { key: Fit; label: string }[] = [
   { key: 'cover', label: 'Во весь экран' },
 ];
 
-export const THEMES: { key: string; name: string }[] = [
-  { key: 'night', name: 'Ночь' },
-  { key: 'neon', name: 'Неон' },
-  { key: 'deco', name: 'Ар-деко' },
-  { key: 'synth', name: 'Синтвейв' },
-  { key: 'avant', name: 'Конструктивизм' },
-  { key: 'dossier', name: 'Досье' },
-  { key: 'halloween', name: 'Хеллоуин' },
+export type Appearance = 'dark' | 'light' | 'auto';
+export type ThemeVariant = 'dark' | 'light';
+export type ThemeGroup = 'classic' | 'general' | 'holiday';
+/** Цвета вида темы — для плашек и превью, пока не загрузилась миниатюра. */
+export type ThemeSwatch = { bg: string; bg2: string; accent: string; title: string; ink: string; band: string; band2: string };
+/** Тема меню ТВ из каталога сервера (GET /screens/themes). */
+export type ScreenTheme = {
+  key: string;
+  name: string;
+  note: string;
+  group: ThemeGroup;
+  native: ThemeVariant;
+  /** Даты праздника словами. */
+  dates: string | null;
+  swatch: Record<ThemeVariant, ThemeSwatch>;
+};
+
+export const THEME_GROUPS: { key: ThemeGroup; label: string }[] = [
+  { key: 'classic', label: 'Классические' },
+  { key: 'general', label: 'Общие' },
+  { key: 'holiday', label: 'Праздники' },
 ];
+
+export const APPEARANCES: { key: Appearance; label: string }[] = [
+  { key: 'dark', label: 'Тёмная' },
+  { key: 'light', label: 'Светлая' },
+  { key: 'auto', label: 'По расписанию' },
+];
+
+const minutesOf = (hm: string) => {
+  const [h, m] = hm.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+};
+
+/** Какой вид на экране сейчас при таком расписании (по часам телефона — для миниатюр). */
+export function variantNow(screen: Pick<Screen, 'appearance' | 'lightFrom' | 'darkFrom'>, now = new Date()): ThemeVariant {
+  if (screen.appearance !== 'auto') return screen.appearance === 'light' ? 'light' : 'dark';
+  const on = minutesOf(screen.lightFrom);
+  const off = minutesOf(screen.darkFrom);
+  const t = now.getHours() * 60 + now.getMinutes();
+  if (on === off) return 'dark';
+  return (on < off ? t >= on && t < off : t >= on || t < off) ? 'light' : 'dark';
+}
+
+/** Миниатюра темы: public/tv-themes/<тема>-<вид>.jpg на сайте клуба. */
+export function themeThumbUrl(key: string, variant: ThemeVariant): string {
+  return `${hostOrigin(useSession.getState().club?.host ?? 'titanpos.ru')}/tv-themes/${key}-${variant}.jpg`;
+}
 
 /** Скорость анимации появления элемента показа. */
 export const SPEEDS: { ms: number; label: string }[] = [
@@ -230,9 +275,11 @@ export function deviceStatus(s: Pick<Screen, 'paired' | 'online' | 'lastSeenAt'>
 }
 
 /** Адрес показа экрана, например `https://kbr.titanpos.ru/screen/<id>`. */
-export function screenPageUrl(id: string, theme?: string): string {
+/** Страница экрана; с темой и видом — предпросмотр без смены выбора. */
+export function screenPageUrl(id: string, theme?: string, variant?: ThemeVariant): string {
   const host = useSession.getState().club?.host ?? 'titanpos.ru';
-  return `https://${host}/screen/${id}${theme ? `?theme=${theme}` : ''}`;
+  const query = [theme ? `theme=${theme}` : '', variant ? `variant=${variant}` : ''].filter(Boolean).join('&');
+  return `${hostOrigin(host)}/screen/${id}${query ? `?${query}` : ''}`;
 }
 
 // ── Данные ────────────────────────────────────────────────────────────────
@@ -254,8 +301,8 @@ export function refreshScreens(): void {
  * применяется и к сохранённому кэшу: достраиваем старый формат, а не падаем на нём,
  * пока не пришёл свежий ответ.
  */
-type StoredScreen = Omit<Screen, 'show' | 'deviceApp' | 'deviceState' | 'adsEnabled' | 'adsScreenId' | 'displayId'> &
-  Partial<Pick<Screen, 'deviceApp' | 'deviceState' | 'adsEnabled' | 'adsScreenId' | 'displayId'>> & { show?: ShowSummary; kind?: string };
+type Optional = 'deviceApp' | 'deviceState' | 'adsEnabled' | 'adsScreenId' | 'displayId' | 'appearance' | 'lightFrom' | 'darkFrom' | 'holidayAuto';
+type StoredScreen = Omit<Screen, 'show' | Optional> & Partial<Pick<Screen, Optional>> & { show?: ShowSummary; kind?: string };
 
 // ТВ в кабинке (миграция 091) — в старом кэше этих полей ещё нет.
 function normalizeScreen(s: StoredScreen): Screen {
@@ -267,6 +314,11 @@ function normalizeScreen(s: StoredScreen): Screen {
     adsEnabled: s.adsEnabled ?? true,
     adsScreenId: s.adsScreenId ?? null,
     displayId: s.displayId ?? null,
+    // Вид темы и праздники (миграция 111).
+    appearance: s.appearance ?? 'dark',
+    lightFrom: s.lightFrom ?? '10:00',
+    darkFrom: s.darkFrom ?? '18:00',
+    holidayAuto: s.holidayAuto ?? false,
   };
 }
 
@@ -298,6 +350,16 @@ export function useScreen(id: string | undefined) {
     select: selectDetail,
     enabled: !!id,
     refetchInterval: 20_000,
+  });
+}
+
+/** Каталог тем меню ТВ и праздник, который идёт сейчас (ключ его темы). */
+export function useScreenThemes() {
+  const club = useClubKey();
+  return useQuery({
+    queryKey: [club, 'screen-themes'],
+    queryFn: () => api.get<{ themes: ScreenTheme[]; holiday: string | null }>('/screens/themes'),
+    staleTime: 10 * 60_000,
   });
 }
 

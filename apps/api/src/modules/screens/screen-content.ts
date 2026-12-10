@@ -9,8 +9,9 @@
  */
 import type { Database, Screen, ScreenSlide } from '@titan/database'
 import { menuCategories, inventory, spaces, appSettings, screens, screenSlides, eq, and, asc, isNull } from '@titan/database'
+import { DEFAULT_THEME, resolveLook, type LookOverride } from './themes/index.js'
 
-export const SCREEN_THEMES = ['night', 'neon', 'deco', 'synth', 'avant', 'dossier', 'halloween'] as const
+export { THEME_KEYS as SCREEN_THEMES } from './themes/index.js'
 
 type Item = { name: string; price: number; perHour?: boolean }
 export type MenuSection = { title: string; icon: string; featured: boolean; items: Item[] }
@@ -173,8 +174,11 @@ export async function defaultMenuScreen(db: Database): Promise<Screen | null> {
  * playlist — показ по кругу; slides — реклама в ленте меню. kind оставлен для страниц,
  * открытых до миграции 069: без меню в показе они видят слайдшоу из тех же картинок.
  */
-export async function screenPayload(db: Database, screen: Screen | null) {
-  const theme = screen && (SCREEN_THEMES as readonly string[]).includes(screen.theme) ? screen.theme : 'night'
+export async function screenPayload(db: Database, screen: Screen | null, preview?: LookOverride) {
+  // Тема сейчас: выбранная (или праздник, если «Праздники сами»), вид — по расписанию.
+  // Сервер присылает готовый образ: CSS и декор новых тем собираются здесь, страница
+  // только вставляет их (её JS — ES5 для старых плееров).
+  const look = resolveLook(screen ?? { theme: DEFAULT_THEME }, new Date(), preview)
   const content = screen ? await screenContent(db, screen) : { playlist: MENU_ONLY, band: [] }
   const hasMenu = content.playlist.some((item) => item.kind === 'menu')
   const [clubName, sections] = await Promise.all([
@@ -187,7 +191,9 @@ export async function screenPayload(db: Database, screen: Screen | null) {
     kind: hasMenu ? 'menu' as const : 'slideshow' as const,
     rotation: screen?.rotation ?? 0,
     clubName,
-    theme,
+    theme: look.key,
+    variant: look.variant,
+    look,
     bandSec: Math.min(300, Math.max(5, screen?.bandSec ?? 20)),
     playlist: content.playlist,
     slides: hasMenu ? content.band : content.playlist,

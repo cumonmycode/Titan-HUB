@@ -9,7 +9,7 @@ import { Text } from '@/components/text';
 import { ToolbarButton } from '@/components/toolbar';
 import { haptic } from '@/lib/haptics';
 import { usePageGutter } from '@/lib/layout';
-import { deviceStatus, nowOnScreen, screenRole, showLabel, THEMES, useScreens, type Screen } from '@/lib/screens-api';
+import { deviceStatus, nowOnScreen, screenRole, showLabel, useScreens, useScreenThemes, type Screen } from '@/lib/screens-api';
 import { useSession } from '@/lib/session';
 import { colors, space, type, useAccentHex } from '@/lib/theme';
 
@@ -93,7 +93,7 @@ export default function ScreensScreen() {
 
 function ScreenTile({ screen, width, onPress }: { screen: Screen; width: number; onPress: () => void }) {
   const status = deviceStatus(screen);
-  const theme = THEMES.find((t) => t.key === screen.theme)?.name;
+  const theme = useScreenThemes().data?.themes.find((t) => t.key === screen.theme)?.name;
   const isBooth = screen.deviceApp === 'launcher';
   const subtitle = isBooth
     ? ['ТВ в кабинке', screen.deviceState && nowOnScreen(screen.deviceState)].filter(Boolean).join(' · ')

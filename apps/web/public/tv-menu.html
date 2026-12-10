@@ -29,17 +29,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap">
 <script>
-  // Шрифты темы (?theme=…) — подключаем при разборе <head>, чтобы основной скрипт
-  // стартовал уже с ними (иначе первый показ шёл бы на запасном шрифте).
+  // Тема из последнего ответа сервера (образ look: шрифты, CSS, классы) — подключаем
+  // при разборе <head>, чтобы основной скрипт стартовал уже с ней (иначе первый показ
+  // шёл бы на запасном шрифте и в чужих цветах). Предпросмотр (?theme=) придёт с сервера.
   (function () {
     var fam = {
       neon: 'Comfortaa:wght@700', deco: 'Forum', synth: 'Russo+One', avant: 'Dela+Gothic+One',
       dossier: 'PT+Mono', halloween: 'Rubik+Wet+Paint&family=Rubik:wght@500;700;800'
     };
-    // Тема: из ссылки (предпросмотр) или из последнего ответа сервера (выбор в «Настройках»).
-    var m = /[?&]theme=([a-z]+)(&|$)/.exec(location.search), t = m && m[1];
-    if (!t) { try { var c = JSON.parse(localStorage.getItem('titan_menu_screen') || 'null'); t = c && c.theme; } catch (e) { /* хранилище недоступно */ } }
-    if (t && fam[t]) document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + fam[t] + '&display=swap">');
+    var sm = /^\/screen\/([0-9a-f-]{36})\/?$/i.exec(location.pathname);
+    var c = null;
+    try { c = JSON.parse(localStorage.getItem(sm ? 'titan_screen_' + sm[1] : 'titan_menu_screen') || 'null'); } catch (e) { /* хранилище недоступно */ }
+    var lk = c && c.look, fc = lk ? lk.fontCss : c && fam[c.theme];
+    if (fc) document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + fc + '&display=swap">');
+    if (lk && lk.css) document.write('<style id="tcss">' + String(lk.css).replace(/<\//g, '<\\/') + '</style>');
   })();
 </script>
 <style>
@@ -363,6 +366,173 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
 .t-halloween .seg { background: rgba(255,138,31,.2); }
 .t-halloween .seg-fill { background: #ff8a1f; }
 
+/* ════ Второй вид классических тем (выбор «Светлая / Тёмная / По расписанию» в HUB):
+   светлый у ночных тем, тёмный у «бумажных». Класс v-<вид> на <html> рядом с t-<тема>.
+   Текст меню — через .col (столбцы меню): ленту и рекламу эти правила не задевают. ════ */
+
+/* «Ночь» днём: светлая сирень, тёмный текст, лента темнее. */
+html.t-night.v-light, .t-night.v-light body { background: #f7f4fc; }
+.t-night.v-light .bg { background: linear-gradient(180deg, #f7f4fc 0%, #ebe4f7 100%); }
+.t-night.v-light .blob-a { background: radial-gradient(circle, rgba(140,82,255,.2) 0%, rgba(140,82,255,0) 62%); }
+.t-night.v-light .blob-b { background: radial-gradient(circle, rgba(94,23,235,.14) 0%, rgba(94,23,235,0) 64%); }
+.t-night.v-light .blob-c, .t-night.v-light .vignette { display: none; }
+.t-night.v-light .title { color: #1d1233; }
+.t-night.v-light .club { color: #6d28d9; }
+.t-night.v-light .clock { color: rgba(29,18,51,.72); }
+.t-night.v-light .col .head { color: #5b21b6; }
+.t-night.v-light .col .rule { background: rgba(109,40,217,.35); }
+.t-night.v-light .col .nm { color: #1f1830; }
+.t-night.v-light .col .dt { border-bottom-color: rgba(31,24,48,.3); }
+.t-night.v-light .col .pr { color: #120b22; }
+.t-night.v-light .band { box-shadow: 0 .6em 2em rgba(76,29,149,.22); }
+.t-night.v-light .cell { background: #4c1d95; }
+.t-night.v-light .cell.first { background: #6d28d9; }
+.t-night.v-light .seg { background: rgba(29,18,51,.12); }
+.t-night.v-light .seg-fill { background: #6d28d9; }
+.t-night.v-light .empty { color: rgba(31,24,48,.6); }
+
+/* «Неон» днём: светлая штукатурка, трубки тусклее, лента — та же ночная вывеска. */
+html.t-neon.v-light, .t-neon.v-light body { background-color: #f6f2f8;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><g fill='none' stroke='%231e1428' stroke-opacity='.06' stroke-width='2'><path d='M0 1h120M0 31h120M60 1v30M0 31v29M120 31v29'/></g></svg>"); }
+.t-neon.v-light .nglow { background: radial-gradient(ellipse, rgba(168,85,247,.16) 0%, rgba(168,85,247,0) 65%); }
+.t-neon.v-light .nglow2 { background: radial-gradient(ellipse, rgba(236,72,153,.12) 0%, rgba(236,72,153,0) 65%); }
+.t-neon.v-light .title { color: #7e22ce; text-shadow: 0 0 .04em #fff, 0 0 .25em rgba(168,85,247,.5), 0 0 .6em rgba(168,85,247,.28); }
+.t-neon.v-light .club { color: #0e7490; text-shadow: none; }
+.t-neon.v-light .clock { color: #155e75; text-shadow: none; }
+.t-neon.v-light .col .head { color: #a21caf; text-shadow: 0 0 .3em rgba(217,70,239,.3); }
+.t-neon.v-light .col .ico { color: #c026d3; }
+.t-neon.v-light .col .rule { background: #c026d3; box-shadow: 0 0 .3em rgba(217,70,239,.45); }
+.t-neon.v-light .col .nm { color: #1e1428; }
+.t-neon.v-light .col .dt { border-bottom-color: rgba(30,20,40,.28); }
+.t-neon.v-light .col .pr { color: #581c87; text-shadow: none; }
+.t-neon.v-light .band { background: #1e1428; }
+.t-neon.v-light .seg { background: rgba(30,20,40,.12); }
+.t-neon.v-light .seg-fill { background: #c026d3; }
+.t-neon.v-light .empty { color: rgba(30,20,40,.6); }
+
+/* «Ар-деко» днём: слоновая кость, чёрный и тёмное золото. */
+html.t-deco.v-light, .t-deco.v-light body { background: #f6f0e2; }
+.t-deco.v-light .bg { background: linear-gradient(180deg, #f6f0e2 0%, #ece2cb 100%); }
+.t-deco.v-light .blob-b { display: none; }
+.t-deco.v-light .burst { opacity: .12; }
+.t-deco.v-light .frame { border-color: rgba(138,106,42,.55); }
+.t-deco.v-light .frame:after { border-color: rgba(138,106,42,.25); }
+.t-deco.v-light .title { color: #1a1612; }
+.t-deco.v-light .club { color: #7d5f22; }
+.t-deco.v-light .clock { color: #6e5018; }
+.t-deco.v-light .col .head { color: #1a1612; }
+.t-deco.v-light .col .head-t:before { border-color: #a8843c; }
+.t-deco.v-light .col .rule { border-top-color: rgba(138,106,42,.7); border-bottom-color: rgba(138,106,42,.35); }
+.t-deco.v-light .col .nm { color: #231d16; }
+.t-deco.v-light .col .dt { border-bottom-color: rgba(138,106,42,.42); }
+.t-deco.v-light .col .pr { color: #6e5018; }
+.t-deco.v-light .band { box-shadow: 0 0 0 1px #a8843c, 0 1em 2.4em rgba(60,40,10,.22); }
+.t-deco.v-light .cell { background: #2a2218; }
+.t-deco.v-light .cell.first { background: #1a1612; }
+.t-deco.v-light .seg { background: rgba(138,106,42,.2); }
+.t-deco.v-light .seg-fill { background: #a8843c; }
+.t-deco.v-light .empty { color: rgba(35,29,22,.6); }
+
+/* «Синтвейв» днём: Майами — пастельное небо, то же солнце, сетка бледнее. */
+html.t-synth.v-light, .t-synth.v-light body { background: #fff3f8; }
+.t-synth.v-light .sky { background: linear-gradient(180deg, #ffd6e8 0%, #ffe4ef 28%, #fff3f8 58%, #fdf0ff 100%); }
+.t-synth.v-light .stars { display: none; }
+.t-synth.v-light .sun { box-shadow: 0 0 5em rgba(255,61,154,.25); }
+.t-synth.v-light .sun:after { background: repeating-linear-gradient(180deg, rgba(255,220,236,0) 0, rgba(255,220,236,0) 1.5em, #ffdcec 1.5em, #ffdcec 2.3em); }
+.t-synth.v-light .plane { opacity: .5; }
+.t-synth.v-light .horizon { opacity: .5; }
+.t-synth.v-light .floorfade { background: linear-gradient(180deg, #fdf0ff 0%, rgba(253,240,255,0) 45%); }
+.t-synth.v-light .title { background-image: linear-gradient(180deg, #6d28d9 0%, #a21caf 45%, #db2777 70%, #ea580c 100%); }
+.t-synth.v-light .club { color: #0e7490; }
+.t-synth.v-light .clock { color: #2a0a3a; text-shadow: none; }
+.t-synth.v-light .col .head { color: #be185d; }
+.t-synth.v-light .col .ico { color: #0e7490; }
+.t-synth.v-light .col .nm { color: #2a0a3a; }
+.t-synth.v-light .col .dt { border-bottom-color: rgba(190,24,93,.35); }
+.t-synth.v-light .col .pr { color: #5b21b6; }
+.t-synth.v-light .band { box-shadow: 0 0 2em rgba(190,24,93,.28); }
+.t-synth.v-light .cell { background: #6d28d9; }
+.t-synth.v-light .cell.first { background: #be185d; }
+.t-synth.v-light .seg { background: rgba(42,10,58,.12); }
+.t-synth.v-light .seg-fill { background: #db2777; }
+.t-synth.v-light .empty { color: rgba(42,10,58,.6); }
+
+/* «Конструктивизм» ночью: чёрная бумага, кремовый текст, те же круги и диагонали. */
+html.t-avant.v-dark, .t-avant.v-dark body { background: #151311; }
+.t-avant.v-dark .paper { background: radial-gradient(ellipse at 40% 30%, rgba(255,255,255,.05) 0%, rgba(0,0,0,.3) 100%); }
+.t-avant.v-dark .av-ring { border-color: rgba(237,227,207,.75); border-left-color: transparent; border-bottom-color: transparent; }
+.t-avant.v-dark .av-sq { background: #ede3cf; }
+.t-avant.v-dark .title { color: #ede3cf; }
+.t-avant.v-dark .club { color: #a98bff; }
+.t-avant.v-dark .col .head { color: #151311; }
+.t-avant.v-dark .col .head-t { background: #ede3cf; }
+.t-avant.v-dark .col .rule { background: #ede3cf; }
+.t-avant.v-dark .col .nm { color: #ede3cf; }
+.t-avant.v-dark .col .dt { border-bottom-color: rgba(237,227,207,.4); }
+.t-avant.v-dark .col .pr { color: #fff; }
+.t-avant.v-dark .band { box-shadow: .45em .45em 0 #ede3cf; }
+.t-avant.v-dark .cell.first { background: #c53a14; }
+.t-avant.v-dark .seg { background: rgba(237,227,207,.18); }
+.t-avant.v-dark .seg-fill { background: #ede3cf; }
+.t-avant.v-dark .empty { color: rgba(237,227,207,.6); }
+
+/* «Досье» ночью: архив при лампе — тёмная бумага, светлая машинопись, красный штамп. */
+html.t-dossier.v-dark, .t-dossier.v-dark body { background: #1d1a16; }
+.t-dossier.v-dark .paper { background: radial-gradient(ellipse at 50% 40%, rgba(255,240,210,.07) 0%, rgba(0,0,0,.35) 100%); }
+.t-dossier.v-dark .lines { background-image: repeating-linear-gradient(180deg, transparent 0, transparent 2.9em, rgba(160,190,240,.07) 2.9em, rgba(160,190,240,.07) 3em); }
+.t-dossier.v-dark .margin-line { background: rgba(224,72,62,.4); }
+.t-dossier.v-dark .coffee { border-color: rgba(230,200,150,.07); }
+.t-dossier.v-dark .stamp { border-color: #e0483e; color: #e0483e; }
+.t-dossier.v-dark .title { color: #efe6d2; }
+.t-dossier.v-dark .club { color: #b8a68a; }
+.t-dossier.v-dark .clock { color: #d8ccb4; }
+.t-dossier.v-dark .col .head { color: #efe6d2; }
+.t-dossier.v-dark .col .head-t:before { color: #e0483e; }
+.t-dossier.v-dark .col .rule { border-top-color: rgba(239,230,210,.45); }
+.t-dossier.v-dark .col .nm { color: #e6dcc8; }
+.t-dossier.v-dark .col .dt { border-bottom-color: rgba(230,220,200,.35); }
+.t-dossier.v-dark .col .pr { color: #fff; }
+.t-dossier.v-dark .band { box-shadow: 0 .4em 1.2em rgba(0,0,0,.5); }
+.t-dossier.v-dark .cell { background: #4a381f; }
+.t-dossier.v-dark .cell.first { background: #5a4426; }
+.t-dossier.v-dark .cell .head, .t-dossier.v-dark .cell .nm { color: #f5ecd8; }
+.t-dossier.v-dark .cell .pr { color: #ffd9a0; }
+.t-dossier.v-dark .cell .dt { border-bottom-color: rgba(245,236,216,.45); }
+.t-dossier.v-dark .seg { background: rgba(239,230,210,.15); }
+.t-dossier.v-dark .seg-fill { background: #e0483e; }
+.t-dossier.v-dark .empty { color: rgba(239,230,210,.6); }
+
+/* «Хеллоуин» днём: сумерки на пергаменте — тёмные мыши, оранжевый и фиолетовый. */
+html.t-halloween.v-light, .t-halloween.v-light body { background: #f6ead8; }
+.t-halloween.v-light .bg { background: linear-gradient(180deg, #f6ead8 0%, #ecd6b8 100%); }
+.t-halloween.v-light .blob-b, .t-halloween.v-light .vignette { display: none; }
+.t-halloween.v-light .fog { background: radial-gradient(ellipse at 50% 100%, rgba(234,88,12,.18) 0%, rgba(234,88,12,0) 60%), radial-gradient(ellipse at 15% 100%, rgba(109,40,217,.16) 0%, rgba(109,40,217,0) 55%); }
+.t-halloween.v-light .moon { box-shadow: 0 0 3em rgba(233,196,106,.35); }
+.t-halloween.v-light .web { opacity: .45; }
+.t-halloween.v-light .title { color: #c2410c; text-shadow: 0 .05em 0 rgba(91,33,182,.22); }
+.t-halloween.v-light .club { color: #6d28d9; }
+.t-halloween.v-light .clock { color: #7c2d12; }
+.t-halloween.v-light .col .head { color: #c2410c; }
+.t-halloween.v-light .col .ico { color: #6d28d9; }
+.t-halloween.v-light .col .rule { background: linear-gradient(90deg, #ea580c, rgba(109,40,217,.4)); }
+.t-halloween.v-light .col .nm { color: #24140a; }
+.t-halloween.v-light .col .dt { border-bottom-color: rgba(124,45,18,.35); }
+.t-halloween.v-light .col .pr { color: #7c2d12; }
+.t-halloween.v-light .band { box-shadow: 0 .6em 2em rgba(124,45,18,.25); }
+.t-halloween.v-light .cell.first { background: #c2410c; }
+.t-halloween.v-light .cell.first .head, .t-halloween.v-light .cell.first .nm, .t-halloween.v-light .cell.first .pr, .t-halloween.v-light .cell.first .ico { color: #fff; }
+.t-halloween.v-light .cell.first .rule { background: rgba(255,255,255,.5); }
+.t-halloween.v-light .cell.first .dt { border-bottom-color: rgba(255,255,255,.5); }
+.t-halloween.v-light .seg { background: rgba(124,45,18,.15); }
+.t-halloween.v-light .seg-fill { background: #ea580c; }
+.t-halloween.v-light .empty { color: rgba(36,20,10,.6); }
+
+/* Темы из каталога (t-gen): CSS приходит с сервера в <style id="tcss">. Здесь —
+   только общее: декор «на ленте» и анимации без лишней нагрузки. */
+.t-gen .onband { pointer-events: none; }
+.t-gen #deco svg { display: block; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .t-gen #deco * { -webkit-animation: none !important; animation: none !important; } }
+
 /* Показ экрана (раздел «Экраны»): по кругу меню и картинки на весь экран, у каждого
    своё время, анимация входа и её скорость. Картинки — слоями поверх меню; меню
    появляется, когда картинка уходит. Только 2D (opacity/transform): 3D плееры рисуют
@@ -417,9 +587,12 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
 
   var DEBUG = /[?&]debug(=|&|$)/.test(location.search);
 
-  // Тема оформления: выбирается в «Настройках» заведения (сервер отдаёт theme вместе с
-  // меню, ТВ переключается на лету); /menu?theme=… — предпросмотр, важнее настройки.
-  // Значение — начертания, которые ждём перед показом.
+  // Тема оформления: выбирается в HUB («Экраны» → экран → «Тема»). Сервер присылает
+  // готовый образ look { key, variant, cls, css, deco, fontCss, faces }: тему с учётом
+  // праздника и вид (светлый/тёмный) по расписанию — ТВ переключается на лету.
+  // Классические темы (ниже) нарисованы здесь, классами t-<тема> v-<вид>; остальные
+  // (класс t-gen) — CSS и декором с сервера. ?theme=…&variant=… — предпросмотр.
+  // THEMES — начертания классических тем, на случай ответа старого сервера без look.
   var THEMES = {
     night: [],
     neon: ['700 100px Comfortaa'],
@@ -434,17 +607,28 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
     dossier: 'PT+Mono', halloween: 'Rubik+Wet+Paint&family=Rubik:wght@500;700;800'
   };
   function isTheme(t) { return typeof t === 'string' && THEMES.hasOwnProperty(t); }
+  // Образ из ответа сервера; у старого сервера — классическая тема в тёмном виде.
+  function lookOf(d) {
+    var lk = d && d.look;
+    if (lk && typeof lk.key === 'string' && typeof lk.cls === 'string') return lk;
+    var t = d && isTheme(d.theme) ? d.theme : 'night';
+    return { key: t, variant: 'dark', cls: 't-' + t + ' v-dark', css: '', deco: '', fontCss: FONT_CSS[t] || null, faces: THEMES[t] };
+  }
+  function lookSig(lk) { return lk.key + ':' + lk.variant + ':' + (lk.css || '').length + ':' + (lk.deco || '').length; }
   // /screen/<id> — экран из раздела «Экраны» (свои тема, слайды, тип); /menu — «Экран меню».
   var screenMatch = /^\/screen\/([0-9a-f-]{36})\/?$/i.exec(location.pathname);
   var SCREEN_ID = screenMatch ? screenMatch[1] : null;
   var API = SCREEN_ID ? '/api/screens/' + SCREEN_ID + '/public' : '/api/menu/public';
   var CACHE_KEY = SCREEN_ID ? 'titan_screen_' + SCREEN_ID : 'titan_menu_screen';
-  var themeMatch = /[?&]theme=([a-z]+)/.exec(location.search);
-  var URL_THEME = themeMatch && isTheme(themeMatch[1]) ? themeMatch[1] : null;
-  var THEME = URL_THEME || (function () {
-    try { var c = JSON.parse(window.localStorage.getItem(CACHE_KEY) || 'null'); return c && isTheme(c.theme) ? c.theme : 'night'; } catch (e) { return 'night'; }
+  // Предпросмотр темы из HUB: ?theme=…&variant=… уходят серверу, кэш экрана не трогаем.
+  var themeMatch = /[?&]theme=([a-z0-9]+)/.exec(location.search);
+  var variantMatch = /[?&]variant=(dark|light)/.exec(location.search);
+  var PREVIEW_Q = (themeMatch ? '&theme=' + themeMatch[1] : '') + (variantMatch ? '&variant=' + variantMatch[1] : '');
+  var LOOK = (function () {
+    try { return lookOf(JSON.parse(window.localStorage.getItem(CACHE_KEY) || 'null')); } catch (e) { return lookOf(null); }
   })();
-  document.documentElement.className += ' t-' + THEME;
+  if (themeMatch && isTheme(themeMatch[1]) && LOOK.key !== themeMatch[1]) LOOK = lookOf({ theme: themeMatch[1] });
+  var LOOK_SIG = lookSig(LOOK);
   var POLL_MS = 20000;               // проверка изменений меню (перерисовка — только при изменении)
   var RELOAD_MS = 12 * 3600 * 1000;  // полная перезагрузка страницы
   var QUIET_MS = 30 * 60 * 1000;     // перезагрузка плеером чаще — без вступительной анимации
@@ -810,7 +994,7 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
       var next = plan(regW, bandW, sp.band, geo, !sp.band.length && slides.length ? geo.avail * 0.24 : 0);
       // Та же раскладка (дозагрузка шрифта, повторный опрос) — не перерисовываем,
       // чтобы не проигрывать появление заново.
-      var sig = JSON.stringify([next, sp, geo.w, geo.h, THEME, slides, state.data.bandSec]);
+      var sig = JSON.stringify([next, sp, geo.w, geo.h, LOOK_SIG, slides, state.data.bandSec]);
       if (sig === state.sig) return;
       state.sig = sig;
       state.plan = next;
@@ -832,8 +1016,8 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
 
   function n1(x) { return x.toFixed(1); }
   // Веер лучей ар-деко: n лучей вокруг центра.
-  function sunburstSvg(n) {
-    var out = '<svg viewBox="-100 -100 200 200" xmlns="http://www.w3.org/2000/svg"><g fill="#d9b56d">';
+  function sunburstSvg(n, fill) {
+    var out = '<svg viewBox="-100 -100 200 200" xmlns="http://www.w3.org/2000/svg"><g fill="' + (fill || '#d9b56d') + '">';
     for (var i = 0; i < n; i++) {
       var a1 = 2 * i * Math.PI / n, a2 = a1 + 0.55 * Math.PI / n;
       out += '<polygon points="0,0 ' + n1(100 * Math.cos(a1)) + ',' + n1(100 * Math.sin(a1)) + ' ' + n1(100 * Math.cos(a2)) + ',' + n1(100 * Math.sin(a2)) + '"/>';
@@ -841,9 +1025,9 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
     return out + '</g></svg>';
   }
   // Паутина в углу: лучи из угла и провисающие нити между ними.
-  function webSvg() {
+  function webSvg(stroke) {
     var rays = 7, rings = 6, pts = [], i, j;
-    var out = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#d8ccff" stroke-width=".5" stroke-opacity=".7">';
+    var out = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="' + (stroke || '#d8ccff') + '" stroke-width=".5" stroke-opacity=".7">';
     for (i = 0; i < rays; i++) {
       var a = i / (rays - 1) * Math.PI / 2;
       pts.push([Math.cos(a), Math.sin(a)]);
@@ -866,61 +1050,109 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
     '<g class="pk-glow" fill="#ffd23f"><path d="M21 30l7 8H16z"/><path d="M49 30l5 8H42z"/><path d="M19 45q16 12 32 0l-4 5-4-4-4 5-4-5-4 5-4-4z"/></g></svg>';
   var DECO = {
     neon: function () { return '<div class="nglow"></div><div class="nglow2"></div>'; },
-    deco: function () { return '<div class="burst">' + sunburstSvg(36) + '</div><div class="frame"></div>'; },
+    deco: function (v) { return '<div class="burst">' + sunburstSvg(36, v === 'light' ? '#a8843c' : null) + '</div><div class="frame"></div>'; },
     synth: function () {
       return '<div class="sky"></div><div class="stars"></div><div class="sun"></div><div class="horizon"></div>' +
         '<div class="floor"><div class="plane"></div></div><div class="floorfade"></div>';
     },
     avant: function () { return '<div class="paper"></div><div class="av-ring"></div><div class="av-circle"></div><div class="av-bar"></div><div class="av-sq"></div>'; },
     dossier: function () { return '<div class="paper"></div><div class="lines"></div><div class="margin-line"></div><div class="coffee"></div><div class="stamp">Совершенно<br>секретно</div>'; },
-    halloween: function () {
-      return '<div class="fog"></div><div class="moon"></div><div class="web">' + webSvg() + '</div>' +
+    halloween: function (v) {
+      return '<div class="fog"></div><div class="moon"></div><div class="web">' + webSvg(v === 'light' ? '#5b3d8a' : null) + '</div>' +
         '<div class="bat bat1">' + BAT + '</div><div class="bat bat2">' + BAT + '</div><div class="bat bat3">' + BAT + '</div>' +
         '<div class="pk" id="pk1">' + PUMPKIN + '</div><div class="pk" id="pk2">' + PUMPKIN + '</div>';
     }
   };
 
-  // Смена темы на лету (владелец выбрал другую в «Настройках»): класс, декор, шрифты
-  // темы (ждём, не дольше 3,5 с) — и перерисовка с появлением.
-  function switchTheme(t) {
+  // Образ на странице: классы <html>, CSS новой темы, декор. Без перерисовки.
+  function applyLook(lk) {
     var html = document.documentElement;
-    html.className = (html.className.replace(/(^|\s)t-[a-z]+/g, '') + ' t-' + t).replace(/^\s+/, '');
-    THEME = t;
-    $('deco').innerHTML = DECO[t] ? DECO[t]() : '';
+    html.className = (html.className.replace(/(^|\s)(t-[a-z0-9]+|v-dark|v-light)(?=\s|$)/g, '') + ' ' + lk.cls).replace(/^\s+/, '');
+    var st = $('tcss');
+    if (lk.css) {
+      if (!st) {
+        st = document.createElement('style');
+        st.id = 'tcss';
+        document.getElementsByTagName('head')[0].appendChild(st);
+      }
+      if (st.textContent !== lk.css) st.textContent = lk.css;
+    } else if (st) {
+      st.textContent = '';
+    }
+    $('deco').innerHTML = lk.css ? (lk.deco || '') : DECO[lk.key] ? DECO[lk.key](lk.variant) : '';
+  }
+
+  // Смена темы или вида на лету (выбор в HUB, праздник, расписание): образ, шрифты
+  // темы (ждём, не дольше 3,5 с) — и перерисовка с появлением.
+  var fontLinks = {};
+  function switchTheme(lk) {
+    LOOK = lk;
+    LOOK_SIG = lookSig(lk);
+    applyLook(lk);
     var done = false;
     function go() { if (done) return; done = true; relayout('theme'); }
-    if (!FONT_CSS[t]) { go(); return; }
-    var link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=' + FONT_CSS[t] + '&display=swap';
-    link.onload = function () {
+    function wait() {
       try {
-        if (document.fonts && document.fonts.load) {
-          Promise.all(THEMES[t].map(function (f) { return document.fonts.load(f, 'Меню Капучино 0123456789'); })).then(go, go);
+        if (document.fonts && document.fonts.load && lk.faces && lk.faces.length) {
+          Promise.all(lk.faces.map(function (f) { return document.fonts.load(f, 'Меню Капучино 0123456789'); })).then(go, go);
           return;
         }
       } catch (e) { /* старый движок */ }
       go();
-    };
+    }
+    setTimeout(go, 3500);
+    if (!lk.fontCss) { go(); return; }
+    var href = 'https://fonts.googleapis.com/css2?family=' + lk.fontCss + '&display=swap';
+    if (fontLinks[href]) { wait(); return; }
+    fontLinks[href] = true;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.onload = wait;
     link.onerror = go;
     document.getElementsByTagName('head')[0].appendChild(link);
-    setTimeout(go, 3500);
   }
 
-  // После отрисовки: тыквы «выглядывают» из-за верхнего края ленты (хеллоуин).
-  // Координаты — по раскладке (offset*), а не getBoundingClientRect: лента ещё въезжает.
+  // После отрисовки: картинки декора «выглядывают» из-за верхнего края ленты (тыквы
+  // хеллоуина, подарки, тюльпаны… — .onband с data-x: место вдоль ленты в %, data-sink:
+  // какая доля высоты видна над лентой). Координаты — по раскладке (offset*), а не
+  // getBoundingClientRect: лента ещё въезжает.
   function afterRender() {
-    if (THEME !== 'halloween') return;
-    var band = $('slot'), p1 = $('pk1'), p2 = $('pk2');
-    if (!p1 || !p2) return;
-    if (!band) { p1.style.visibility = p2.style.visibility = 'hidden'; return; }
+    var deco = $('deco');
+    if (!deco) return;
+    var props = [], kids = deco.children, i;
+    for (i = 0; i < kids.length; i++) {
+      if (/(^|\s)(onband|pk)(\s|$)/.test(kids[i].className)) props.push(kids[i]);
+    }
+    if (!props.length) return;
+    var band = $('slot');
+    if (!band) { props.forEach(function (el) { el.style.visibility = 'hidden'; }); return; }
     var body = $('body');
-    var top = body.offsetTop + band.offsetTop, left = body.offsetLeft + band.offsetLeft;
-    var h = p1.offsetHeight, w = p1.offsetWidth;
-    p1.style.left = (left + band.offsetWidth * 0.05) + 'px';
-    p2.style.left = (left + band.offsetWidth * 0.95 - w) + 'px';
-    p1.style.top = p2.style.top = (top - h * 0.62) + 'px';
-    p1.style.visibility = p2.style.visibility = 'visible';
+    var top = body.offsetTop + band.offsetTop, left = body.offsetLeft + band.offsetLeft, bw = band.offsetWidth;
+    // Нижние строки меню над лентой: картинка не должна их закрывать — если места
+    // мало, она глубже уходит за ленту (но выглядывает хотя бы на треть).
+    var rows = [], base = $('root').getBoundingClientRect(), its = body.querySelectorAll('.col .it, .col .head');
+    for (i = 0; i < its.length; i++) {
+      var r = its[i].getBoundingClientRect();
+      rows.push([r.left - base.left, r.right - base.left, r.bottom - base.top]);
+    }
+    props.forEach(function (el) {
+      var w = el.offsetWidth, h = el.offsetHeight, x, vis;
+      if (el.id === 'pk1') { x = left + bw * 0.05; vis = h * 0.62; }
+      else if (el.id === 'pk2') { x = left + bw * 0.95 - w; vis = h * 0.62; }
+      else {
+        x = left + bw * (parseFloat(el.getAttribute('data-x')) || 50) / 100 - w / 2;
+        x = Math.max(left, Math.min(left + bw - w, x));
+        var sink = parseFloat(el.getAttribute('data-sink'));
+        vis = h * (sink >= 0 ? sink : 0.6);
+        var floor = -1;
+        rows.forEach(function (r) { if (r[1] > x && r[0] < x + w && r[2] > floor) floor = r[2]; });
+        if (floor >= 0) vis = Math.min(vis, Math.max(top - floor, h * 0.33));
+      }
+      el.style.left = x + 'px';
+      el.style.top = (top - vis) + 'px';
+      el.style.visibility = 'visible';
+    });
   }
 
   // Лента тарифов/кабинок (HTML одной грани панели).
@@ -1353,8 +1585,8 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
     }
     state.rendered = state.rendered || !hasMenu;
     if (hasMenu) {
-      var want = URL_THEME || (isTheme(parsed.theme) ? parsed.theme : 'night');
-      if (want !== THEME) switchTheme(want);
+      var lk = lookOf(parsed);
+      if (lookSig(lk) !== LOOK_SIG) switchTheme(lk);
       else relayout('data');
     }
     updatePlay(list);
@@ -1369,14 +1601,14 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
       var xhr = new XMLHttpRequest();
       loading = xhr;
       loadingSince = mono();
-      xhr.open('GET', API + '?t=' + Date.now(), true);
+      xhr.open('GET', API + '?t=' + Date.now() + PREVIEW_Q, true);
       xhr.timeout = 15000;
       xhr.onreadystatechange = function () {
         if (xhr.readyState !== 4) return;
         if (loading === xhr) loading = null;
         if (xhr.status === 200) {
           state.lastData = mono();
-          storageSet(CACHE_KEY, xhr.responseText);
+          if (!PREVIEW_Q) storageSet(CACHE_KEY, xhr.responseText);
           applyRaw(xhr.responseText);
         } else if (!state.data) {
           report('Меню не загрузилось (HTTP ' + xhr.status + ')');
@@ -1407,7 +1639,7 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
     storageSet('titan_menu_load', JSON.stringify({ t: nowTs, n: state.loads }));
   } catch (e) { state.loads = 1; }
   if (state.quiet) $('root').className += ' quiet';
-  if (DECO[THEME]) $('deco').innerHTML = DECO[THEME]();
+  applyLook(LOOK);
 
   tickClock();
   setInterval(tickClock, 10000);
@@ -1429,7 +1661,7 @@ html.t-halloween, .t-halloween body { background: #0b0712; }
     if (document.fonts && document.fonts.load) {
       var sample = 'Меню Капучино 0123456789 \u20bd';
       var faces = ['500', '600', '700', '800'].map(function (wt) { return wt + ' 100px Inter'; });
-      faces = faces.concat(THEMES[THEME]);
+      faces = faces.concat(LOOK.faces || []);
       var waits = faces.map(function (face) { return document.fonts.load(face, sample); });
       Promise.all(waits).then(function () { if (state.ready) relayout('fonts'); else markReady(); }, markReady);
     }

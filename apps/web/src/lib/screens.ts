@@ -27,6 +27,12 @@ export interface Screen {
   show: ShowSummary
   rotation: Rotation
   theme: string
+  /** Вид темы: тёмный, светлый или по расписанию (светлый с lightFrom до darkFrom). */
+  appearance?: Appearance
+  lightFrom?: string
+  darkFrom?: string
+  /** В дни праздника экран сам показывает его тему. */
+  holidayAuto?: boolean
   bandSec: number
   sortOrder: number
   paired: boolean
@@ -152,15 +158,47 @@ export const FITS: { key: Fit; label: string }[] = [
   { key: 'cover', label: 'Во весь экран' },
 ]
 
-export const THEMES: { key: string; name: string; note: string }[] = [
-  { key: 'night', name: 'Ночь', note: 'Фирменная: тёмная, фиолетовая лента' },
-  { key: 'neon', name: 'Неон', note: 'Вывеска на кирпичной стене' },
-  { key: 'deco', name: 'Ар-деко', note: 'Чикаго 20-х: чёрный и золото' },
-  { key: 'synth', name: 'Синтвейв', note: 'Закат 80-х, бегущая сетка' },
-  { key: 'avant', name: 'Конструктивизм', note: 'Плакат: бумага и гротеск' },
-  { key: 'dossier', name: 'Досье', note: 'Дело мафии: машинка, штамп' },
-  { key: 'halloween', name: 'Хеллоуин', note: 'Тыквы, летучие мыши, паутина' },
+export type Appearance = 'dark' | 'light' | 'auto'
+export type ThemeVariant = 'dark' | 'light'
+export type ThemeGroup = 'classic' | 'general' | 'holiday'
+
+/** Плашка темы для выбора: цвета её вида. */
+export interface ThemeSwatch { bg: string; bg2: string; accent: string; title: string; ink: string; band: string; band2: string }
+
+/** Тема экрана меню из каталога сервера (GET /screens/themes). */
+export interface ScreenTheme {
+  key: string
+  name: string
+  note: string
+  group: ThemeGroup
+  /** Вид, в котором тема задумана. */
+  native: ThemeVariant
+  /** Даты праздника словами, для праздничных тем. */
+  dates: string | null
+  swatch: Record<ThemeVariant, ThemeSwatch>
+}
+
+export const THEME_GROUPS: { key: ThemeGroup; label: string }[] = [
+  { key: 'classic', label: 'Классические' },
+  { key: 'general', label: 'Общие' },
+  { key: 'holiday', label: 'Праздники' },
 ]
+
+export const APPEARANCES: { key: Appearance; label: string }[] = [
+  { key: 'dark', label: 'Тёмная' },
+  { key: 'light', label: 'Светлая' },
+  { key: 'auto', label: 'По расписанию' },
+]
+
+/** Какой вид сейчас на экране при таком расписании (по часам устройства — для миниатюр). */
+export function variantNow(appearance: Appearance | undefined, lightFrom = '10:00', darkFrom = '18:00', now = new Date()): ThemeVariant {
+  if (appearance === 'light' || appearance === 'dark') return appearance
+  if (appearance !== 'auto') return 'dark'
+  const min = (s: string) => { const [h, m] = s.split(':').map(Number); return (h ?? 0) * 60 + (m ?? 0) }
+  const on = min(lightFrom), off = min(darkFrom), t = now.getHours() * 60 + now.getMinutes()
+  if (on === off) return 'dark'
+  return (on < off ? t >= on && t < off : t >= on || t < off) ? 'light' : 'dark'
+}
 
 /** Скорость анимации входа элемента показа. */
 export const SPEEDS: { ms: number; label: string }[] = [

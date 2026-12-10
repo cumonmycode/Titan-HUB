@@ -43,6 +43,7 @@ import { requireAuth, requireRole } from '../../middleware/auth.js'
 import { clientIp } from '../../lib/clientIp.js'
 import { requestOrigin } from '../notifications/staff-calls.js'
 import { SCREEN_THEMES, screenPayload } from './screen-content.js'
+import { APPEARANCES, currentHoliday, themeList } from './themes/index.js'
 import {
   CommandSchema,
   DESKTOP_ACTIONS,
@@ -78,12 +79,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const httpUrl = z.string().trim().max(1000).url().refine((u) => /^https?:\/\//i.test(u), 'Нужна ссылка http(s)')
 
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Время в формате ЧЧ:ММ')
+
 const ScreenSchema = z.object({
   name: z.string().trim().min(1).max(60),
   // Устарело с миграции 069 (показ задаётся элементами), принимается от старых сборок.
   kind: z.enum(['menu', 'slideshow']).default('menu'),
   rotation: z.union([z.literal(0), z.literal(90), z.literal(270)]).default(0),
   theme: z.enum(SCREEN_THEMES).default('night'),
+  // Вид: тёмный, светлый или по расписанию (светлый с lightFrom до darkFrom, время клуба).
+  appearance: z.enum(APPEARANCES).default('dark'),
+  lightFrom: hhmm.default('10:00'),
+  darkFrom: hhmm.default('18:00'),
+  // В дни праздника экран сам показывает его тему.
+  holidayAuto: z.boolean().default(false),
   bandSec: z.number().int().min(5).max(300).default(20),
   // ТВ в кабинке: показывать ли рекламу и чью ленту (null — как на экране с меню).
   adsEnabled: z.boolean().default(true),
@@ -177,6 +186,10 @@ function publicScreen(s: Screen, summary?: ShowSummary) {
     show,
     rotation: s.rotation,
     theme: s.theme,
+    appearance: s.appearance,
+    lightFrom: s.lightFrom,
+    darkFrom: s.darkFrom,
+    holidayAuto: s.holidayAuto,
     bandSec: s.bandSec,
     sortOrder: s.sortOrder,
     paired: !!s.deviceTokenHash,
@@ -368,7 +381,8 @@ screensRouter.get('/:id/public', async (c) => {
   if (!UUID.test(id)) return c.json({ error: 'Экран не найден' }, 404)
   const [screen] = await db.select().from(screens).where(eq(screens.id, id))
   if (!screen) return c.json({ error: 'Экран не найден' }, 404)
-  return c.json(await screenPayload(db, screen))
+  // ?theme=&variant= — предпросмотр темы из HUB, настройки экрана не меняются.
+  return c.json(await screenPayload(db, screen, { theme: c.req.query('theme'), variant: c.req.query('variant') }))
 })
 
 // ── HUB: экраны ─────────────────────────────────────────────────────────────
@@ -404,6 +418,10 @@ screensRouter.post('/', requireAuth, requireRole('owner'), zValidator('json', Sc
   if (!screen) return c.json({ error: 'Экран не создан' }, 500)
   return c.json({ screen: publicScreen(screen, { menu: true, images: 0, pages: 0, poster: null }) }, 201)
 })
+
+// Каталог тем для выбора в HUB (до /:id — иначе «themes» сочтётся id экрана).
+screensRouter.get('/themes', requireAuth, requireRole('owner', 'staff'), (c) =>
+  c.json({ themes: themeList(), holiday: currentHoliday(new Date()) }))
 
 screensRouter.get('/:id', requireAuth, requireRole('owner', 'staff'), async (c) => {
   const db = c.var.db

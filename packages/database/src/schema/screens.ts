@@ -38,6 +38,12 @@ export const screens = pgTable('screens', {
   kind: text('kind').$type<'menu' | 'slideshow'>().notNull().default('menu'),
   rotation: integer('rotation').notNull().default(0),
   theme: text('theme').notNull().default('night'),
+  // Вид темы (миграция 111): тёмный, светлый или по расписанию light_from–dark_from;
+  // holiday_auto — в дни праздника экран сам берёт его тему.
+  appearance: text('appearance').$type<'dark' | 'light' | 'auto'>().notNull().default('dark'),
+  lightFrom: text('light_from').notNull().default('10:00'),
+  darkFrom: text('dark_from').notNull().default('18:00'),
+  holidayAuto: boolean('holiday_auto').notNull().default(false),
   bandSec: integer('band_sec').notNull().default(20),
   sortOrder: integer('sort_order').notNull().default(0),
   deviceId: text('device_id'),

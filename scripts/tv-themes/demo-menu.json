@@ -1,0 +1,260 @@
+{
+ "clubName": "TITAN KBR",
+ "sections": [
+  {
+   "title": "Игровой вечер",
+   "icon": "tariffs",
+   "featured": true,
+   "items": [
+    {
+     "name": "Одна игра",
+     "price": 200
+    },
+    {
+     "name": "Студент",
+     "price": 300
+    },
+    {
+     "name": "Резидент",
+     "price": 600
+    },
+    {
+     "name": "Друзья клуба",
+     "price": 700
+    },
+    {
+     "name": "Гость",
+     "price": 800
+    },
+    {
+     "name": "Новичок",
+     "price": 800
+    }
+   ]
+  },
+  {
+   "title": "Аренда",
+   "icon": "rental",
+   "featured": true,
+   "items": [
+    {
+     "name": "Маленькая кабинка",
+     "price": 300,
+     "perHour": true
+    },
+    {
+     "name": "Большая кабинка",
+     "price": 700,
+     "perHour": true
+    },
+    {
+     "name": "Зал",
+     "price": 1200,
+     "perHour": true
+    }
+   ]
+  },
+  {
+   "title": "Еда",
+   "icon": "food",
+   "featured": false,
+   "items": [
+    {
+     "name": "Наггетсы",
+     "price": 250
+    },
+    {
+     "name": "Стрипсы",
+     "price": 250
+    }
+   ]
+  },
+  {
+   "title": "Кальяны",
+   "icon": "hookah",
+   "featured": false,
+   "items": [
+    {
+     "name": "Кальян без табака",
+     "price": 500
+    },
+    {
+     "name": "Крепкие",
+     "price": 1200
+    },
+    {
+     "name": "Средняя крепость",
+     "price": 700
+    }
+   ]
+  },
+  {
+   "title": "Кофемашина",
+   "icon": "hot_drinks",
+   "featured": false,
+   "items": [
+    {
+     "name": "Айс-Латте",
+     "price": 270
+    },
+    {
+     "name": "Американо",
+     "price": 160
+    },
+    {
+     "name": "Бамбл",
+     "price": 270
+    },
+    {
+     "name": "Капучино",
+     "price": 190
+    },
+    {
+     "name": "Кофе",
+     "price": 50
+    },
+    {
+     "name": "Латте",
+     "price": 220
+    },
+    {
+     "name": "Флэт-Уайт",
+     "price": 270
+    },
+    {
+     "name": "Чай",
+     "price": 100
+    },
+    {
+     "name": "Эспрессо",
+     "price": 120
+    },
+    {
+     "name": "Эспрессо-Тоник",
+     "price": 240
+    }
+   ]
+  },
+  {
+   "title": "Алкоголь",
+   "icon": "cocktails",
+   "featured": false,
+   "items": [
+    {
+     "name": "Бад",
+     "price": 200
+    },
+    {
+     "name": "Бад Безалкогольный",
+     "price": 150
+    },
+    {
+     "name": "Гараж",
+     "price": 200
+    },
+    {
+     "name": "Жигули",
+     "price": 150
+    },
+    {
+     "name": "Коктейль",
+     "price": 400
+    },
+    {
+     "name": "Ловенбрау светлое",
+     "price": 150
+    },
+    {
+     "name": "Ловенбрау Темное",
+     "price": 200
+    }
+   ]
+  },
+  {
+   "title": "Снэки",
+   "icon": "snacks",
+   "featured": false,
+   "items": [
+    {
+     "name": "Арахис",
+     "price": 200
+    },
+    {
+     "name": "Батончики",
+     "price": 50
+    },
+    {
+     "name": "Мармелад",
+     "price": 250
+    },
+    {
+     "name": "Милка",
+     "price": 200
+    },
+    {
+     "name": "Попкорн",
+     "price": 100
+    },
+    {
+     "name": "Сухарики",
+     "price": 100
+    },
+    {
+     "name": "Чипсы",
+     "price": 150
+    },
+    {
+     "name": "Шоколадки",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "title": "Холодные напитки",
+   "icon": "cold_drinks",
+   "featured": false,
+   "items": [
+    {
+     "name": "Адреналин",
+     "price": 220
+    },
+    {
+     "name": "Адреналин Мини",
+     "price": 120
+    },
+    {
+     "name": "Акапелла",
+     "price": 200
+    },
+    {
+     "name": "Берн",
+     "price": 200
+    },
+    {
+     "name": "Вода Бабугент",
+     "price": 100
+    },
+    {
+     "name": "Вода Бабугент газ",
+     "price": 100
+    },
+    {
+     "name": "Вода Родниковая",
+     "price": 50
+    },
+    {
+     "name": "Коктейль без/а",
+     "price": 200
+    },
+    {
+     "name": "Кола",
+     "price": 150
+    },
+    {
+     "name": "Флэш",
+     "price": 120
+    }
+   ]
+  }
+ ]
+}

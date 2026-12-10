@@ -5,11 +5,11 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { BoothTvSections } from '@/components/booth-tv-sections';
 import { ActionRow, LinkRow, TextRow } from '@/components/native-form';
-import { ScreenPreview, swatchOf } from '@/components/screen-preview';
+import { ScreenPreview } from '@/components/screen-preview';
 import { Text as RNText } from '@/components/text';
 import { haptic } from '@/lib/haptics';
 import {
@@ -24,10 +24,11 @@ import {
   ROTATIONS,
   screenPageUrl,
   showItemSummary,
-  THEMES,
   unpairScreen,
   updateScreen,
   useScreen,
+  useScreenThemes,
+  variantNow,
   type ScreenPatch,
   type ScreenSlide,
 } from '@/lib/screens-api';
@@ -49,6 +50,7 @@ export default function ScreenEditorScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const query = useScreen(screenId);
+  const catalog = useScreenThemes();
   const isOwner = useSession((s) => s.user?.role === 'owner');
   const [busy, setBusy] = useState<string | null>(null);
   const [ordering, setOrdering] = useState(false);
@@ -83,6 +85,14 @@ export default function ScreenEditorScreen() {
   const displays = screen.deviceState?.displays ?? [];
   // Выбранный монитор сейчас отключён — оставляем его в списке, чтобы выбор был виден.
   const lostDisplay = screen.displayId && !displays.some((d) => d.id === screen.displayId) ? screen.displayId : null;
+  // Тема меню: название и вид («Ночь · по расписанию»), цвета превью — из каталога сервера.
+  const variant = variantNow(screen);
+  const themeInfo = catalog.data?.themes.find((t) => t.key === screen.theme);
+  const swatch = themeInfo ? { bg: themeInfo.swatch[variant].bg, accent: themeInfo.swatch[variant].accent, ink: themeInfo.swatch[variant].ink } : undefined;
+  const themeSummary = [
+    themeInfo?.name ?? screen.theme,
+    screen.appearance === 'auto' ? 'по расписанию' : screen.appearance === 'light' ? 'светлая' : 'тёмная',
+  ].join(' · ');
 
   const run = async (action: () => Promise<void>, failure: string) => {
     try {
@@ -158,7 +168,7 @@ export default function ScreenEditorScreen() {
             ) : (
               <RNHostView matchContents>
                 <View style={styles.preview}>
-                  <ScreenPreview rotation={screen.rotation} theme={screen.theme} first={active[0]} width={Math.min(width - 64, PREVIEW_MAX)} status={status} />
+                  <ScreenPreview rotation={screen.rotation} theme={screen.theme} swatch={swatch} first={active[0]} width={Math.min(width - 64, PREVIEW_MAX)} status={status} />
                 </View>
               </RNHostView>
             )}
@@ -201,9 +211,13 @@ export default function ScreenEditorScreen() {
 
           {!isBooth && hasMenu ? (
             <Section title="Оформление меню" footer={<Text>Что попадает в меню — кнопкой «На экране ТВ» у позиций в «Товарах» и «Тарифах».</Text>}>
-              <RNHostView matchContents>
-                <ThemeChips value={screen.theme} disabled={!isOwner} onChange={(theme) => save({ theme })} />
-              </RNHostView>
+              <LinkRow
+                icon="paintpalette"
+                color="#AF52DE"
+                title="Оформление"
+                value={themeSummary}
+                onPress={() => router.push({ pathname: '/manage/screens/theme', params: { screenId: screen.id } })}
+              />
               <LinkRow
                 icon="rectangle.bottomthird.inset.filled"
                 color="#FF9500"
@@ -211,7 +225,7 @@ export default function ScreenEditorScreen() {
                 value={band.length ? `${band.filter((s) => s.isActive).length} · ${durationLabel(screen.bandSec)}` : 'нет'}
                 onPress={() => router.push({ pathname: '/manage/screens/band', params: { screenId: screen.id } })}
               />
-              <ActionRow title="Посмотреть на весь экран" icon="play.rectangle" onPress={() => void WebBrowser.openBrowserAsync(screenPageUrl(screen.id, screen.theme))} />
+              <ActionRow title="Посмотреть на весь экран" icon="play.rectangle" onPress={() => void WebBrowser.openBrowserAsync(screenPageUrl(screen.id))} />
             </Section>
           ) : null}
 
@@ -329,35 +343,6 @@ function Arrow({ icon, disabled, onPress }: { icon: 'chevron.up' | 'chevron.down
   );
 }
 
-/** Темы меню цветными плашками — видно, как будет выглядеть, до выбора. */
-function ThemeChips({ value, disabled, onChange }: { value: string; disabled: boolean; onChange: (theme: string) => void }) {
-  const current = THEMES.some((t) => t.key === value) ? value : 'night';
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-      {THEMES.map((theme) => {
-        const swatch = swatchOf(theme.key);
-        const selected = theme.key === current;
-        return (
-          <Pressable
-            key={theme.key}
-            disabled={disabled || selected}
-            onPress={() => onChange(theme.key)}
-            style={[styles.chip, { backgroundColor: swatch.bg, borderColor: selected ? colors.accent : 'transparent' }]}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            accessibilityLabel={`Тема ${theme.name}`}
-          >
-            <View style={[styles.chipAccent, { backgroundColor: swatch.accent }]} />
-            <RNText style={[type.footnote, styles.chipText, { color: swatch.ink }]} numberOfLines={1}>
-              {theme.name}
-            </RNText>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
-  );
-}
-
 const styles = StyleSheet.create({
   preview: { paddingVertical: space.md, alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 8, minHeight: 60 },
@@ -371,8 +356,4 @@ const styles = StyleSheet.create({
   arrows: { flexDirection: 'row', gap: space.sm },
   arrow: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fill },
   dim: { opacity: 0.35 },
-  chips: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
-  chip: { width: 96, height: 64, borderRadius: 12, borderCurve: 'continuous', padding: 8, justifyContent: 'space-between', borderWidth: 2.5 },
-  chipAccent: { width: 28, height: 6, borderRadius: 3 },
-  chipText: { fontWeight: '600' },
 });
