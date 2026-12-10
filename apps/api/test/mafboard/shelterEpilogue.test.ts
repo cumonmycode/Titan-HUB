@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { startDemo } from '../../src/modules/mafboard/shelter/demo.js'
 import { applyHost, createGame, type HostCommand, type Random } from '../../src/modules/mafboard/shelter/engine.js'
 import {
-  epilogueFacts, epilogueKey, parseEpilogue, writeEpilogue, type EpilogueStory, type FetchLike,
+  epilogueFacts, epilogueKey, linkPeople, parseEpilogue, writeEpilogue, type EpilogueStory, type FetchLike,
 } from '../../src/modules/mafboard/shelter/epilogue.js'
 import { ShelterHub } from '../../src/modules/mafboard/shelter/hub.js'
 import { MemoryShelterStore } from '../../src/modules/mafboard/shelter/store.js'
@@ -26,7 +26,7 @@ const STORY: EpilogueStory = {
   headline: 'Выжили не все',
   verdict: 'Еды хватило, врача не было.',
   story: ['Первые дни прошли спокойно.', 'К концу срока вышли трое.'],
-  people: [{ name: 'Аня', role: 'Чинила генератор' }],
+  people: [{ name: 'Аня', fate: 'survived', role: 'Чинила генератор', story: 'Аня держала свет все три года.' }],
 }
 
 function finished(): ShelterGame {
@@ -59,6 +59,14 @@ describe('«Убежище»: итог партии', () => {
     assert.notEqual(epilogueKey(game), epilogueKey(fewer))
   })
 
+  it('истории привязываются к игрокам по имени без учёта регистра', () => {
+    const game = finished()
+    const [first] = game.players
+    const linked = linkPeople({ ...STORY, people: [{ name: ` ${first!.name.toUpperCase()} `, fate: 'outside', role: '', story: 'Ушёл в лес.' }] }, game)
+    assert.equal(linked.people[0]!.playerId, first!.id)
+    assert.equal(linked.people[0]!.name, first!.name)
+  })
+
   it('разбирает JSON в обёртке и отбрасывает мусор', () => {
     assert.deepEqual(parseEpilogue('```json\n' + JSON.stringify(STORY) + '\n```'), STORY)
     assert.equal(parseEpilogue('не знаю'), null)
@@ -73,8 +81,10 @@ describe('«Убежище»: итог партии', () => {
       assert.equal((init.headers as Record<string, string>)['Authorization'], 'Bearer tai-key')
       return replies.shift()!
     }
-    const story = await writeEpilogue(finished(), fake, async () => 'tai-key')
-    assert.deepEqual(story, STORY)
+    const game = finished()
+    const story = await writeEpilogue(game, fake, async () => 'tai-key')
+    assert.deepEqual(story, linkPeople(STORY, game))
+    assert.ok(story!.people[0]!.playerId)
     assert.equal(bodies.length, 2)
     assert.match(JSON.parse(bodies[0]!).messages[1].content, /КАТАСТРОФА/)
   })

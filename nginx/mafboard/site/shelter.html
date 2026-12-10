@@ -154,12 +154,16 @@
     .epi h3 { margin: 12px 0 2px; font-size: 24px; line-height: 1.12; letter-spacing: -.02em; }
     .epi-cat { font-size: 13px; color: var(--muted); }
     .epi-v { margin: 12px 0 4px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--o) 14%, transparent); font-weight: 700; line-height: 1.35; }
-    .epi-p { margin: 12px 0 0; line-height: 1.5; color: #e6e1f2; animation: epin 500ms var(--ease) both; animation-delay: calc(var(--i) * 120ms); }
+    .epi-p { margin: 10px 0 0; line-height: 1.45; color: #e6e1f2; animation: epin 500ms var(--ease) both; animation-delay: calc(var(--i) * 120ms); }
     @keyframes epin { from { opacity: 0; transform: translateY(8px); } }
     .epi-people { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); }
     .epi-who { display: flex; gap: 10px; align-items: flex-start; }
-    .epi-who > div > b { display: block; font-size: 14px; }
-    .epi-who > div > span { display: block; font-size: 13px; color: var(--muted); line-height: 1.35; }
+    .epi-who > div > b { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+    .epi-who > div > p { margin: 3px 0 0; font-size: 14px; color: #d6d0e4; line-height: 1.4; }
+    .epi-who.own { padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--o) 16%, transparent); border: 1px solid color-mix(in srgb, var(--o) 40%, transparent); }
+    .epi-who.own > div > b { font-size: 15px; }
+    .fate { font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border-radius: 999px; }
+    .fate.ok { background: #84cc16; color: #0b0912; } .fate.bad { background: #f43f5e; color: #fff; } .fate.out { background: rgba(255,255,255,.14); color: var(--muted); }
     .epi-wait { display: block; margin: 12px 0 10px; font-size: 17px; }
     .epi.writing i { display: block; height: 10px; margin-top: 9px; border-radius: 6px;
       background: linear-gradient(90deg, rgba(255,255,255,.06) 30%, rgba(255,255,255,.16) 50%, rgba(255,255,255,.06) 70%) 0 0 / 300% 100%; animation: epish 1.4s linear infinite; }
@@ -966,10 +970,23 @@
       '<h3>' + esc(e.headline) + '</h3>' + (cat ? '<div class="epi-cat">' + cat + '</div>' : '') +
       '<p class="epi-v">' + esc(e.verdict) + '</p>' +
       e.story.map(function (t, i) { return '<p class="epi-p" style="--i:' + i + '">' + esc(t) + '</p>'; }).join('') +
-      (e.people.length ? '<div class="epi-people">' + e.people.map(function (pp) {
-        var pl = v.players.filter(function (x) { return x.name === pp.name; })[0];
-        return '<div class="epi-who">' + (pl ? avatar(pl) : '') + '<div><b>' + esc(pp.name) + '</b><span>' + esc(pp.role) + '</span></div></div>';
-      }).join('') + '</div>' : '') + '</section>';
+      peopleHtml(v, e.people || []) + '</section>';
+  }
+
+  var FATE = { survived: ['Выжил', 'ok'], died: ['Погиб', 'bad'], outside: ['Снаружи', 'out'] };
+  // Своя история — первой и крупно, остальные — списком с пометкой судьбы.
+  function peopleHtml(v, people) {
+    if (!people.length) return '';
+    var mine = people.filter(function (pp) { return pp.playerId === v.me.id; })[0];
+    var others = people.filter(function (pp) { return pp !== mine; });
+    var row = function (pp, own) {
+      var pl = pp.playerId ? byId(v, pp.playerId) : null;
+      var f = FATE[pp.fate] || FATE.outside;
+      return '<div class="epi-who' + (own ? ' own' : '') + '">' + (pl ? avatar(pl) : '') + '<div>' +
+        '<b>' + (own ? 'Ваша история' : esc(pp.name)) + '<em class="fate ' + f[1] + '">' + f[0] + '</em></b>' +
+        (pp.story ? '<p>' + esc(pp.story) + '</p>' : '<p>' + esc(pp.role) + '</p>') + '</div></div>';
+    };
+    return '<div class="epi-people">' + (mine ? row(mine, true) : '') + others.map(function (pp) { return row(pp, false); }).join('') + '</div>';
   }
 
   function stateOf(v, c) {

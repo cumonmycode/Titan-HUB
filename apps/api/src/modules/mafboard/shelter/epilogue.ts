@@ -17,10 +17,23 @@ export interface EpilogueStory {
   headline: string
   /** Выполнены ли условия катастрофы — одной-двумя фразами. */
   verdict: string
-  /** Рассказ по абзацам. */
+  /** Короткий общий рассказ — 2–3 абзаца. */
   story: string[]
-  /** Роль каждого из выживших в истории. */
-  people: { name: string; role: string }[]
+  /** Личная история каждого игрока — и тех, кто внутри, и тех, кто остался снаружи. */
+  people: EpiloguePerson[]
+}
+
+export type EpilogueFate = 'survived' | 'died' | 'outside'
+
+export interface EpiloguePerson {
+  /** id игрока — сервер находит его по имени из ответа модели. */
+  playerId?: string
+  name: string
+  fate: EpilogueFate
+  /** Одна строка: чем помог или помешал. */
+  role: string
+  /** 2–3 предложения: что случилось именно с ним. */
+  story: string
 }
 
 export type Epilogue =
@@ -39,7 +52,7 @@ async function taiApiKey(): Promise<string> {
   return resolveApiKey(db)
 }
 const REQUEST_TIMEOUT_MS = 90_000
-const MAX_TOKENS = 2_400
+const MAX_TOKENS = 3_200
 const ATTEMPTS = 2
 
 /** По ключу понятно, к какому составу убежища относится итог: вернули игрока — итог пишется заново. */
@@ -60,11 +73,6 @@ function describe(game: ShelterGame, p: ShelterPlayer): string {
   // Пол и возраст персонажа — прямо у имени: иначе модель угадывает их по имени игрока.
   const bio = p.cards.find((c) => c.kind === 'BIO')
   return [bio ? `${p.name} — персонаж: ${cardText(game, bio)}` : p.name, ...lines].join('\n')
-}
-
-function profession(game: ShelterGame, p: ShelterPlayer): string {
-  const prof = p.cards.find((c) => c.kind === 'PROF')
-  return prof ? `${p.name} (${cardText(game, prof)})` : p.name
 }
 
 const STATE_LABEL = { broken: 'сломано', destroyed: 'уничтожено', fixed: 'починено' } as const
@@ -90,7 +98,8 @@ export function epilogueFacts(game: ShelterGame): string {
     `ВНУТРИ УБЕЖИЩА (${inside.length}):`,
     ...(inside.length ? inside.map((p) => describe(game, p)) : ['никого']),
     '',
-    `ОСТАЛИСЬ СНАРУЖИ (${outside.length}): ${outside.map((p) => profession(game, p)).join(', ') || 'никто'}`,
+    `ОСТАЛИСЬ СНАРУЖИ (${outside.length}):`,
+    ...(outside.length ? outside.map((p) => describe(game, p)) : ['никто']),
   ].join('\n')
 }
 
@@ -103,24 +112,40 @@ const SYSTEM = [
   '- Учитывай вещи убежища и их состояние (сломано, уничтожено).',
   '- Не будь добрым по умолчанию: если группа не тянет — так и скажи, она может погибнуть целиком или частично. Если тянет — покажи, благодаря кому.',
   'Как писать:',
-  '- По-русски, живо, как короткий рассказ ведущего после игры: 3–5 абзацев по 2–4 предложения, без воды.',
+  '- По-русски, живо и КОРОТКО: общий рассказ — 2–3 абзаца по 2–3 предложения, весь вместе не длиннее 700 символов.',
   '- Обязательно используй имена игроков и их конкретные карты (профессии, болезни, предметы) — смешно и неожиданно, где уместно.',
   '- Хронология: первые дни → трудности за срок катастрофы → чем закончилось (вышли наружу, выжили не все, погибли).',
-  '- Тех, кто остался снаружи, можно упомянуть одной фразой.',
+  '- Для КАЖДОГО игрока из обоих списков (и внутри, и снаружи) — своя маленькая история в 2–3 предложения (до 280 символов): что случилось именно с ним, опираясь на его карты. Для оставшихся снаружи — как он пытался выжить за дверью и чем кончилось.',
   '- Пол и возраст героя бери ТОЛЬКО из его карты «Биология», а не из имени: «Марат» с картой «Женщина, 54 года» — женщина, пиши о ней в женском роде.',
   '- Концовка рассказа, headline, verdict и outcome должны совпадать: если кто-то вышел живым — это не lost.',
   'Ответь ТОЛЬКО JSON, без пояснений и markdown:',
-  '{"outcome":"survived|partial|lost","headline":"заголовок до 60 символов","verdict":"1–2 фразы: выполнены ли условия выживания и почему","story":["абзац","абзац"],"people":[{"name":"имя из списка «внутри»","role":"одна фраза: чем помог или помешал"}]}',
+  '{"outcome":"survived|partial|lost","headline":"заголовок до 60 символов","verdict":"1 фраза: выполнены ли условия выживания и почему","story":["абзац","абзац"],"people":[{"name":"имя игрока точно как в списке","fate":"survived|died|outside","role":"до 8 слов: чем помог или помешал","story":"2–3 предложения о его судьбе"}]}',
+  'fate: survived — был внутри и выжил; died — был внутри и погиб; outside — остался снаружи (выжил он там или нет — расскажи в story).',
   'outcome: survived — выжили все и вышли; partial — выжили не все или ценой больших потерь; lost — не выжил никто.',
 ].join('\n')
 
 const storySchema = z.object({
   outcome: z.enum(['survived', 'partial', 'lost']),
   headline: z.string().trim().min(1).max(120),
-  verdict: z.string().trim().min(1).max(600),
-  story: z.array(z.string().trim().min(1).max(1500)).min(1).max(8),
-  people: z.array(z.object({ name: z.string().trim().min(1).max(60), role: z.string().trim().min(1).max(300) })).max(16),
+  verdict: z.string().trim().min(1).max(400),
+  story: z.array(z.string().trim().min(1).max(900)).min(1).max(4),
+  people: z.array(z.object({
+    name: z.string().trim().min(1).max(60),
+    fate: z.enum(['survived', 'died', 'outside']).catch('outside'),
+    role: z.string().trim().max(160).catch(''),
+    story: z.string().trim().max(700).catch(''),
+  })).max(16),
 })
+
+/** Привязать истории к игрокам по имени (регистр и лишние пробелы не важны). */
+export function linkPeople(story: EpilogueStory, game: ShelterGame): EpilogueStory {
+  const norm = (s: string) => s.trim().toLocaleLowerCase('ru')
+  const people = story.people.map((person) => {
+    const player = game.players.find((p) => norm(p.name) === norm(person.name))
+    return player ? { ...person, playerId: player.id, name: player.name } : person
+  })
+  return { ...story, people }
+}
 
 /** Ответ модели → итог. Терпит обёртку ```json и текст вокруг JSON. */
 export function parseEpilogue(raw: string): EpilogueStory | null {
@@ -178,7 +203,7 @@ export async function writeEpilogue(
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     try {
       const story = await askModel(apiKey, facts, fetchImpl)
-      if (story) return story
+      if (story) return linkPeople(story, game)
     } catch (error) {
       console.error('[mafboard] убежище: итог не написан', error instanceof Error ? error.message : error)
     }
