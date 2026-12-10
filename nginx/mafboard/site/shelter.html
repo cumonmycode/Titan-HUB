@@ -199,42 +199,71 @@
     .tally-row.lead .tally-bar { box-shadow: 0 0 0 1px rgba(255,59,92,.6); }
     @keyframes grow { from { width: 0; } }
 
-    /* Рука: все карты видны сразу, сеткой */
-    .hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    /* Рука: карты как игральные — рамка внутри, индексы по углам, значок в центре */
+    .hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     @media (min-width: 560px) { .hand { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    .hcard { --c: #888; position: relative; min-height: 168px; border-radius: 20px; padding: 12px 12px 11px; display: flex; flex-direction: column; gap: 8px;
-      overflow: hidden; isolation: isolate; text-align: left; cursor: pointer;
-      background: #110e1a; border: 1.5px dashed color-mix(in srgb, var(--c) 40%, transparent);
+    .hcard, .chip, .scard, .slot { --c: #888; position: relative; overflow: hidden; isolation: isolate; text-align: center;
+      display: flex; flex-direction: column; align-items: center; outline-offset: -7px; }
+    .hcard { aspect-ratio: 3 / 4; border-radius: 18px; padding: 16px 12px 30px; gap: 8px; cursor: pointer;
+      border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); outline: 1px dashed color-mix(in srgb, var(--c) 35%, transparent);
+      background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--c) 12%, transparent), transparent 60%), repeating-linear-gradient(135deg, #120f1c 0 9px, #16121f 9px 18px);
+      box-shadow: 0 8px 22px rgba(0,0,0,.35);
       transition: transform var(--fast) var(--ease), border-color var(--mid), background var(--mid), box-shadow var(--mid); }
+    .hcard { touch-action: pan-y; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
     .hcard:active { transform: scale(.97); }
-    .hcard .kind { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; color: var(--c);
-      padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
-    .hcard .kname .ico { width: 22px; height: 22px; padding: 4px; border-radius: 8px; background: color-mix(in srgb, var(--c) 22%, transparent); }
-    .hcard .kname { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
-    .hcard .kname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .hcard .lk { width: 13px; height: 13px; flex: none; color: var(--muted); }
-    .hcard .txt { font-size: 16px; line-height: 1.22; font-weight: 750; letter-spacing: -.01em; color: #b9b3c9;
-      display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-    .hcard .state { margin-top: auto; align-self: flex-start; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
-      padding: 4px 8px; border-radius: 999px; background: rgba(0,0,0,.3); }
-    .hcard:not(.open) { background: repeating-linear-gradient(135deg, #120f1c 0 10px, #15111f 10px 20px); }
-    .hcard.open { border: 1.5px solid var(--c); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 46%, #15121f), color-mix(in srgb, var(--c) 12%, #110e1a) 75%);
-      box-shadow: 0 10px 28px color-mix(in srgb, var(--c) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.18); }
+    .hcard::after { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--c) 55%, transparent);
+      transform: scaleY(0); transform-origin: bottom; }
+    .hcard.holding::after { transform: scaleY(1); transition: transform 650ms linear; }
+    .hcard.holding { transform: scale(.96); }
+    .tip { position: fixed; z-index: 45; max-width: 240px; padding: 10px 13px; border-radius: 14px; font-size: 14px; font-weight: 700; line-height: 1.25; text-align: center;
+      background: rgba(24,20,36,.97); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 12px 30px rgba(0,0,0,.45); pointer-events: none;
+      transform: translate(-50%, calc(-100% - 10px)); animation: tipin 180ms var(--ease) both; }
+    .tip::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg);
+      background: rgba(24,20,36,.97); border-right: 1px solid rgba(255,255,255,.14); border-bottom: 1px solid rgba(255,255,255,.14); }
+    .tip.leave { animation: tipout 160ms var(--ease) both; }
+    @keyframes tipin { from { opacity: 0; transform: translate(-50%, calc(-100% - 2px)) scale(.92); } }
+    @keyframes tipout { to { opacity: 0; } }
+    /* Своя карта открыта: вылетает в центр, переворачивается и возвращается на место */
+    .flyback { position: fixed; inset: 0; z-index: 48; background: rgba(5,4,12,.7); animation: ovin 200ms var(--ease) both; }
+    .flyback.leave { animation: ovout 260ms var(--ease) both; }
+    .fly { position: fixed; z-index: 49; left: 50%; top: 50%; width: min(62vw, 250px); aspect-ratio: 3 / 4; margin: 0; perspective: 1000px; pointer-events: none; }
+    .fly .inner { position: absolute; inset: 0; transform-style: preserve-3d; }
+    .fly .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; width: 100%; height: 100%; aspect-ratio: auto; }
+    .fly .face.backside { transform: rotateY(180deg); display: grid; place-items: center; border-radius: 18px; border: 1.5px solid var(--brand);
+      background: radial-gradient(circle at 50% 45%, #241a4a, #0d0a1a 75%); }
+    .fly .face.backside svg { width: 46%; filter: drop-shadow(0 0 12px rgba(124,77,255,.8)); }
+    .fly .hcard { cursor: default; }
+    .fly .hcard .txt { font-size: 19px; -webkit-line-clamp: 7; }
+    .fly .hcard .ktitle { font-size: 12px; }
+    .fly .hcard .emb { width: 56px; height: 56px; }
+    .fly .hcard .emb svg { width: 28px; height: 28px; }
+    .corner { position: absolute; width: 15px; height: 15px; color: var(--c); }
+    .corner.tl { top: 11px; left: 11px; }
+    .corner.br { bottom: 11px; right: 11px; transform: rotate(180deg); }
+    .hcard .ktitle, .chip .ktitle { font-size: 10px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--c); padding: 0 14px;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hcard .emb { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--c);
+      background: color-mix(in srgb, var(--c) 16%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+    .hcard .emb svg { width: 21px; height: 21px; }
+    .hcard .txt { font-size: 15px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; color: #cfc9dd; margin: auto 0;
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .hcard .state { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+      color: var(--muted); padding: 5px 9px; border-radius: 999px; background: rgba(0,0,0,.35); max-width: 100%; white-space: nowrap; }
+    .hcard .state svg { width: 12px; height: 12px; flex: none; }
+    .hcard.open { border-color: var(--c); outline: 1px solid rgba(255,255,255,.28);
+      background: radial-gradient(110% 70% at 50% 0%, rgba(255,255,255,.18), transparent 55%), linear-gradient(165deg, color-mix(in srgb, var(--c) 70%, #15121f), color-mix(in srgb, var(--c) 22%, #100d18) 80%);
+      box-shadow: 0 12px 30px color-mix(in srgb, var(--c) 30%, transparent); }
+    .hcard.open .ktitle, .hcard.open .corner { color: #fff; }
+    .hcard.open .emb { color: #fff; background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.35); }
     .hcard.open .txt { color: #fff; }
-    .hcard.open .state { background: var(--c); color: #0b0912; }
-    .hcard.open .state { color: #fff; opacity: .85; }
-    .hcard.open .lk { color: #fff; }
-    .hcard.can { border-color: color-mix(in srgb, var(--c) 75%, transparent); }
-    .hcard.can .state { color: var(--c); }
-    .hcard.pending .state { color: var(--brand-hi); }
+    .hcard.open .state { background: rgba(255,255,255,.92); color: #0b0912; }
+    .hcard.can { border-color: var(--c); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent), 0 8px 26px color-mix(in srgb, var(--c) 28%, transparent); }
+    .hcard.can .state { background: var(--c); color: #0b0912; }
+    .hcard.pending .state { background: var(--brand); color: #fff; }
     .hcard.deal { animation: deal 420ms var(--ease) both; animation-delay: calc(var(--i) * 50ms); }
     @keyframes deal { from { opacity: 0; transform: translateY(18px) scale(.94); } }
     .hcard.burst { animation: lift 600ms var(--ease); }
     @keyframes lift { 30% { transform: scale(1.04); } }
-    .legend { display: flex; gap: 14px; margin: 10px 4px 0; font-size: 12px; color: var(--muted); }
-    .legend span { display: inline-flex; align-items: center; gap: 6px; }
-    .legend i { width: 14px; height: 10px; border-radius: 3px; border: 1.5px dashed #6b6680; }
-    .legend i.o { border: 0; background: linear-gradient(135deg, #B49BFF, #7C4DFF); }
 
     /* Карта крупно (лист снизу) */
     .big { --c: #888; border-radius: 22px; padding: 18px; margin-bottom: 14px; border: 1.5px dashed color-mix(in srgb, var(--c) 50%, transparent); background: #110e1a; }
@@ -273,21 +302,23 @@
     .cat .more { margin-top: 8px; font-size: 13px; font-weight: 700; color: #ff8aa1; }
     .cat:not(.expanded) p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .shelter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .scard, .slot { min-height: 150px; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; isolation: isolate; }
-    .scard { border: 1.5px solid rgba(132,204,22,.8); background: linear-gradient(160deg, rgba(101,163,13,.55), rgba(20,32,8,.9) 75%);
-      box-shadow: 0 10px 28px rgba(101,163,13,.22), inset 0 1px 0 rgba(255,255,255,.2); }
-    .scard .sk, .slot .sk { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; color: #bef264;
-      padding-bottom: 8px; border-bottom: 1px solid rgba(190,242,100,.25); }
-    .scard .sk .ico { width: 22px; height: 22px; padding: 4px; border-radius: 8px; background: rgba(190,242,100,.18); }
-    .scard b { font-size: 16px; line-height: 1.22; font-weight: 800; }
-    .scard small { display: block; color: #d9f99d; opacity: .8; font-size: 12px; margin-top: auto; }
-    .scard .wm { position: absolute; right: -18px; bottom: -16px; width: 90px; height: 84px; fill: #bef264; opacity: .1; z-index: -1; transform: rotate(-8deg); }
+    .scard, .slot { --c: #a3e635; aspect-ratio: 3 / 4; border-radius: 18px; padding: 16px 12px 14px; gap: 8px; }
+    .scard { border: 1.5px solid #84cc16; outline: 1px solid rgba(255,255,255,.28);
+      background: radial-gradient(110% 70% at 50% 0%, rgba(255,255,255,.18), transparent 55%), linear-gradient(165deg, #4d7c0f, #18270a 80%);
+      box-shadow: 0 12px 30px rgba(101,163,13,.28); }
+    .scard .corner, .slot .corner { color: #ecfccb; }
+    .scard .ktitle, .slot .ktitle { font-size: 10px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #ecfccb; }
+    .scard .emb, .slot .emb { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); }
+    .scard .emb svg, .slot .emb svg { width: 21px; height: 21px; }
+    .scard b { font-size: 15px; line-height: 1.2; font-weight: 800; color: #fff; margin: auto 0; }
+    .scard small { display: block; color: #d9f99d; opacity: .85; font-size: 11px; }
     .scard.fresh { animation: enter 420ms var(--ease) both, glow 1.6s var(--ease); }
     @keyframes glow { 0% { box-shadow: 0 0 0 0 rgba(132,204,22,.6); } 100% { box-shadow: 0 0 0 14px rgba(132,204,22,0); } }
-    .slot { border: 1.5px dashed rgba(190,242,100,.2); background: repeating-linear-gradient(135deg, #10140c 0 10px, #131810 10px 20px); color: var(--faint); font-size: 13px; font-weight: 700; }
-    .slot .sk { color: rgba(190,242,100,.45); border-color: rgba(190,242,100,.12); }
-    .slot .lock { margin: auto; display: grid; justify-items: center; gap: 6px; text-align: center; }
-    .slot .lock svg { width: 22px; height: 22px; opacity: .5; }
+    .slot { border: 1.5px solid rgba(132,204,22,.35); outline: 1px dashed rgba(190,242,100,.22); color: rgba(217,249,157,.6); font-size: 13px; font-weight: 700;
+      background: radial-gradient(circle at 50% 45%, #1a2a0c, #0b1105 75%); }
+    .slot .corner, .slot .ktitle { color: rgba(217,249,157,.45); }
+    .slot .emb { color: rgba(217,249,157,.6); background: rgba(132,204,22,.1); border-color: rgba(132,204,22,.3); margin-top: auto; }
+    .slot .when { margin-bottom: auto; line-height: 1.25; }
 
     /* Появление карты Убежища у всех */
     .sreveal { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; align-content: center; gap: 22px; padding: 24px;
@@ -334,14 +365,15 @@
     .ptag.voted { color: #ffb3c1; }
     .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
     .chips:empty { display: none; }
-    .chip { --c: #888; display: flex; flex-direction: column; gap: 6px; min-height: 76px; font-size: 14px; line-height: 1.22; font-weight: 700; color: #fff;
-      padding: 9px 10px 10px; border-radius: 15px; border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
-      background: linear-gradient(160deg, color-mix(in srgb, var(--c) 40%, #15121f), color-mix(in srgb, var(--c) 10%, #110e1a) 80%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+    .chip { min-height: 104px; gap: 8px; font-size: 14px; line-height: 1.2; font-weight: 800; color: #fff; padding: 13px 10px 12px; border-radius: 15px;
+      border: 1.5px solid var(--c); outline: 1px solid rgba(255,255,255,.26); outline-offset: -6px;
+      background: radial-gradient(110% 70% at 50% 0%, rgba(255,255,255,.16), transparent 55%), linear-gradient(165deg, color-mix(in srgb, var(--c) 66%, #15121f), color-mix(in srgb, var(--c) 20%, #100d18) 80%); }
+    .chip .corner { width: 11px; height: 11px; color: #fff; }
+    .chip .corner.tl { top: 9px; left: 9px; }
+    .chip .corner.br { bottom: 9px; right: 9px; }
+    .chip b { font-style: normal; font-size: 9px; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; color: rgba(255,255,255,.85); padding: 0 12px; }
     .chip b i { font-style: normal; }
-    .chip b { display: flex; align-items: center; font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; color: var(--c);
-      padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
-    .chip b .ico { width: 12px !important; height: 12px !important; margin-right: 5px !important; }
+    .chip span { margin: auto 0; }
     .chip.new { animation: chipin 420ms var(--ease) both; }
     @keyframes chipin { from { opacity: 0; transform: scale(.6) translateY(6px); } }
 
@@ -405,7 +437,7 @@
   </style>
 </head>
 <body data-tab="cards">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B49BFF"/><stop offset=".55" stop-color="#7C4DFF"/><stop offset="1" stop-color="#3B5BFF"/></linearGradient><symbol id="titan" viewBox="0 0 368 339"><polygon points="0,0 186,0 163,37 24,37"/><polygon points="36,58 150,58 126,95 60,95"/><polygon points="210,0 368,0 305,95 230,95 230,339 136,275 136,114"/></symbol><symbol id="i-BIO" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c0 7 10 11 10 18M17 3c0 7-10 11-10 18M8.5 6.5h7M8.5 17.5h7"/></symbol><symbol id="i-PROF" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/></symbol><symbol id="i-HEALTH" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h4.5l2-4.5 3 9 2.2-4.5h7.3"/></symbol><symbol id="i-HOBBY" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12,3 14.6,9 21,9.3 16,13.5 17.6,20 12,16.4 6.4,20 8,13.5 3,9.3 9.4,9"/></symbol><symbol id="i-PHOBIA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-TRAIT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/></symbol><symbol id="i-BAG" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7M5 13h14M10 13v3h4v-3"/></symbol><symbol id="i-FACT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v6M12 16.5h.01"/></symbol><symbol id="i-SPECIAL" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13,2 4,14 11,14 10,22 20,9 13,9"/></symbol><symbol id="i-CATASTROPHE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20.5h20z"/><path d="M12 9.5v5M12 17.5h.01"/></symbol><symbol id="i-SHELTER" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B49BFF"/><stop offset=".55" stop-color="#7C4DFF"/><stop offset="1" stop-color="#3B5BFF"/></linearGradient><symbol id="titan" viewBox="0 0 368 339"><polygon points="0,0 186,0 163,37 24,37"/><polygon points="36,58 150,58 126,95 60,95"/><polygon points="210,0 368,0 305,95 230,95 230,339 136,275 136,114"/></symbol><symbol id="i-BIO" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c0 7 10 11 10 18M17 3c0 7-10 11-10 18M8.5 6.5h7M8.5 17.5h7"/></symbol><symbol id="i-PROF" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/></symbol><symbol id="i-HEALTH" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h4.5l2-4.5 3 9 2.2-4.5h7.3"/></symbol><symbol id="i-HOBBY" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12,3 14.6,9 21,9.3 16,13.5 17.6,20 12,16.4 6.4,20 8,13.5 3,9.3 9.4,9"/></symbol><symbol id="i-PHOBIA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-TRAIT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/></symbol><symbol id="i-BAG" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7M5 13h14M10 13v3h4v-3"/></symbol><symbol id="i-FACT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v6M12 16.5h.01"/></symbol><symbol id="i-SPECIAL" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13,2 4,14 11,14 10,22 20,9 13,9"/></symbol><symbol id="i-CATASTROPHE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20.5h20z"/><path d="M12 9.5v5M12 17.5h.01"/></symbol><symbol id="i-SHELTER" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 4M6.3 6.4C3.7 8.1 2 12 2 12s4 7 10 7c1.6 0 3-.4 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol></defs></svg>
 <div class="bg" aria-hidden="true"></div>
 <main>
   <section id="joinView" class="join hidden">
@@ -460,7 +492,6 @@
       <section class="section" id="handSection">
         <div class="section-head"><h3>Мои карты</h3><span id="handMeta"></span></div>
         <div class="hand" id="hand"></div>
-        <div class="legend"><span><i class="o"></i>видят все</span><span><i></i>видите только вы</span></div>
         <div class="badges" id="myBadges"></div>
       </section>
       <section class="section hidden" id="secretSection">
@@ -823,7 +854,7 @@
         var open = pl.cards.filter(function (c) { return c.revealed && c.text != null; });
         node.querySelector('.none').classList.toggle('hidden', open.length > 0);
         sync(node.querySelector('.chips'), open, function (c) { return c.kind; },
-          function (c) { return el('div', 'chip', '<b><svg class="ico" style="width:10px;height:10px;vertical-align:-1px;margin-right:4px"><use href="#i-' + c.kind + '"/></svg><i></i></b><span></span>'); },
+          function (c) { var u = '<use href="#i-' + c.kind + '"/>'; return el('div', 'chip', '<svg class="corner tl">' + u + '</svg><svg class="corner br">' + u + '</svg><b><i></i></b><span></span>'); },
           function (chip, c) {
             chip.style.setProperty('--c', COLORS[c.kind] || '#888');
             chip.querySelector('b > i').textContent = c.title;
@@ -884,11 +915,11 @@
 
   function stateOf(v, c) {
     var sp = c.kind === 'SPECIAL' && !c.revealed ? v.me.special : null;
-    if (c.revealed) return c.kind === 'SPECIAL' ? 'сыграно' : 'видят все';
-    if (v.phase === 'final') return 'не раскрыто';
-    if (sp && sp.pending) return 'ждёт ведущего';
-    if (canReveal(v, c)) return c.kind === 'SPECIAL' ? 'можно сыграть' : 'можно открыть';
-    return 'видите только вы';
+    if (c.revealed) return c.kind === 'SPECIAL' ? 'Сыграна' : 'Видят все';
+    if (v.phase === 'final') return 'Не раскрыта';
+    if (sp && sp.pending) return 'Ждёт ведущего';
+    if (canReveal(v, c)) return c.kind === 'SPECIAL' ? 'Сыграть' : 'Открыть всем';
+    return 'Только у вас';
   }
 
   function renderHand(v, p) {
@@ -910,12 +941,12 @@
       var sp = c.kind === 'SPECIAL' && !c.revealed ? v.me.special : null;
       node.classList.toggle('can', canReveal(v, c));
       node.classList.toggle('pending', !!(sp && sp.pending));
-      node.querySelector('.kname > span').textContent = c.title;
-      node.querySelector('.lk use').setAttribute('href', c.revealed ? '#i-eye' : '#i-lock');
+      node.querySelector('.ktitle').textContent = c.title;
       node.querySelector('.txt').textContent = c.text ? cardText(c) : '';
-      node.querySelector('.state').textContent = stateOf(v, c);
+      node.querySelector('.state span').textContent = stateOf(v, c);
+      node.querySelector('.state use').setAttribute('href', c.revealed ? '#i-eye' : canReveal(v, c) ? '#i-' + c.kind : '#i-eyeoff');
       node.setAttribute('aria-label', c.title + ': ' + cardText(c) + '. ' + stateOf(v, c));
-      if (before[c.kind] === false && c.revealed) { once(node, 'burst', 620); buzz([20, 40, 20]); }
+      if (before[c.kind] === false && c.revealed) { buzz([20, 40, 20]); if (c.kind === 'SPECIAL') once(node, 'burst', 620); else flyCard(node); }
     });
     var mine = me ? me.badges || [] : [];
     sync($('myBadges'), mine, function (b) { return b; }, function (b) { return el('span', 'bdg', esc(b)); }, function () {});
@@ -923,16 +954,109 @@
   }
 
   function createHandCard(c) {
+    var ic = '<use href="#i-' + c.kind + '"/>';
     var node = el('button', 'hcard',
-      '<svg class="wm" viewBox="0 0 368 339"><use href="#titan"/></svg>' +
-      '<div class="kind"><span class="kname"><svg class="ico"><use href="#i-' + c.kind + '"/></svg><span></span></span><svg class="lk"><use href="#i-lock"/></svg></div>' +
-      '<div class="txt"></div><div class="state"></div>');
+      '<svg class="corner tl">' + ic + '</svg><svg class="corner br">' + ic + '</svg>' +
+      '<div class="ktitle"></div><div class="emb"><svg>' + ic + '</svg></div>' +
+      '<div class="txt"></div><div class="state"><svg><use href="#i-eyeoff"/></svg><span></span></div>');
     node.type = 'button';
-    node.addEventListener('click', function () { openCard(c.kind); });
+    bindHold(node, c.kind);
     return node;
   }
 
-  // Карта крупно: полный текст и кнопка-удержание. Удержание — только здесь, а не в ленте при прокрутке.
+  // Карта открывается удержанием прямо в сетке. Короткое нажатие — только подсказка.
+  // Прокрутка отменяет удержание: браузер шлёт pointercancel, а сдвиг пальца больше 8 px мы ловим сами.
+  var HOLD_SLOP = 8;
+  function myCard(kind) {
+    var v = view, me = v && byId(v, v.me.id);
+    return me ? me.cards.filter(function (x) { return x.kind === kind; })[0] : null;
+  }
+  function bindHold(node, kind) {
+    var timer = null, start = null, fired = false;
+    var cancel = function () { clearTimeout(timer); timer = null; start = null; node.classList.remove('holding'); };
+    node.addEventListener('pointerdown', function (e) {
+      fired = false;
+      var c = myCard(kind);
+      if (!c || !canReveal(view, c)) return;
+      start = { x: e.clientX, y: e.clientY };
+      node.classList.add('holding');
+      timer = setTimeout(function () {
+        cancel(); fired = true; buzz([15, 30, 15]);
+        if (kind === 'SPECIAL') openPlay(); else cmd({ type: 'reveal', kind: kind });
+      }, HOLD_MS);
+    });
+    node.addEventListener('pointermove', function (e) {
+      if (start && Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) > HOLD_SLOP) cancel();
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { node.addEventListener(t, cancel); });
+    window.addEventListener('scroll', cancel, { passive: true });
+    node.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    node.addEventListener('click', function () {
+      if (fired) { fired = false; return; }
+      var v = view, c = myCard(kind);
+      if (!c) return;
+      var sp = kind === 'SPECIAL' && !c.revealed ? v.me.special : null;
+      if (sp && sp.pending) { openCard(kind); return; }
+      showTip(node, tipFor(v, c, sp));
+    });
+  }
+  function tipFor(v, c, sp) {
+    if (canReveal(v, c)) return c.kind === 'SPECIAL' ? 'Удерживайте карту, чтобы сыграть' : 'Удерживайте карту, чтобы открыть всем';
+    if (c.revealed) return c.kind === 'SPECIAL' ? 'Карта уже сыграна' : 'Эту карту видят все';
+    if (v.me.status !== 'alive' && v.phase !== 'final') return 'Вы снаружи — карты больше не открываются';
+    if (sp && sp.blocked) return sp.blocked;
+    if (v.phase === 'reveal' && v.me.mustProfession) return 'В первом раунде открывают «Профессию»';
+    if (v.phase === 'reveal' && v.me.toReveal === 0) return 'В этом раунде вы уже открыли карту';
+    if (v.phase === 'voting') return 'Сейчас голосование — карты откроете в начале раунда';
+    return 'Эту карту видите только вы';
+  }
+  var tipNode = null, tipTimer = null;
+  function showTip(node, text) {
+    if (tipNode) tipNode.remove();
+    clearTimeout(tipTimer);
+    var r = node.getBoundingClientRect();
+    tipNode = el('div', 'tip', esc(text));
+    tipNode.style.left = Math.min(window.innerWidth - 130, Math.max(130, r.left + r.width / 2)) + 'px';
+    tipNode.style.top = Math.max(70, r.top + 18) + 'px';
+    document.body.appendChild(tipNode);
+    buzz(8);
+    var t = tipNode;
+    tipTimer = setTimeout(function () { t.classList.add('leave'); setTimeout(function () { t.remove(); }, 160); if (tipNode === t) tipNode = null; }, 1700);
+  }
+  window.addEventListener('scroll', function () { if (tipNode) { tipNode.remove(); tipNode = null; } }, { passive: true });
+
+  // Открытая карта вылетает из сетки в центр, переворачивается лицом и через секунду возвращается.
+  function flyCard(node) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var r = node.getBoundingClientRect();
+    var backdrop = el('div', 'flyback');
+    var fly = el('div', 'fly', '<div class="inner"><div class="face backside"><svg viewBox="0 0 368 339"><use href="#titan" fill="url(#tg)"/></svg></div></div>');
+    var face = node.cloneNode(true);
+    face.classList.remove('holding', 'burst', 'deal', 'can');
+    face.classList.add('face');
+    fly.querySelector('.inner').appendChild(face);
+    document.body.appendChild(backdrop);
+    document.body.appendChild(fly);
+    var w = fly.getBoundingClientRect().width;
+    var s = r.width / w;
+    var dx = r.left + r.width / 2 - window.innerWidth / 2, dy = r.top + r.height / 2 - window.innerHeight / 2;
+    var from = 'translate(-50%, -50%) translate(' + dx + 'px, ' + dy + 'px) scale(' + s + ')';
+    var mid = 'translate(-50%, -50%)';
+    node.style.visibility = 'hidden';
+    var move = fly.animate([
+      { transform: from }, { transform: mid + ' scale(1.04)', offset: 0.22 }, { transform: mid, offset: 0.3 },
+      { transform: mid, offset: 0.78 }, { transform: from }
+    ], { duration: 2300, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both' });
+    fly.querySelector('.inner').animate([
+      { transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: 0.22 }, { transform: 'rotateY(0)', offset: 0.42 }, { transform: 'rotateY(0)' }
+    ], { duration: 2300, easing: 'ease-in-out', fill: 'both' });
+    setTimeout(function () { backdrop.classList.add('leave'); }, 1750);
+    var done = function () { node.style.visibility = ''; fly.remove(); backdrop.remove(); };
+    move.onfinish = done;
+    backdrop.addEventListener('click', function () { move.finish(); });
+  }
+
+  // Лист карты остаётся только для разыгранного особого условия: там кнопка «Отозвать».
   var openSheet = null;
   function openCard(kind) {
     var back = el('div', 'sheet-back');
@@ -1128,13 +1252,16 @@
     var ST = { broken: 'сломано', destroyed: 'уничтожено', fixed: 'починено' };
     sync($('shelter'), items, function (it) { return it.s ? (it.extra ? 'x' : 's') + it.i : 'slot' + it.slot; },
       function (it) {
+        var hs = '<use href="#i-SHELTER"/>';
         return it.s ? el('div', 'scard')
-          : el('div', 'slot', '<div class="sk">Убежище</div><div class="lock"><svg><use href="#i-lock"/></svg>Откроется<br>в раунде ' + (it.slot + 1) + '</div>');
+          : el('div', 'slot', '<svg class="corner tl">' + hs + '</svg><svg class="corner br">' + hs + '</svg><div class="ktitle">Убежище · ' + (it.slot + 1) + '</div>' +
+            '<div class="emb"><svg><use href="#i-eyeoff"/></svg></div><div class="when">Откроется<br>в раунде ' + (it.slot + 1) + '</div>');
       },
       function (node, it, isNew) {
         if (!it.s) return;
         var st = (v.shelterState || {})[String(it.i)] || '';
-        var html = '<svg class="wm" viewBox="0 0 368 339"><use href="#titan"/></svg><div class="sk"><svg class="ico"><use href="#i-SHELTER"/></svg>' + (it.extra ? 'Особое' : 'Убежище · ' + (it.i + 1)) + '</div>' +
+        var html = '<svg class="corner tl"><use href="#i-SHELTER"/></svg><svg class="corner br"><use href="#i-SHELTER"/></svg>' +
+          '<div class="ktitle">' + (it.extra ? 'Особое' : 'Убежище · ' + (it.i + 1)) + '</div><div class="emb"><svg><use href="#i-SHELTER"/></svg></div>' +
           '<b>' + esc(it.s.text) + '</b>' + (st ? '<span class="st">' + ST[st] + '</span>' : '') + (it.s.notes && it.s.notes.length ? '<small>' + esc(it.s.notes.join(' · ')) + '</small>' : '');
         if (node.getAttribute('data-html') !== html) { node.innerHTML = html; node.setAttribute('data-html', html); }
         node.classList.remove('broken', 'destroyed', 'fixed');
@@ -1200,7 +1327,7 @@
         var open = pl.cards.filter(function (c) { return c.revealed && c.text != null; });
         var fresh = false;
         sync(node.querySelector('.chips'), open, function (c) { return c.kind; },
-          function (c) { return el('div', 'chip', '<b><svg class="ico" style="width:10px;height:10px;vertical-align:-1px;margin-right:4px"><use href="#i-' + c.kind + '"/></svg><i></i></b><span></span>'); },
+          function (c) { var u = '<use href="#i-' + c.kind + '"/>'; return el('div', 'chip', '<svg class="corner tl">' + u + '</svg><svg class="corner br">' + u + '</svg><b><i></i></b><span></span>'); },
           function (chip, c, chipNew) {
             chip.style.setProperty('--c', COLORS[c.kind] || '#888');
             chip.querySelector('b > i').textContent = c.title;
