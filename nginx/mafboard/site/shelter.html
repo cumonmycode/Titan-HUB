@@ -117,9 +117,7 @@
     .rounds { display: flex; gap: 6px; margin-bottom: 10px; }
     .rounds i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); position: relative; overflow: hidden; }
     .rounds i.done { background: rgba(255,255,255,.55); }
-    .rounds i.now { background: rgba(255,255,255,.18); }
-    .rounds i.now::after { content: ""; position: absolute; inset: 0; background: var(--ink); transform-origin: left; animation: roundfill 2.4s ease-in-out infinite; }
-    @keyframes roundfill { 0% { transform: scaleX(0); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+    .rounds i.now { background: linear-gradient(90deg, #B49BFF, #7C4DFF); }
     .stage-row { display: flex; align-items: center; gap: 14px; }
     .stage-text { flex: 1; min-width: 0; }
     .stage h2 { margin: 2px 0 2px; font-size: 24px; line-height: 1.08; font-weight: 900; letter-spacing: -.03em; }
