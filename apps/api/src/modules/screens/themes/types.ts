@@ -38,6 +38,46 @@ export type Palette = {
   bandPrice: string
   /** Цвета декора по порядку (снег, сердца, фигуры…). */
   deco: string[]
+  /** Фирменный фиолетовый Титана в этом виде: логотип, название клуба, полоска страниц. */
+  brand: string
+}
+
+/**
+ * Цвет в оформлении логотипа: #rrggbb или ссылка на палитру вида — '$brand', '$accent',
+ * '$title', '$ink', '$head', '$price', '$bg', '$band0', '$band1', '$d0'…'$d5' (цвета декора).
+ */
+export type Tone = string
+
+/** Заливка крылатой «Т» Титана. */
+export type LogoFill =
+  | { k: 'solid'; c?: Tone }
+  /** Сверху вниз. */
+  | { k: 'grad'; c: [Tone, Tone] }
+  /** Каждая часть своим цветом: верхнее крыло, нижнее крыло, буква. */
+  | { k: 'parts'; c: [Tone, Tone, Tone] }
+  | { k: 'outline'; c?: Tone; w?: number }
+  /** Неоновая трубка: ореол, цветная линия и белая сердцевина. */
+  | { k: 'neon'; c?: Tone }
+  /** Золотая фольга. */
+  | { k: 'foil' }
+  | { k: 'pattern'; name: 'checker' | 'stripes' | 'dots' | 'ribbon'; c: [Tone, Tone] }
+
+/**
+ * Вещица на логотипе: картинка из PROPS или форма из SHAPES в координатах логотипа
+ * (368 × 339, буква — x 136…368). back — за буквой (лучи, нимб).
+ */
+export type LogoDress = { prop: string; x: number; y: number; w: number; rot?: number; flip?: boolean; back?: boolean; colors?: Tone[]; opacity?: number; sit?: boolean }
+
+/** Титан в теме: логотип в шапке (одетый по теме) и большая «Т» за меню. */
+export type Brand = {
+  fill?: LogoFill
+  dress?: LogoDress[]
+  /** Большая «Т» за меню: заливкой, контуром, той же заливкой, что у логотипа, или без неё. */
+  mark?: 'fill' | 'outline' | 'logo' | 'none'
+  /** Насколько видна большая «Т» (по умолчанию 0,06 в тёмном виде и 0,07 в светлом). */
+  markOpacity?: number
+  /** Первая ячейка ленты тарифов в фирменном фиолетовом (по умолчанию да). */
+  band?: boolean
 }
 
 export type RuleStyle = 'line' | 'double' | 'dashed' | 'dotted' | 'thick' | 'fade'
@@ -75,6 +115,8 @@ export type DecoPart = { v?: Variant } & (
   | {
     k: 'prop'; name: string; at: 'tl' | 'tr' | 'bl' | 'br' | 'band-l' | 'band-c' | 'band-r'
     x: number; y: number; w: number; h?: number; rot?: number; opacity?: number
+    /** Цвета картинки — номера в палитре декора (по умолчанию вся палитра по порядку). */
+    colors?: number[]
     anim?: 'sway' | 'spin' | 'bob' | 'pulse' | 'blink' | 'drift' | 'burst'; dur?: number; flip?: boolean
   }
 )
@@ -101,6 +143,8 @@ export type ThemeDef = {
   holiday?: { window: HolidayWindow; dates: string }
   /** Классическая тема: её CSS и декор нарисованы в странице экрана, здесь — шрифты. */
   classicFonts?: Font[]
+  /** Логотип Титана и большая «Т» за меню (есть у каждой темы). */
+  brand?: Brand
 }
 
 /** Что отдаётся странице экрана: всё, чтобы нарисовать тему, без каталога. */
@@ -117,4 +161,8 @@ export type Look = {
   fontCss: string | null
   /** Начертания, которых ждать перед показом: '700 100px "Lobster"'. */
   faces: string[]
+  /** SVG логотипа Титана для шапки, одетого по теме. */
+  logo: string
+  /** HTML большой «Т» за меню (кладётся в слой декора поверх остального декора темы). */
+  mark: string
 }

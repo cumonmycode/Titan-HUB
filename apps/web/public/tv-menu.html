@@ -62,6 +62,9 @@ body { color: #f3eef8; font-family: Inter, 'Helvetica Neue', Arial, sans-serif; 
 .header { position: absolute; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: flex-end; align-items: flex-end; -webkit-justify-content: space-between; justify-content: space-between; }
 .brand { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; min-width: 0; }
 .title { margin: 0; font-size: 6.6em; line-height: 1; font-weight: 800; letter-spacing: -.02em; color: #fffcf8; text-transform: uppercase; -webkit-animation: rise .8s cubic-bezier(.16,1,.3,1) both; animation: rise .8s cubic-bezier(.16,1,.3,1) both; }
+.logo { display: block; -webkit-flex: none; flex: none; width: 6.45em; height: 5.94em; margin-right: 1.1em; -webkit-align-self: baseline; align-self: baseline; -webkit-animation: rise .8s cubic-bezier(.16,1,.3,1) both; animation: rise .8s cubic-bezier(.16,1,.3,1) both; }
+.logo svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.quiet .logo { -webkit-animation: none; animation: none; }
 .club { margin-left: .7em; font-size: 2.3em; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #a78bfa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-animation: rise .8s .1s cubic-bezier(.16,1,.3,1) both; animation: rise .8s .1s cubic-bezier(.16,1,.3,1) both; }
 .meta { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding-bottom: .45em; }
 .clock { font-size: 3.6em; font-weight: 600; color: rgba(243,238,248,.75); font-variant-numeric: tabular-nums; }
@@ -573,7 +576,7 @@ html.t-halloween.v-light, .t-halloween.v-light body { background: #f6ead8; }
 <div class="root" id="root">
   <div class="bg"><div id="deco"></div><div class="blob blob-a"></div><div class="blob blob-b"></div><div class="blob blob-c"></div><div class="vignette"></div></div>
   <header class="header" id="header">
-    <div class="brand"><h1 class="title">Меню</h1><span class="club" id="club"></span></div>
+    <div class="brand"><span class="logo" id="logo"></span><h1 class="title">Меню</h1><span class="club" id="club"></span></div>
     <div class="meta"><div class="pages" id="pages"></div><span class="clock" id="clock"></span></div>
   </header>
   <main class="body" id="body"></main>
@@ -614,7 +617,9 @@ html.t-halloween.v-light, .t-halloween.v-light body { background: #f6ead8; }
     var t = d && isTheme(d.theme) ? d.theme : 'night';
     return { key: t, variant: 'dark', cls: 't-' + t + ' v-dark', css: '', deco: '', fontCss: FONT_CSS[t] || null, faces: THEMES[t] };
   }
-  function lookSig(lk) { return lk.key + ':' + lk.variant + ':' + (lk.css || '').length + ':' + (lk.deco || '').length; }
+  function lookSig(lk) { return lk.key + ':' + lk.variant + ':' + (lk.css || '').length + ':' + (lk.deco || '').length + ':' + (lk.logo || '').length + ':' + (lk.mark || '').length; }
+  // Крылатая «Т» Титана — пока сервер не прислал логотип темы (старый ответ в кэше).
+  var DEFAULT_LOGO = '<svg viewBox="0 0 368 339" xmlns="http://www.w3.org/2000/svg"><path d="M0 0H186L163 37H24ZM36 58H150L126 95H60ZM210 0H368L305 95H230V339L136 275V114Z" fill="#7c5af0"/></svg>';
   // /screen/<id> — экран из раздела «Экраны» (свои тема, слайды, тип); /menu — «Экран меню».
   var screenMatch = /^\/screen\/([0-9a-f-]{36})\/?$/i.exec(location.pathname);
   var SCREEN_ID = screenMatch ? screenMatch[1] : null;
@@ -1079,7 +1084,8 @@ html.t-halloween.v-light, .t-halloween.v-light body { background: #f6ead8; }
     } else if (st) {
       st.textContent = '';
     }
-    $('deco').innerHTML = lk.css ? (lk.deco || '') : DECO[lk.key] ? DECO[lk.key](lk.variant) : '';
+    $('deco').innerHTML = (lk.css ? (lk.deco || '') : DECO[lk.key] ? DECO[lk.key](lk.variant) : '') + (lk.mark || '');
+    $('logo').innerHTML = lk.logo || DEFAULT_LOGO;
   }
 
   // Смена темы или вида на лету (выбор в HUB, праздник, расписание): образ, шрифты

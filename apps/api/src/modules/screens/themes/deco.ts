@@ -5,6 +5,7 @@
  * частиц немного: ТВ-приставки слабые (см. замер в tv-menu.html).
  */
 import { PATTERNS, PROPS, SHAPES, dataUri } from './art.js'
+import { TITAN_PROPS } from './titan-art.js'
 import type { DecoPart } from './types.js'
 
 const f1 = (x: number): string => (Math.round(x * 10) / 10).toString()
@@ -138,10 +139,11 @@ export function buildDeco(parts: readonly DecoPart[], colors: readonly string[],
       }
       return
     }
-    const draw = PROPS[p.name]
+    const draw = PROPS[p.name] ?? TITAN_PROPS[p.name]
     if (!draw) return
     // Высота задана — полоса (гирлянда, навес) тянется по ширине, а не вписывается.
-    const img = p.h ? draw(colors).replace('xMidYMid meet', 'none') : draw(colors)
+    const pc = p.colors ? p.colors.map((i) => color(i)) : colors
+    const img = p.h ? draw(pc).replace('xMidYMid meet', 'none') : draw(pc)
     const h = p.h ?? Math.round(p.w * aspectOf(img) * 10) / 10
     const tf: string[] = []
     if (p.rot) tf.push(`rotate(${p.rot}deg)`)

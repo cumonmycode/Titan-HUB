@@ -3,6 +3,8 @@
  * праздник, если включены «Праздники сами»), её вид по расписанию (светлый/тёмный)
  * и готовый «образ» (Look) для страницы tv-menu.html.
  */
+import { markHtml, logoSvg } from './brand.js'
+import { BRANDS } from './brands.js'
 import { activeHoliday, variantAt } from './calendar.js'
 import { CLASSIC_THEMES } from './classic.js'
 import { fontsOf, themeCss, themeFonts } from './css.js'
@@ -15,6 +17,13 @@ export type { Appearance, Look, Variant } from './types.js'
 export { DEFAULT_DARK_FROM, DEFAULT_LIGHT_FROM, parseHm } from './calendar.js'
 
 export const THEMES: readonly ThemeDef[] = [...CLASSIC_THEMES, ...GENERAL, ...HOLIDAY_THEMES]
+  .map((t) => (t.brand || !BRANDS[t.key] ? t : { ...t, brand: BRANDS[t.key] }))
+
+/** Темы, которые 2026-12-10 заменены клубными: экраны с ними показывают замену. */
+const REPLACED: Record<string, string> = {
+  aurora: 'city', ocean: 'don', tropics: 'sheriff', sakura: 'roles', bistro: 'masks',
+  bauhaus: 'velvet', retro70: 'tournament', terminal: 'elbrus', kraft: 'hookah',
+}
 
 const BY_KEY = new Map(THEMES.map((t) => [t.key, t]))
 
@@ -44,11 +53,14 @@ export function lookFor(key: string, variant: Variant): Look {
   const fonts = fontsOf(themeFonts(def))
   let look: Look
   if (def.classicFonts) {
-    look = { key: def.key, variant, cls: `t-${def.key} v-${variant}`, css: '', deco: '', ...fonts }
+    look = { key: def.key, variant, cls: `t-${def.key} v-${variant}`, css: '', deco: '', ...fonts, logo: logoSvg(def, variant), mark: markHtml(def, variant) }
   } else {
     const parts = (def.deco ?? []).filter((p) => !p.v || p.v === variant)
     const deco = buildDeco(parts, def.palettes[variant].deco, id)
-    look = { key: def.key, variant, cls: `t-gen v-${variant}`, css: themeCss(def, variant, deco.css), deco: deco.html, ...fonts }
+    look = {
+      key: def.key, variant, cls: `t-gen v-${variant}`, css: themeCss(def, variant, deco.css), deco: deco.html, ...fonts,
+      logo: logoSvg(def, variant), mark: markHtml(def, variant),
+    }
   }
   looks.set(id, look)
   return look
@@ -68,7 +80,8 @@ export type LookOverride = { theme?: string | null; variant?: string | null }
 /** Что показывать экрану сейчас. */
 export function resolveLook(s: ScreenLookSettings, now: Date, override?: LookOverride): Look {
   const appearance: Appearance = s.appearance === 'light' || s.appearance === 'auto' ? s.appearance : 'dark'
-  let key = isThemeKey(s.theme) ? s.theme : DEFAULT_THEME
+  const stored = REPLACED[s.theme] ?? s.theme
+  let key = isThemeKey(stored) ? stored : DEFAULT_THEME
   if (s.holidayAuto) key = currentHoliday(now) ?? key
   if (override && isThemeKey(override.theme)) key = override.theme
   const variant = override && isVariant(override.variant)
@@ -92,7 +105,9 @@ export type ThemeListItem = {
 
 const swatchOf = (def: ThemeDef, v: Variant): ThemeSwatch => {
   const p = def.palettes[v]
-  return { bg: p.bg, bg2: p.bg2, accent: p.accent, title: p.title, ink: p.ink, band: p.band[0], band2: p.band[1] }
+  // У тем каталога первая ячейка ленты — фирменная фиолетовая.
+  const band = !def.classicFonts && def.brand?.band !== false ? '#6a4ad6' : p.band[0]
+  return { bg: p.bg, bg2: p.bg2, accent: p.accent, title: p.title, ink: p.ink, band, band2: p.band[1] }
 }
 
 /** Каталог для HUB (без CSS — только названия, группы, цвета для плашек). */

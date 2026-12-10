@@ -2,7 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PATTERNS, PROPS, SHAPES } from '../../src/modules/screens/themes/art.js'
 import { activeHoliday, orthodoxEaster, variantAt, windowRanges } from '../../src/modules/screens/themes/calendar.js'
+import { BRANDS } from '../../src/modules/screens/themes/brands.js'
 import { buildDeco } from '../../src/modules/screens/themes/deco.js'
+import { TITAN_PROPS } from '../../src/modules/screens/themes/titan-art.js'
 import { THEMES, currentHoliday, lookFor, resolveLook, themeList } from '../../src/modules/screens/themes/index.js'
 import type { Variant } from '../../src/modules/screens/themes/types.js'
 
@@ -79,9 +81,31 @@ test('каталог: все фигуры, картинки и узоры сущ
     for (const p of t.deco ?? []) {
       if (p.k === 'pattern') assert.ok(PATTERNS[p.name], `${t.key}: узор ${p.name}`)
       if (p.k === 'particles') assert.ok(SHAPES[p.shape], `${t.key}: фигура ${p.shape}`)
-      if (p.k === 'prop') assert.ok(PROPS[p.name], `${t.key}: картинка ${p.name}`)
+      if (p.k === 'prop') assert.ok(PROPS[p.name] ?? TITAN_PROPS[p.name], `${t.key}: картинка ${p.name}`)
+    }
+    for (const d of t.brand?.dress ?? []) {
+      assert.ok(PROPS[d.prop] ?? TITAN_PROPS[d.prop] ?? SHAPES[d.prop], `${t.key}: вещица логотипа ${d.prop}`)
     }
   }
+})
+
+test('Титан в каждой теме: логотип в шапке и фиолетовая лента', () => {
+  for (const t of THEMES) {
+    assert.ok(BRANDS[t.key], `${t.key}: нет логотипа`)
+    for (const v of ['dark', 'light'] as const) {
+      const look = lookFor(t.key, v)
+      assert.match(look.logo, /^<svg viewBox="0 0 368 339"/, `${t.key}/${v}: логотип`)
+      assert.ok(!look.logo.includes('undefined'), `${t.key}/${v}: логотип без пустых цветов`)
+      if (!t.classicFonts) assert.ok(look.css.includes('.t-gen .cell.first{background:#6a4ad6'), `${t.key}/${v}: фиолетовая ячейка`)
+    }
+  }
+})
+
+test('заменённые темы показывают клубную замену', () => {
+  const now = new Date('2026-06-01T12:00:00Z')
+  assert.equal(resolveLook({ theme: 'aurora' }, now).key, 'city')
+  assert.equal(resolveLook({ theme: 'kraft' }, now).key, 'hookah')
+  assert.equal(resolveLook({ theme: 'nope' }, now).key, 'night')
 })
 
 const lum = (hex: string) => {

@@ -6,11 +6,15 @@ import type { Font, Palette, ThemeDef } from './types.js'
 
 export const F = (family: string, weight: number, italic = false): Font => (italic ? { family, weight, italic } : { family, weight })
 
-type PalIn = Omit<Palette, 'bg2' | 'glow' | 'title' | 'sub' | 'head' | 'price' | 'bandHead' | 'bandPrice'> &
-  Partial<Pick<Palette, 'bg2' | 'glow' | 'title' | 'sub' | 'head' | 'price' | 'bandHead' | 'bandPrice'>>
+type PalIn = Omit<Palette, 'bg2' | 'glow' | 'title' | 'sub' | 'head' | 'price' | 'bandHead' | 'bandPrice' | 'brand'> &
+  Partial<Pick<Palette, 'bg2' | 'glow' | 'title' | 'sub' | 'head' | 'price' | 'bandHead' | 'bandPrice' | 'brand'>>
 
-/** Палитра с разумными умолчаниями: заголовки — акцентом, цены — цветом текста. */
+/** Фирменный фиолетовый Титана — цвет логотипа (крылатая «Т», #7C5AF0). */
+export const TITAN = '#7c5af0'
+
+/** Палитра с разумными умолчаниями: заголовки — акцентом, цены — цветом текста, логотип — фирменным. */
 export const pal = (p: PalIn): Palette => ({
+  brand: TITAN,
   bg2: p.bg,
   glow: null,
   title: p.ink,
@@ -23,6 +27,126 @@ export const pal = (p: PalIn): Palette => ({
 })
 
 export const GENERAL: ThemeDef[] = [
+  {
+    key: 'city', name: 'Город засыпает', note: 'Ночной город и луна: «просыпается мафия»', group: 'general', native: 'dark',
+    style: { title: { ...F('Unbounded', 700), size: 6.4, spacing: 0.02 }, head: { ...F('Montserrat', 700), upper: true, spacing: 0.12 }, mark: 'star', rule: 'fade', band: 'round' },
+    deco: [
+      { k: 'glow', x: 80, y: 6, size: 70, color: 3, alpha: 0.22 },
+      { k: 'particles', shape: 'dot', n: 14, colors: [2], size: [0.25, 0.55], motion: 'twinkle', opacity: 0.8 },
+      { k: 'prop', name: 'moonc', at: 'tr', x: 14, y: 0.5, w: 8, colors: [2], anim: 'bob', dur: 9 },
+      { k: 'prop', name: 'skyline', at: 'band-c', x: 0, y: 0.95, w: 100, colors: [0, 1] },
+    ],
+    palettes: {
+      dark: pal({ bg: '#0b0a1f', bg2: '#171238', glow: '#7c5af0', title: '#ffffff', sub: '#b9a6ff', head: '#c9b8ff', ink: '#ecebfa', price: '#ffffff', accent: '#a78bfa', band: ['#6a4ad6', '#221b4f'], bandInk: '#ffffff', bandHead: '#ffd88a', deco: ['#2a2263', '#ffd27a', '#ece8ff', '#7c5af0'] }),
+      light: pal({ bg: '#f3f0ff', bg2: '#e2d9ff', glow: '#ffc56b', title: '#1e1446', sub: '#5b3fd0', head: '#4c2fc4', ink: '#1c1733', price: '#1e1446', accent: '#6a4ad6', band: ['#4c2fc4', '#1e1446'], bandInk: '#ffffff', bandHead: '#ffd88a', deco: ['#c9bbff', '#ffffff', '#ffb547', '#7c5af0'] }),
+    },
+  },
+  {
+    key: 'don', name: 'Дон', note: 'Корона, роза и золото на чёрном', group: 'general', native: 'dark',
+    style: { title: { ...F('Cormorant Garamond', 700, true), upper: false, size: 9.4 }, head: { ...F('Cormorant Garamond', 700), upper: true, spacing: 0.16 }, mark: 'diamond', rule: 'double', band: 'square' },
+    deco: [
+      { k: 'pattern', name: 'diamonds', size: 9, opacity: 0.05, color: 1 },
+      { k: 'prop', name: 'rose', at: 'tr', x: 14, y: -1, w: 8, rot: 24, colors: [0, 2, 3] },
+      { k: 'particles', shape: 'petal', n: 7, colors: [0], size: [0.9, 1.6], motion: 'fall', opacity: 0.55, dur: [20, 32] },
+    ],
+    palettes: {
+      dark: pal({ bg: '#0c0a0b', bg2: '#170f12', glow: '#8a1c2c', title: '#ecd29a', sub: '#c9a96a', head: '#ecd29a', ink: '#f3ece2', price: '#ecd29a', accent: '#c9a14a', band: ['#6a4ad6', '#2a1216'], bandInk: '#fff6ea', bandHead: '#ecd29a', bandPrice: '#ffffff', deco: ['#b3192e', '#c9a14a', '#2f5a2a', '#6e0f1c'] }),
+      light: pal({ bg: '#f8f2e8', bg2: '#efe3d0', glow: '#e3b9a0', title: '#5a0f1a', sub: '#7a5d22', head: '#5a0f1a', ink: '#24161a', price: '#5a0f1a', accent: '#a8843a', band: ['#5a0f1a', '#24161a'], bandInk: '#fff6ea', bandHead: '#ecd29a', bandPrice: '#ffffff', deco: ['#b3192e', '#a8843a', '#2f5a2a', '#6e0f1c'] }),
+    },
+  },
+  {
+    key: 'roles', name: 'Карты ролей', note: 'Мафия, мирный, шериф — веер карт', group: 'general', native: 'dark',
+    style: { title: { ...F('Russo One', 400), spacing: 0.06, size: 7.2 }, head: { ...F('Russo One', 400), upper: true, spacing: 0.08 }, mark: 'spade', rule: 'thick', band: 'round' },
+    deco: [
+      { k: 'pattern', name: 'diamonds', size: 6, opacity: 0.05, color: 3 },
+      { k: 'prop', name: 'cards', at: 'tr', x: 14, y: 0, w: 13, rot: 8, colors: [0, 1, 2, 4] },
+      { k: 'particles', shape: 'spade', n: 5, colors: [3], size: [1.2, 2], motion: 'float', opacity: 0.18 },
+      { k: 'particles', shape: 'heart', n: 4, colors: [2], size: [1.2, 2], motion: 'float', opacity: 0.18 },
+    ],
+    palettes: {
+      dark: pal({ bg: '#0f0c1c', bg2: '#1b1433', glow: '#7c5af0', title: '#ffffff', sub: '#c4b5fd', head: '#ffffff', ink: '#ece9f7', price: '#ffd166', accent: '#e23a4f', band: ['#6a4ad6', '#2a1f4d'], bandInk: '#ffffff', bandHead: '#ffd166', deco: ['#fbf8f2', '#14101f', '#d92b3f', '#a78bfa', '#e0a82a'] }),
+      light: pal({ bg: '#f7f4ee', bg2: '#ece6da', glow: '#c4b5fd', title: '#14101f', sub: '#5b3fd0', head: '#14101f', ink: '#1d1828', price: '#b3192e', accent: '#c8243a', band: ['#14101f', '#b3192e'], bandInk: '#ffffff', bandHead: '#ffd166', deco: ['#ffffff', '#14101f', '#c8243a', '#7c5af0', '#c08a12'] }),
+    },
+  },
+  {
+    key: 'masks', name: 'Маскарад', note: 'Маска и перья: никто не знает, кто мафия', group: 'general', native: 'dark',
+    style: { title: { ...F('Marck Script', 400), upper: false, size: 9.4 }, head: { ...F('Kurale', 400), upper: true, spacing: 0.1 }, mark: 'diamond', rule: 'fade', band: 'round' },
+    deco: [
+      { k: 'glow', x: 85, y: 4, size: 60, color: 2, alpha: 0.24 },
+      { k: 'prop', name: 'mask', at: 'tr', x: 14, y: 1, w: 15, rot: -10, colors: [0, 1, 2], anim: 'bob', dur: 7 },
+      { k: 'particles', shape: 'sparkle', n: 9, colors: [1], size: [0.6, 1.3], motion: 'twinkle', opacity: 0.8 },
+    ],
+    palettes: {
+      dark: pal({ bg: '#140a1c', bg2: '#22102e', glow: '#9a4dff', title: '#f3d58a', sub: '#d6b8ff', head: '#f3d58a', ink: '#f4ecfa', price: '#ffffff', accent: '#c79bff', band: ['#6a4ad6', '#3a1546'], bandInk: '#ffffff', bandHead: '#f3d58a', deco: ['#2a1238', '#e0b54a', '#9a4dff'] }),
+      light: pal({ bg: '#faf3ff', bg2: '#efe0fb', glow: '#e0b54a', title: '#4a1a63', sub: '#7a5d22', head: '#4a1a63', ink: '#24142e', price: '#4a1a63', accent: '#8f43c9', band: ['#4a1a63', '#24142e'], bandInk: '#ffffff', bandHead: '#f3d58a', deco: ['#4a1a63', '#c09a2e', '#8f43c9'] }),
+    },
+  },
+  {
+    key: 'sheriff', name: 'Шериф', note: 'Звезда шерифа, дерево салуна', group: 'general', native: 'dark',
+    style: { title: { ...F('Kelly Slab', 400), spacing: 0.1, size: 8 }, head: { ...F('Oswald', 600), upper: true, spacing: 0.12 }, mark: 'star', rule: 'dashed', band: 'square' },
+    deco: [
+      { k: 'pattern', name: 'wood', size: 30, opacity: 0.08, color: 1 },
+      { k: 'prop', name: 'badge', at: 'tr', x: 14, y: 0.5, w: 9, rot: 12, colors: [0, 1], anim: 'pulse', dur: 4 },
+    ],
+    palettes: {
+      dark: pal({ bg: '#1b120b', bg2: '#120b06', glow: '#e3a93b', title: '#f2c25a', sub: '#d9a04a', head: '#f2c25a', ink: '#f6e9d3', price: '#ffd88a', accent: '#d9a04a', band: ['#6a4ad6', '#3a2414'], bandInk: '#fff4e2', bandHead: '#f2c25a', bandPrice: '#ffffff', deco: ['#e8b23f', '#7a4a1c', '#f6e9d3'] }),
+      light: pal({ bg: '#f2e4c8', bg2: '#e6d1a8', glow: '#f2c25a', title: '#4a2a10', sub: '#7a4a1c', head: '#4a2a10', ink: '#2a1a0c', price: '#4a2a10', accent: '#9a5a1c', band: ['#4a2a10', '#2a1a0c'], bandInk: '#fff4e2', bandHead: '#f2c25a', bandPrice: '#ffffff', deco: ['#d9a032', '#5a3414', '#2a1a0c'] }),
+    },
+  },
+  {
+    key: 'velvet', name: 'Бархат', note: 'Кулисы, луч прожектора, финал вечера', group: 'general', native: 'dark',
+    style: { title: { ...F('Playfair Display', 900, true), upper: false, size: 8.4 }, head: { ...F('Montserrat', 600), upper: true, spacing: 0.16 }, mark: 'dot', rule: 'double', band: 'square' },
+    deco: [
+      { k: 'prop', name: 'spotlight', at: 'tl', x: 34, y: -2, w: 38, v: 'dark' },
+      { k: 'prop', name: 'curtain', at: 'tl', x: -3, y: -1, w: 13, colors: [0, 1, 2] },
+      { k: 'prop', name: 'curtain', at: 'tr', x: -3, y: -1, w: 13, flip: true, colors: [0, 1, 2] },
+    ],
+    palettes: {
+      dark: pal({ bg: '#12060a', bg2: '#1e0a12', glow: '#c2304a', title: '#ffe2b0', sub: '#e7b77a', head: '#ffe2b0', ink: '#f7ecee', price: '#ffd28a', accent: '#d4a24c', band: ['#6a4ad6', '#4a0f1e'], bandInk: '#ffffff', bandHead: '#ffe2b0', deco: ['#7a0f24', '#a8243c', '#d4a24c'] }),
+      light: pal({ bg: '#fbf4ef', bg2: '#f2e2da', glow: '#e7b77a', title: '#6a0f22', sub: '#8a5a1c', head: '#6a0f22', ink: '#2a1418', price: '#6a0f22', accent: '#a8763a', band: ['#6a0f22', '#2a1418'], bandInk: '#ffffff', bandHead: '#ffe2b0', deco: ['#8f1c30', '#b8344c', '#c89436'] }),
+    },
+  },
+  {
+    key: 'tournament', name: 'Турнир', note: 'Лавры, кубок и рейтинг игроков', group: 'general', native: 'dark',
+    style: { title: { ...F('Tektur', 800), spacing: 0.04, size: 7 }, head: { ...F('Tektur', 700), upper: true, spacing: 0.08 }, mark: 'star', rule: 'thick', band: 'square' },
+    deco: [
+      { k: 'pattern', name: 'grid', size: 8, opacity: 0.05 },
+      { k: 'glow', x: 84, y: 5, size: 60, color: 0, alpha: 0.2 },
+      { k: 'prop', name: 'trophy', at: 'tr', x: 14, y: 0.5, w: 8, colors: [0, 2, 3], anim: 'pulse', dur: 5 },
+      { k: 'particles', shape: 'confetti', n: 10, colors: [0, 1], size: [0.6, 1.2], motion: 'fall', opacity: 0.6 },
+    ],
+    palettes: {
+      dark: pal({ bg: '#0b0d1a', bg2: '#12152a', glow: '#e7b83a', title: '#ffffff', sub: '#e7b83a', head: '#f5cc55', ink: '#eaeef8', price: '#f5cc55', accent: '#e7b83a', band: ['#6a4ad6', '#1d2340'], bandInk: '#ffffff', bandHead: '#f5cc55', deco: ['#f0c03f', '#a78bfa', '#7a5a10', '#3a2c0a'] }),
+      light: pal({ bg: '#f5f6fb', bg2: '#e6e9f4', glow: '#f5cc55', title: '#12152a', sub: '#8a6410', head: '#12152a', ink: '#151a2e', price: '#5b3fd0', accent: '#c08a12', band: ['#12152a', '#3a2f86'], bandInk: '#ffffff', bandHead: '#f5cc55', deco: ['#d9a420', '#7c5af0', '#7a5a10', '#3a2c0a'] }),
+    },
+  },
+  {
+    key: 'elbrus', name: 'Эльбрус', note: 'Двуглавая вершина над Нальчиком', group: 'general', native: 'dark',
+    style: { title: { ...F('Philosopher', 700), spacing: 0.08, size: 7.8 }, head: { ...F('Philosopher', 700), upper: true, spacing: 0.08 }, mark: 'flake', rule: 'fade', band: 'round' },
+    deco: [
+      { k: 'glow', x: 70, y: 0, size: 90, color: 2, alpha: 0.18 },
+      { k: 'particles', shape: 'dot', n: 10, colors: [1], size: [0.25, 0.5], motion: 'fall', opacity: 0.6 },
+      { k: 'prop', name: 'elbrus', at: 'band-c', x: 0, y: 0.9, w: 100, colors: [0, 1] },
+    ],
+    palettes: {
+      dark: pal({ bg: '#0a1426', bg2: '#141a3a', glow: '#7c5af0', title: '#ffffff', sub: '#a9c6ff', head: '#cfe0ff', ink: '#eaf1ff', price: '#ffffff', accent: '#8fb5ff', band: ['#6a4ad6', '#1d2b52'], bandInk: '#ffffff', bandHead: '#d6e6ff', deco: ['#2a3566', '#f1f5ff', '#7c5af0'] }),
+      light: pal({ bg: '#eef4fb', bg2: '#dbe6f6', glow: '#c4b5fd', title: '#13284d', sub: '#2f5aa8', head: '#13284d', ink: '#101b33', price: '#13284d', accent: '#2f6fc4', band: ['#13284d', '#2f4f8a'], bandInk: '#ffffff', bandHead: '#d6e6ff', deco: ['#a9bde0', '#ffffff', '#7c5af0'] }),
+    },
+  },
+  {
+    key: 'hookah', name: 'Кальянная', note: 'Дымка, угли и мягкий свет', group: 'general', native: 'dark',
+    style: { title: { ...F('Pattaya', 400), upper: false, size: 8.6 }, head: { ...F('Nunito', 800), upper: true, spacing: 0.08 }, mark: 'dot', rule: 'dotted', band: 'pill' },
+    deco: [
+      { k: 'glow', x: 20, y: 90, size: 80, color: 2, alpha: 0.16 },
+      { k: 'prop', name: 'smoke', at: 'tr', x: 11, y: -3, w: 16, opacity: 0.5, anim: 'drift', dur: 14 },
+      { k: 'prop', name: 'hookah', at: 'tr', x: 15, y: 0.5, w: 6, colors: [0, 1, 2, 3] },
+      { k: 'particles', shape: 'spark', n: 8, colors: [2], size: [0.4, 0.8], motion: 'rise', opacity: 0.7, dur: [10, 18] },
+    ],
+    palettes: {
+      dark: pal({ bg: '#0e1214', bg2: '#151a1f', glow: '#ff8a3d', title: '#ffd0a8', sub: '#b9a6ff', head: '#ffc48a', ink: '#eef0f2', price: '#ffffff', accent: '#ff8a3d', band: ['#6a4ad6', '#232a31'], bandInk: '#ffffff', bandHead: '#ffc48a', deco: ['#c0c6cc', '#7c5af0', '#ff7a2a', '#a78bfa'] }),
+      light: pal({ bg: '#f4f2ef', bg2: '#e8e3dc', glow: '#ffc48a', title: '#3a1f0f', sub: '#5b3fd0', head: '#7a3410', ink: '#1f1a16', price: '#3a1f0f', accent: '#c4561c', band: ['#3a1f0f', '#4a3f8a'], bandInk: '#ffffff', bandHead: '#ffc48a', deco: ['#6b7178', '#7c5af0', '#e0601c', '#7c5af0'] }),
+    },
+  },
   {
     key: 'noir', name: 'Нуар', note: 'Чёрно-белое кино: жалюзи и дым', group: 'general', native: 'dark',
     style: { title: { ...F('Playfair Display', 700, true), spacing: 0.04 }, head: { ...F('Oswald', 600), upper: true, spacing: 0.12 }, rule: 'line', band: 'square' },
@@ -112,30 +236,6 @@ export const GENERAL: ThemeDef[] = [
     },
   },
   {
-    key: 'kraft', name: 'Крафт', note: 'Крафтовая бумага и штамп', group: 'general', native: 'light',
-    style: { title: { ...F('Oswald', 700), spacing: 0.08, size: 7.6 }, head: { ...F('Oswald', 600), upper: true, spacing: 0.1 }, rule: 'dashed', band: 'square' },
-    deco: [
-      { k: 'pattern', name: 'dots', size: 3, opacity: 0.08, color: 1 },
-      { k: 'prop', name: 'stamp', at: 'tr', x: 5, y: 1, w: 15, rot: 12, opacity: 0.7 },
-    ],
-    palettes: {
-      light: pal({ bg: '#d2b48c', bg2: '#c4a27a', title: '#2b1d12', sub: '#4a3019', head: '#2b1d12', ink: '#24170d', price: '#24170d', accent: '#8b2e1a', band: ['#2b1d12', '#8b2e1a'], bandInk: '#f4e6cf', bandPrice: '#ffffff', deco: ['#8b2e1a', '#2b1d12'] }),
-      dark: pal({ bg: '#2a1e15', bg2: '#1e150e', title: '#e9c89b', sub: '#c9a77c', head: '#e9c89b', ink: '#f1e3cf', price: '#ffd9a3', accent: '#c0573a', band: ['#a64a30', '#3a2a1e'], bandInk: '#fff4e6', bandPrice: '#ffffff', deco: ['#c0573a', '#e9c89b'] }),
-    },
-  },
-  {
-    key: 'bistro', name: 'Бистро', note: 'Полосатый навес, гирлянда вечером', group: 'general', native: 'light',
-    style: { title: { ...F('Playfair Display', 700, true), upper: false, size: 8 }, head: { ...F('Montserrat', 700), upper: true, spacing: 0.12 }, mark: 'dot', rule: 'line', band: 'round' },
-    deco: [
-      { k: 'prop', name: 'awning', at: 'tl', x: 0, y: 0, w: 180, h: 3, v: 'light' },
-      { k: 'prop', name: 'garland', at: 'tl', x: 0, y: 0, w: 180, h: 6, v: 'dark' },
-    ],
-    palettes: {
-      light: pal({ bg: '#fbf7ef', bg2: '#f2ebdd', title: '#b4232c', sub: '#1f3a5f', head: '#1f3a5f', ink: '#1f2430', price: '#b4232c', accent: '#b4232c', band: ['#b4232c', '#1f3a5f'], bandInk: '#ffffff', bandHead: '#ffe7c2', deco: ['#b4232c', '#1f3a5f', '#f2c14e', '#ffffff', '#4b5563'] }),
-      dark: pal({ bg: '#121a2a', bg2: '#0c1220', glow: '#f2c14e', title: '#ffe7c2', sub: '#f2c14e', head: '#f2c14e', ink: '#eef0f5', price: '#ffffff', accent: '#e04b54', band: ['#b4232c', '#24324d'], bandInk: '#ffffff', bandHead: '#ffe7c2', deco: ['#f2c14e', '#ffd98a', '#ffb86b', '#ffe7c2', '#8a94a8'] }),
-    },
-  },
-  {
     key: 'coffee', name: 'Кофейня', note: 'Зёрна, пенка и пар над чашкой', group: 'general', native: 'dark',
     style: { title: { ...F('Pacifico', 400), upper: false, size: 7.6, spacing: 0 }, head: { ...F('Comfortaa', 700), upper: true, spacing: 0.06 }, mark: 'bean', rule: 'dotted', band: 'pill' },
     deco: [
@@ -182,28 +282,6 @@ export const GENERAL: ThemeDef[] = [
     },
   },
   {
-    key: 'bauhaus', name: 'Баухаус', note: 'Круг, треугольник, квадрат', group: 'general', native: 'light',
-    style: { title: { ...F('Jost', 700), spacing: 0.02, size: 8 }, head: { ...F('Jost', 600), upper: true, spacing: 0.08 }, body: { family: 'Jost', nm: 500, pr: 700 }, mark: 'square', rule: 'thick', band: 'offset' },
-    deco: [
-      { k: 'prop', name: 'circle', at: 'tr', x: -8, y: -8, w: 26 },
-      { k: 'prop', name: 'triangle', at: 'tr', x: 19, y: 2, w: 9, rot: 12 },
-      { k: 'prop', name: 'block', at: 'tr', x: 6, y: 15, w: 5, rot: 20 },
-    ],
-    palettes: {
-      light: pal({ bg: '#f2ead8', bg2: '#ebe1cb', title: '#111111', sub: '#b8321f', head: '#111111', ink: '#161616', price: '#111111', accent: '#c4321d', band: ['#1f4fa3', '#c4321d'], bandInk: '#ffffff', deco: ['#d6402a', '#f2b51b', '#1f4fa3', '#111111'] }),
-      dark: pal({ bg: '#161616', bg2: '#101010', title: '#f2ead8', sub: '#f2b51b', head: '#f2ead8', ink: '#f0ebe0', price: '#ffffff', accent: '#f2b51b', band: ['#1f4fa3', '#c4321d'], bandInk: '#ffffff', deco: ['#d6402a', '#f2b51b', '#2f62c4', '#f2ead8'] }),
-    },
-  },
-  {
-    key: 'retro70', name: 'Ретро 70-х', note: 'Радуга, горчица и терракота', group: 'general', native: 'light',
-    style: { title: { ...F('Seymour One', 400), upper: false, size: 6.4, spacing: -0.01 }, head: { ...F('Rubik', 700), upper: true, spacing: 0.06 }, mark: 'sun', rule: 'thick', band: 'pill' },
-    deco: [{ k: 'prop', name: 'arcs', at: 'band-r', x: 0.06, y: 1, w: 26 }],
-    palettes: {
-      light: pal({ bg: '#f6e7c8', bg2: '#efd9ae', title: '#7a3b14', sub: '#9a4a12', head: '#7a3b14', ink: '#3b2410', price: '#7a3b14', accent: '#d2691e', band: ['#7a3b14', '#a84b18'], bandInk: '#fff1d6', bandHead: '#ffd27a', bandPrice: '#ffffff', deco: ['#7a3b14', '#b5541c', '#e08a1e', '#f2b33d', '#8a9a3b'] }),
-      dark: pal({ bg: '#2b1a0e', bg2: '#1f1209', title: '#f2b33d', sub: '#e08a1e', head: '#f2b33d', ink: '#f6e7c8', price: '#ffd27a', accent: '#e08a1e', band: ['#a84b18', '#5a3418'], bandInk: '#fff1d6', bandHead: '#ffd27a', bandPrice: '#ffffff', deco: ['#7a3b14', '#b5541c', '#e08a1e', '#f2b33d', '#8a9a3b'] }),
-    },
-  },
-  {
     key: 'popart', name: 'Поп-арт', note: 'Комикс: растр и «бах!»', group: 'general', native: 'light',
     style: { title: { ...F('Rubik Mono One', 400), size: 6.2, spacing: 0, effect: 'shadow' }, head: { ...F('Rubik', 800), upper: true, spacing: 0.02 }, mark: 'star', rule: 'thick', band: 'offset' },
     deco: [
@@ -225,18 +303,6 @@ export const GENERAL: ThemeDef[] = [
     palettes: {
       dark: pal({ bg: '#0a0a12', bg2: '#06060c', glow: '#00f0ff', title: '#fcee0a', sub: '#00f0ff', head: '#fcee0a', ink: '#e6f7ff', price: '#00f0ff', accent: '#ff2a6d', band: ['#c2185b', '#141428'], bandInk: '#ffffff', bandHead: '#fcee0a', bandPrice: '#ffffff', deco: ['#00f0ff', '#ff2a6d', '#fcee0a'] }),
       light: pal({ bg: '#fcee0a', bg2: '#f0e000', title: '#0a0a12', sub: '#a3104c', head: '#0a0a12', ink: '#0a0a12', price: '#0a0a12', accent: '#c2185b', band: ['#0a0a12', '#a3104c'], bandInk: '#ffffff', bandHead: '#fcee0a', bandPrice: '#ffffff', deco: ['#0a0a12', '#c2185b', '#00a3b0'] }),
-    },
-  },
-  {
-    key: 'terminal', name: 'Терминал', note: 'Зелёный код на чёрном экране', group: 'general', native: 'dark',
-    style: { title: { ...F('IBM Plex Mono', 700), size: 7, spacing: 0.02, effect: 'glow' }, head: { ...F('IBM Plex Mono', 600), upper: true }, body: { family: 'IBM Plex Mono', nm: 400, pr: 600 }, mark: 'square', rule: 'dashed', band: 'square' },
-    deco: [
-      { k: 'pattern', name: 'scanlines', size: 0.6, opacity: 0.06 },
-      { k: 'particles', shape: 'digit', n: 10, colors: [0, 1], size: [1.2, 1.8], motion: 'drop', opacity: 0.3, dur: [10, 18] },
-    ],
-    palettes: {
-      dark: pal({ bg: '#020a04', bg2: '#031006', glow: '#22c55e', title: '#4ade80', sub: '#22c55e', head: '#4ade80', ink: '#bbf7d0', price: '#86efac', accent: '#22c55e', band: ['#14532d', '#052e16'], bandInk: '#dcfce7', bandHead: '#86efac', bandPrice: '#ffffff', deco: ['#22c55e', '#4ade80'] }),
-      light: pal({ bg: '#f4f6f4', bg2: '#e8ece8', title: '#14532d', sub: '#15803d', head: '#14532d', ink: '#0f1f14', price: '#166534', accent: '#15803d', band: ['#14532d', '#1f2937'], bandInk: '#f0fdf4', bandHead: '#86efac', bandPrice: '#ffffff', deco: ['#15803d', '#166534'] }),
     },
   },
   {
@@ -265,56 +331,6 @@ export const GENERAL: ThemeDef[] = [
     palettes: {
       dark: pal({ bg: '#070818', bg2: '#0e0a2a', glow: '#6d5dfc', title: '#ffffff', sub: '#a5b4fc', head: '#c4b5fd', ink: '#e0e7ff', price: '#ffffff', accent: '#8b7cff', band: ['#4c3fd1', '#1c1747'], bandInk: '#ffffff', bandHead: '#c4f1ff', deco: ['#8b7cff', '#22d3ee', '#ffffff', '#f472b6'] }),
       light: pal({ bg: '#eef0ff', bg2: '#dfe3ff', title: '#1e1b4b', sub: '#4c3fd1', head: '#3730a3', ink: '#1e1b4b', price: '#3730a3', accent: '#4c3fd1', band: ['#3730a3', '#1e1b4b'], bandInk: '#ffffff', bandHead: '#c4f1ff', deco: ['#6d5dfc', '#0891b2', '#8b93d6', '#db2777'] }),
-    },
-  },
-  {
-    key: 'aurora', name: 'Северное сияние', note: 'Зелёные волны света над тундрой', group: 'general', native: 'dark',
-    style: { title: { ...F('Philosopher', 700), spacing: 0.08 }, head: { ...F('Philosopher', 700), upper: true, spacing: 0.06 }, mark: 'sparkle', rule: 'fade', band: 'round' },
-    deco: [
-      { k: 'glow', x: 28, y: 8, size: 90, color: 0, alpha: 0.26 },
-      { k: 'glow', x: 72, y: 14, size: 80, color: 1, alpha: 0.2 },
-      { k: 'glow', x: 52, y: 2, size: 70, color: 2, alpha: 0.18 },
-      { k: 'particles', shape: 'dot', n: 12, colors: [3], size: [0.3, 0.6], motion: 'twinkle', opacity: 0.85, v: 'dark' },
-    ],
-    palettes: {
-      dark: pal({ bg: '#051622', bg2: '#0a2a3a', title: '#e6fffa', sub: '#5eead4', head: '#99f6e4', ink: '#e6f6f4', price: '#ffffff', accent: '#2dd4bf', band: ['#0f766e', '#164e63'], bandInk: '#ffffff', bandHead: '#a7f3d0', deco: ['#34d399', '#22d3ee', '#a78bfa', '#ffffff'] }),
-      light: pal({ bg: '#eefbf8', bg2: '#dcf3f0', title: '#0f3d4a', sub: '#0f766e', head: '#0f5f5a', ink: '#0f2a33', price: '#0f3d4a', accent: '#0d9488', band: ['#0f766e', '#164e63'], bandInk: '#ffffff', bandHead: '#a7f3d0', deco: ['#14b8a6', '#0891b2', '#8b5cf6', '#94a3b8'] }),
-    },
-  },
-  {
-    key: 'ocean', name: 'Океан', note: 'Волны и пузырьки', group: 'general', native: 'dark',
-    style: { title: { ...F('Nunito', 800), spacing: 0.06, size: 7.6 }, head: { ...F('Nunito', 800), upper: true, spacing: 0.04 }, body: { family: 'Nunito', nm: 600, pr: 800 }, mark: 'bubble', rule: 'line', band: 'pill' },
-    deco: [
-      { k: 'particles', shape: 'bubble', n: 9, colors: [0, 2], size: [1, 2.6], motion: 'rise', opacity: 0.5, dur: [16, 28] },
-      { k: 'prop', name: 'waves', at: 'band-c', x: 0, y: 0.9, w: 180, h: 6 },
-    ],
-    palettes: {
-      dark: pal({ bg: '#04223a', bg2: '#021627', glow: '#22d3ee', title: '#e0fbff', sub: '#67e8f9', head: '#67e8f9', ink: '#e0f2fe', price: '#ffffff', accent: '#22d3ee', band: ['#0e7490', '#0c4a6e'], bandInk: '#ffffff', bandHead: '#a5f3fc', deco: ['#22d3ee', '#0e7490', '#e0fbff'] }),
-      light: pal({ bg: '#e8f8fb', bg2: '#cdeef5', title: '#0c4a6e', sub: '#0e7490', head: '#0c4a6e', ink: '#082f49', price: '#0c4a6e', accent: '#0891b2', band: ['#0c4a6e', '#0e7490'], bandInk: '#ffffff', bandHead: '#a5f3fc', deco: ['#38bdf8', '#0891b2', '#0c4a6e'] }),
-    },
-  },
-  {
-    key: 'tropics', name: 'Тропики', note: 'Пальмы, гибискус, коралл', group: 'general', native: 'light',
-    style: { title: { ...F('Pattaya', 400), upper: false, size: 8.4 }, head: { ...F('Nunito', 800), upper: true, spacing: 0.06 }, mark: 'sun', rule: 'thick', band: 'round' },
-    deco: [
-      { k: 'prop', name: 'palm', at: 'tr', x: -6, y: -6, w: 40, flip: true, anim: 'sway', dur: 6 },
-      { k: 'prop', name: 'hibiscus', at: 'band-l', x: 0, y: 0.7, w: 8 },
-    ],
-    palettes: {
-      light: pal({ bg: '#fff6e5', bg2: '#ffe9c7', title: '#0f766e', sub: '#b8442c', head: '#0f766e', ink: '#1f2a1f', price: '#c2410c', accent: '#ff7a59', band: ['#0f766e', '#c2410c'], bandInk: '#ffffff', bandHead: '#ffe08a', deco: ['#2f9e44', '#1b5e20', '#ff5d73', '#40c057'] }),
-      dark: pal({ bg: '#062a24', bg2: '#04201b', glow: '#ff7a59', title: '#ffd166', sub: '#ff9f7a', head: '#ffd166', ink: '#eafff7', price: '#ffd166', accent: '#ff7a59', band: ['#c2410c', '#0f5132'], bandInk: '#ffffff', bandHead: '#ffe08a', deco: ['#2f9e44', '#195a2c', '#ff5d73', '#40c057'] }),
-    },
-  },
-  {
-    key: 'sakura', name: 'Сакура', note: 'Ветка вишни и лепестки', group: 'general', native: 'light',
-    style: { title: { ...F('Marck Script', 400), upper: false, size: 9 }, head: { ...F('Kurale', 400), upper: true, spacing: 0.08 }, mark: 'petal', rule: 'line', band: 'round' },
-    deco: [
-      { k: 'particles', shape: 'petal', n: 12, colors: [0, 1], size: [1, 1.8], motion: 'fall', opacity: 0.75, dur: [16, 26] },
-      { k: 'prop', name: 'blossom', at: 'tr', x: -2, y: -2, w: 30 },
-    ],
-    palettes: {
-      light: pal({ bg: '#fff5f7', bg2: '#fde7ee', title: '#9d174d', sub: '#be185d', head: '#9d174d', ink: '#3b1f2b', price: '#9d174d', accent: '#ec4899', band: ['#9d174d', '#be185d'], bandInk: '#ffffff', bandHead: '#ffe4ef', deco: ['#f9a8d4', '#f472b6', '#9d174d', '#6b4f3a'] }),
-      dark: pal({ bg: '#1a1025', bg2: '#120a1a', glow: '#ec4899', title: '#fbcfe8', sub: '#f9a8d4', head: '#fbcfe8', ink: '#fdf2f8', price: '#ffffff', accent: '#f472b6', band: ['#9d174d', '#3b1f4a'], bandInk: '#ffffff', bandHead: '#ffd6e8', deco: ['#f9a8d4', '#fbcfe8', '#fde68a', '#a07b5c'] }),
     },
   },
   {

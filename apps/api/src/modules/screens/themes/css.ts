@@ -6,7 +6,24 @@
  */
 import { SHAPES, dataUri } from './art.js'
 import { rgba, wk } from './deco.js'
+import { lighten } from './brand.js'
 import type { Font, Palette, ThemeDef, ThemeStyle } from './types.js'
+
+const LOGO_ASPECT = 368 / 339
+/** Высота логотипа к размеру заголовка: чуть выше прописных букв «МЕНЮ». */
+const LOGO_K = 0.9
+const r2 = (x: number): number => Math.round(x * 100) / 100
+
+/** Фирменный фиолетовый для текста: на тёмном фоне светлее, чтобы читался. */
+const brandText = (p: Palette, light: boolean): string => (light ? p.brand : lighten(p.brand, 0.3))
+
+/** Фиолетовая ячейка ленты: «Игровой вечер» в цвете клуба в любой теме. */
+const BRAND_CELL = '#6a4ad6'
+function brandCellCss(): string {
+  return `.t-gen .cell.first{background:${BRAND_CELL};background:linear-gradient(160deg,#7c5af0 0%,#5a3cc4 100%)}` +
+    `.t-gen .cell.first .head,.t-gen .cell.first .ico{color:#ece6ff}.t-gen .cell.first .nm{color:#ffffff}.t-gen .cell.first .pr{color:#ffffff}` +
+    `.t-gen .cell.first .dt{border-bottom-color:rgba(255,255,255,.45)}`
+}
 
 const fam = (family: string): string => `'${family}',Inter,'Helvetica Neue',Arial,sans-serif`
 
@@ -59,7 +76,9 @@ export function themeCss(def: ThemeDef, variant: 'dark' | 'light', decoCss: stri
     (p.glow ? `.t-gen #deco{background:radial-gradient(ellipse at 18% 0%,${rgba(p.glow, light ? 0.22 : 0.3)} 0%,${rgba(p.glow, 0)} 58%)}` : '') +
     `.t-gen .title{font-family:${fam(t.family)};font-weight:${t.weight};font-style:${t.italic ? 'italic' : 'normal'};font-size:${t.size ?? 7.4}em;` +
     `letter-spacing:${t.spacing ?? 0.01}em;text-transform:${t.upper === false ? 'none' : 'uppercase'};color:${p.title};${titleShadow}${titleSkew}}` +
-    `.t-gen .club{font-family:${fam(h.family)};font-weight:${h.weight};color:${p.sub}}` +
+    `.t-gen .club{font-family:${fam(h.family)};font-weight:${h.weight};color:${brandText(p, light)}}` +
+    // Логотип Титана — высотой с прописные буквы заголовка.
+    `.t-gen .logo{width:${r2((t.size ?? 7.4) * LOGO_K * LOGO_ASPECT)}em;height:${r2((t.size ?? 7.4) * LOGO_K)}em}` +
     `.t-gen .clock{font-family:${fam(h.family)};font-weight:${h.weight};color:${p.sub}}` +
     // Ореол цвета фона: часы и заголовки читаются поверх декора в углах.
     `.t-gen .clock,.t-gen .club,.t-gen .col .head-t{text-shadow:0 0 .25em ${rgba(p.bg, 0.95)},0 0 .7em ${rgba(p.bg, 0.8)}}` +
@@ -73,12 +92,15 @@ export function themeCss(def: ThemeDef, variant: 'dark' | 'light', decoCss: stri
     `.t-gen .cell .head{color:${p.bandHead}}.t-gen .cell .nm{color:${p.bandInk}}.t-gen .cell .pr{color:${p.bandPrice}}` +
     `.t-gen .cell .dt{border-bottom-color:${rgba(p.bandInk, 0.45)}}.t-gen .cell .ico{color:${p.bandHead}}` +
     `.t-gen .cell .rule{${ruleCss(s.rule, p.bandHead)}}` +
-    `.t-gen .seg{background:${rgba(p.ink, 0.16)}}.t-gen .seg-fill{background:${p.accent}}` +
+    `.t-gen .seg{background:${rgba(p.ink, 0.16)}}.t-gen .seg-fill{background:${brandText(p, light)}}` +
     `.t-gen .empty{color:${rgba(p.ink, 0.65)}}.t-gen .ad-img{background:${p.bg}}` +
     (light ? `.t-gen .sheen{background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.28) 50%,rgba(255,255,255,0) 62%)}` : '')
 
+  const brandCell = def.brand?.band !== false
+  if (brandCell) css += brandCellCss() + `.t-gen .cell.first .rule{${ruleCss(s.rule, '#ece6ff')}}`
   if (s.mark && SHAPES[s.mark]) {
     css += `.t-gen .ico{display:none}.t-gen .head-t:before{${markCss(s.mark, p.accent)}}.t-gen .cell .head-t:before{${markCss(s.mark, p.bandHead)}}`
+    if (brandCell) css += `.t-gen .cell.first .head-t:before{${markCss(s.mark, '#ece6ff')}}`
   } else {
     css += `.t-gen .ico{color:${p.accent}}`
   }
