@@ -71,6 +71,7 @@ export const hostCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('startTurns'), mode: z.enum(['speech', 'defence']) }),
   z.object({ type: z.literal('nextTurn') }),
   z.object({ type: z.literal('stopTurns') }),
+  z.object({ type: z.literal('rewriteEpilogue') }),
   z.object({ type: z.literal('approveSpecial'), requestId }),
   z.object({ type: z.literal('rejectSpecial'), requestId }),
   z.object({ type: z.literal('hostPlay'), playerId: id, ...playFields }),

@@ -6,6 +6,7 @@ import { DESKTOP_PLATFORMS } from '../config.js'
 import { ipKey, type DepsResolver, type MafboardDeps } from '../router.js'
 import { sha256, verifyAccessToken } from '../tokens.js'
 import { botIds, botsAct, startDemo } from './demo.js'
+import { epilogueKey, writeEpilogue, type EpilogueStory } from './epilogue.js'
 import { applyHost, applyPlayer, createGame, joinPlayer, type HostCommand, type PlayerCommand } from './engine.js'
 import {
   CODE_ALPHABET, commandEnvelopeSchema, helloSchema, hostCommandSchema, playerCommandSchema, ShelterClose, type Hello,
@@ -51,6 +52,8 @@ interface Room {
 export interface ShelterHubOptions {
   now?: () => number
   random?: () => number
+  /** Кто пишет итог партии (в тестах — заглушка вместо модели). */
+  writeEpilogue?: (game: ShelterGame) => Promise<EpilogueStory | null>
 }
 
 export class ShelterHub {
@@ -60,6 +63,9 @@ export class ShelterHub {
   private readonly timer: NodeJS.Timeout
   private readonly now: () => number
   private readonly random: () => number
+  private readonly epilogueWriter: (game: ShelterGame) => Promise<EpilogueStory | null>
+  /** Итоги, которые модель пишет прямо сейчас: «код:ключ». */
+  private readonly writing = new Set<string>()
 
   constructor(
     private readonly resolveDeps: DepsResolver,
@@ -68,6 +74,7 @@ export class ShelterHub {
   ) {
     this.now = options.now ?? Date.now
     this.random = options.random ?? Math.random
+    this.epilogueWriter = options.writeEpilogue ?? ((game) => writeEpilogue(game))
     this.timer = setInterval(() => this.sweep(), PING_EVERY_MS)
     this.timer.unref()
   }
@@ -263,6 +270,42 @@ export class ShelterHub {
       .then(() => this.store.save(game))
       .catch((error: unknown) => console.error('[mafboard] убежище: снимок не сохранён', error instanceof Error ? error.message : error))
     this.broadcast(room)
+    this.ensureEpilogue(room)
+  }
+
+  /**
+   * Итог партии: в финале модель пишет рассказ о выживших. Ключ — состав убежища:
+   * вернули игрока или переиграли финал — итог пишется заново, ушли из финала — убирается.
+   */
+  private ensureEpilogue(room: Room): void {
+    const game = room.game
+    if (game.phase !== 'final') {
+      if (game.epilogue) this.commit(room, this.bump({ ...game, epilogue: null }))
+      return
+    }
+    const key = epilogueKey(game)
+    const job = `${game.code}:${key}`
+    if (this.writing.has(job)) return
+    if (game.epilogue && game.epilogue.key === key && game.epilogue.status !== 'writing') return
+    this.writing.add(job)
+    if (game.epilogue?.status !== 'writing' || game.epilogue.key !== key) {
+      this.commit(room, this.bump({ ...game, epilogue: { status: 'writing', key } }))
+    }
+    this.epilogueWriter(game)
+      .catch((error: unknown) => {
+        console.error('[mafboard] убежище: итог упал', error instanceof Error ? error.message : error)
+        return null
+      })
+      .then((story) => {
+        this.writing.delete(job)
+        const current = room.game
+        if (current.phase !== 'final' || epilogueKey(current) !== key || current.epilogue?.status !== 'writing') return
+        this.commit(room, this.bump({ ...current, epilogue: story ? { status: 'ready', key, ...story } : { status: 'failed', key } }))
+      })
+  }
+
+  private bump(game: ShelterGame): ShelterGame {
+    return { ...game, version: game.version + 1, updatedAt: this.now() }
   }
 
   private broadcast(room: Room): void {
@@ -289,6 +332,7 @@ export class ShelterHub {
         if (!game) return null
         const room: Room = this.rooms.get(code) ?? { game, conns: new Set(), saving: Promise.resolve(), idleSince: this.now() }
         this.rooms.set(code, room)
+        this.ensureEpilogue(room)
         return room
       })
       .finally(() => this.loading.delete(code))

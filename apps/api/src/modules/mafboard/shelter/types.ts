@@ -1,3 +1,4 @@
+import type { Epilogue } from './epilogue.js'
 import type { ModKind } from './specials.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -172,6 +173,8 @@ export interface ShelterGame {
   turn: Turn | null
   /** Демо-игра с ботами: место гостя и его секрет — для ссылки на страницу игрока. */
   demo?: { seatId: string; secret: string } | null
+  /** Итог партии — рассказ модели о том, как выжившие пережили катастрофу. */
+  epilogue?: Epilogue | null
   /** Выданные номера карт по видам — замена не повторит уже сыгранную карту. */
   used: Partial<Record<HandKind | 'SHELTER' | 'CATASTROPHE', number[]>>
   feed: FeedItem[]
@@ -207,6 +210,7 @@ export function withDefaults(game: ShelterGame): ShelterGame {
     lastCandidates: game.lastCandidates ?? [],
     turn: game.turn ?? null,
     demo: game.demo ?? null,
+    epilogue: game.epilogue ?? null,
   }
 }
 

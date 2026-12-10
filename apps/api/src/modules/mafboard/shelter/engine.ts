@@ -48,6 +48,7 @@ export type HostCommand =
   | { type: 'startTurns'; mode: 'speech' | 'defence' }
   | { type: 'nextTurn' }
   | { type: 'stopTurns' }
+  | { type: 'rewriteEpilogue' }
   | { type: 'approveSpecial'; requestId: string }
   | { type: 'rejectSpecial'; requestId: string }
   | { type: 'hostPlay'; playerId: string; targets: string[]; kind?: Trait; shelter?: number }
@@ -230,6 +231,10 @@ function hostStep(game: ShelterGame, command: HostCommand, now: number, random: 
       return nextTurn(game, now)
     case 'stopTurns':
       return stopTurns(game)
+    case 'rewriteEpilogue':
+      // Итог пишет hub: пустое поле в финале — сигнал написать заново.
+      if (game.phase !== 'final') throw new ShelterError('not_final', 'Итог пишется после финала')
+      return { ...game, epilogue: null }
     case 'approveSpecial':
       return approveRequest(game, command.requestId, now, random)
     case 'rejectSpecial':

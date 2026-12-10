@@ -144,6 +144,28 @@
     /* Зона действия */
     #action { margin-top: 12px; }
     .callout { padding: 16px 18px; display: flex; gap: 14px; align-items: center; }
+    /* Итог партии */
+    .epi { --o: #a78bfa; margin-top: 12px; padding: 18px 18px 20px; border-radius: 24px; position: relative; overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--o) 45%, transparent);
+      background: radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--o) 22%, transparent), transparent 60%), rgba(255,255,255,.04); }
+    .epi.ok { --o: #84cc16; } .epi.mid { --o: #f59e0b; } .epi.bad { --o: #f43f5e; }
+    .epi-k { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+    .epi-o { padding: 5px 10px; border-radius: 999px; background: var(--o); color: #0b0912; letter-spacing: .06em; }
+    .epi h3 { margin: 12px 0 2px; font-size: 24px; line-height: 1.12; letter-spacing: -.02em; }
+    .epi-cat { font-size: 13px; color: var(--muted); }
+    .epi-v { margin: 12px 0 4px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--o) 14%, transparent); font-weight: 700; line-height: 1.35; }
+    .epi-p { margin: 12px 0 0; line-height: 1.5; color: #e6e1f2; animation: epin 500ms var(--ease) both; animation-delay: calc(var(--i) * 120ms); }
+    @keyframes epin { from { opacity: 0; transform: translateY(8px); } }
+    .epi-people { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); }
+    .epi-who { display: flex; gap: 10px; align-items: flex-start; }
+    .epi-who > div > b { display: block; font-size: 14px; }
+    .epi-who > div > span { display: block; font-size: 13px; color: var(--muted); line-height: 1.35; }
+    .epi-wait { display: block; margin: 12px 0 10px; font-size: 17px; }
+    .epi.writing i { display: block; height: 10px; margin-top: 9px; border-radius: 6px;
+      background: linear-gradient(90deg, rgba(255,255,255,.06) 30%, rgba(255,255,255,.16) 50%, rgba(255,255,255,.06) 70%) 0 0 / 300% 100%; animation: epish 1.4s linear infinite; }
+    .epi.writing i.short { width: 60%; }
+    @keyframes epish { to { background-position: -300% 0; } }
+    @media (prefers-reduced-motion: reduce) { .epi.writing i, .epi-p { animation: none; } }
     .callout .ico { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: rgba(139,92,246,.2); }
     .callout b { display: block; font-size: 17px; }
     .callout span { color: var(--muted); font-size: 14px; }
@@ -815,7 +837,7 @@
   function modeOf(v) {
     var alive = v.me.status === 'alive';
     if (v.phase === 'lobby') return 'lobby';
-    if (v.phase === 'final') return 'final';
+    if (v.phase === 'final') return 'final:' + (v.epilogue ? v.epilogue.status : 'none');
     if (v.phase === 'voting') return (v.me.canVote ? 'vote' : 'watch') + (v.voting && v.voting.revote ? '-re' : '');
     if (v.phase === 'verdict') return v.verdict ? 'tally' : 'exiled:' + v.lastExiledId;
     if (!alive) return 'out';
@@ -918,12 +940,36 @@
       return '<div class="callout glass red"><div class="ico">🚪</div><div><b>' + (self ? 'Вы за дверью' : esc(ex.name) + ' — за дверью') + '</b><span>' +
         (self ? 'Вы голосуете, пока не изгонят следующего' : 'Ведущий продолжает игру') + '</span></div></div>';
     }
-    if (mode === 'final') {
+    if (mode.indexOf('final') === 0) {
       var inside = v.players.filter(function (pl) { return pl.status === 'alive'; });
-      return '<div class="callout glass"><div class="ico">🏁</div><div><b>В убежище: ' + inside.length + '</b><span>Все карты открыты — обсудите, выжили бы вы</span>' +
-        '<div class="stack">' + inside.map(function (pl) { return avatar(pl); }).join('') + '</div></div></div>';
+      return '<div class="callout glass"><div class="ico">🏁</div><div><b>В убежище: ' + inside.length + '</b><span>Все карты открыты — ниже итог: выжили бы вы</span>' +
+        '<div class="stack">' + inside.map(function (pl) { return avatar(pl); }).join('') + '</div></div></div>' + epilogueHtml(v);
     }
     return '';
+  }
+
+  // Итог партии: рассказчик (модель на сервере) разбирает, как выжившие пережили катастрофу.
+  var OUTCOME = { survived: ['Выжили', 'ok'], partial: ['Выжили не все', 'mid'], lost: ['Не выжил никто', 'bad'] };
+  function epilogueHtml(v) {
+    var e = v.epilogue;
+    if (!e) return '';
+    if (e.status === 'writing') {
+      return '<section class="epi glass writing" aria-live="polite"><div class="epi-k">Итог партии</div>' +
+        '<b class="epi-wait">Рассказчик пишет, что было дальше…</b><i></i><i></i><i></i><i class="short"></i></section>';
+    }
+    if (e.status === 'failed') {
+      return '<section class="epi glass"><div class="epi-k">Итог партии</div><p class="epi-v">Итог не получился. Ведущий может попросить написать его заново.</p></section>';
+    }
+    var o = OUTCOME[e.outcome] || OUTCOME.partial;
+    var cat = v.catastrophe ? esc(v.catastrophe.title) + ' · ' + esc(v.catastrophe.term) : '';
+    return '<section class="epi glass ' + o[1] + '"><div class="epi-k">Итог партии<span class="epi-o">' + o[0] + '</span></div>' +
+      '<h3>' + esc(e.headline) + '</h3>' + (cat ? '<div class="epi-cat">' + cat + '</div>' : '') +
+      '<p class="epi-v">' + esc(e.verdict) + '</p>' +
+      e.story.map(function (t, i) { return '<p class="epi-p" style="--i:' + i + '">' + esc(t) + '</p>'; }).join('') +
+      (e.people.length ? '<div class="epi-people">' + e.people.map(function (pp) {
+        var pl = v.players.filter(function (x) { return x.name === pp.name; })[0];
+        return '<div class="epi-who">' + (pl ? avatar(pl) : '') + '<div><b>' + esc(pp.name) + '</b><span>' + esc(pp.role) + '</span></div></div>';
+      }).join('') + '</div>' : '') + '</section>';
   }
 
   function stateOf(v, c) {
@@ -1362,6 +1408,9 @@
     if (p.me.status === 'alive' && v.me.status === 'exiled' && v.phase !== 'final') {
       buzz([80, 60, 160]);
       overlay('Вы изгнаны', 'Убежище закрыло перед вами дверь');
+    } else if (v.epilogue && v.epilogue.status === 'ready' && !(p.epilogue && p.epilogue.status === 'ready')) {
+      buzz([20, 40, 20]);
+      toast('Итог партии готов');
     } else if (p.phase !== 'final' && v.phase === 'final') {
       buzz([30, 50, 30, 50, 120]);
       if (v.me.status === 'alive') overlay('Вы спасены', 'Дверь убежища закрылась за вами', true);

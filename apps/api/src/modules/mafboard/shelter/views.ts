@@ -5,6 +5,7 @@ import { pickable, playBlocker, specialOf } from './play.js'
 import type { ChooseKind, Pick } from './specials.js'
 import { demoSeatUrl } from './demo.js'
 import { turnView } from './turns.js'
+import type { EpilogueStory } from './epilogue.js'
 import { catastropheVoiceUrl } from './voice.js'
 import { SHELTER_LIMITS, type HandCard, type HandKind, type ShelterGame, type ShelterMod, type ShelterPlayer, type Trait } from './types.js'
 
@@ -64,6 +65,19 @@ export interface RequestView {
   at: number
 }
 
+export type EpilogueView =
+  | { status: 'writing' }
+  | { status: 'failed' }
+  | ({ status: 'ready' } & EpilogueStory)
+
+function epilogueView(game: ShelterGame): EpilogueView | null {
+  const e = game.epilogue
+  if (game.phase !== 'final' || !e) return null
+  if (e.status !== 'ready') return { status: e.status }
+  const { key: _key, ...story } = e
+  return story
+}
+
 interface CommonView {
   code: string
   version: number
@@ -87,6 +101,8 @@ interface CommonView {
   /** Предметы, добавленные картами, и состояние предметов убежища. */
   shelterExtra: string[]
   shelterState: ShelterGame['shelterState']
+  /** Итог партии — только в финале: пишется, готов (рассказ) или не получился. */
+  epilogue: EpilogueView | null
 }
 
 export interface HostView extends CommonView {
@@ -258,6 +274,7 @@ function common(game: ShelterGame): CommonView {
     feed: game.feed.slice(-20),
     shelterExtra: game.shelterExtra,
     shelterState: game.shelterState,
+    epilogue: epilogueView(game),
   }
 }
 
