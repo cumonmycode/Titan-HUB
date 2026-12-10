@@ -57,7 +57,9 @@ function cardText(game: ShelterGame, c: HandCard): string {
 
 function describe(game: ShelterGame, p: ShelterPlayer): string {
   const lines = p.cards.filter((c) => c.kind !== 'SPECIAL').map((c) => `  · ${HAND_TITLES[c.kind]}: ${cardText(game, c)}`)
-  return [p.name, ...lines].join('\n')
+  // Пол и возраст персонажа — прямо у имени: иначе модель угадывает их по имени игрока.
+  const bio = p.cards.find((c) => c.kind === 'BIO')
+  return [bio ? `${p.name} — персонаж: ${cardText(game, bio)}` : p.name, ...lines].join('\n')
 }
 
 function profession(game: ShelterGame, p: ShelterPlayer): string {
