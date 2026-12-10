@@ -167,6 +167,29 @@
     .cand.on { border-color: rgba(255,59,92,.8); background: rgba(255,59,92,.16); }
     .cand.on::after { content: "ваш голос"; position: absolute; right: 10px; top: 6px; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: #ffb3c1; }
     .cand.on .avatar { animation: pop 220ms var(--ease); }
+    /* Экран голосования: на время голосования он единственный — вкладки и нижняя панель скрыты */
+    body[data-phase="voting"] .tabpanel, body[data-phase="voting"] .tabbar { display: none; }
+    .vscreen { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+    .vscreen .vote-head { padding: 2px 4px 0; }
+    .vscreen .vote-head b { font-size: 15px; color: var(--muted); }
+    #vbar { display: none; }
+    body[data-phase="voting"] #vbar { display: block; animation: enter 260ms var(--ease) both; }
+    .vscreen .meter { margin: 0 4px 14px; }
+    .vlist { display: grid; gap: 10px; }
+    .vrow { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 20px; background: rgba(255,255,255,.05); border: 1.5px solid var(--line);
+      position: relative; transition: transform var(--fast) var(--ease), border-color var(--fast), background var(--fast); }
+    button.vrow:active { transform: scale(.985); }
+    .vrow.on { border-color: rgba(255,59,92,.9); background: rgba(255,59,92,.14); }
+    .vrow .vtop { display: flex; align-items: center; gap: 10px; }
+    .vrow .vname { flex: 1; min-width: 0; font-size: 17px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vrow .vtag { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .vrow.on .vtag { color: #ffb3c1; }
+    .vrow .chips { margin-top: 10px; }
+    .vrow .none { margin-top: 8px; font-size: 13px; color: var(--muted); }
+    .vbar { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 30; padding: 14px 16px; border-radius: 20px;
+      font-size: 15px; font-weight: 700; text-align: center; background: rgba(20,16,30,.97); border: 1px solid var(--line); }
+    .vbar.on { border-color: rgba(255,59,92,.7); }
+    .vbar small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 2px; }
     .tally { display: grid; gap: 8px; }
     .tally-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; font-weight: 700; }
     .tally-bar { height: 30px; border-radius: 10px; background: rgba(255,255,255,.06); position: relative; overflow: hidden; }
@@ -430,6 +453,7 @@
       <footer class="site-foot"><svg viewBox="0 0 368 339"><use href="#titan"/></svg><b>TITAN</b><span>Убежище · играем через MafBoard</span></footer>
     </div>
 
+    <div class="vbar" id="vbar" role="status"></div>
     <nav class="tabbar" role="tablist" aria-label="Разделы">
       <button type="button" role="tab" data-tab="cards" aria-selected="true"><svg><use href="#i-BAG"/></svg>Мои карты</button>
       <button type="button" role="tab" data-tab="players" aria-selected="false"><svg><use href="#i-PROF"/></svg>Игроки<i class="dot hidden"></i></button>
@@ -606,6 +630,12 @@
     prev = v;
     show('gameView');
     document.body.setAttribute('data-phase', v.phase);
+    if (v.phase === 'voting' && (!p || p.phase !== 'voting')) {
+      openSheet = null;
+      document.querySelectorAll('.sheet-back').forEach(function (b) { b.remove(); });
+      window.scrollTo(0, 0);
+    }
+    if (p && p.phase === 'voting' && v.phase !== 'voting') selectTab('cards');
     document.body.setAttribute('data-out', v.me.status === 'exiled' && v.phase !== 'final' ? '1' : '0');
     renderTop(v);
     renderStage(v, p);
@@ -716,23 +746,48 @@
     }
     if (mode.indexOf('vote') === 0 || mode.indexOf('watch') === 0) {
       var vt = v.voting;
-      $('voteCount').textContent = vt.votedCount + ' из ' + vt.votersCount;
+      $('voteCount').textContent = 'проголосовали ' + vt.votedCount + ' из ' + vt.votersCount;
       $('voteMeter').style.transform = 'scaleX(' + (vt.votersCount ? vt.votedCount / vt.votersCount : 0) + ')';
-      var cands = $('cands');
-      if (cands) {
-        var ids = (vt.candidates.length ? vt.candidates : v.players.filter(function (pl) { return pl.status === 'alive'; }).map(function (pl) { return pl.id; }))
-          .filter(function (id) { return id !== v.me.id; });
-        sync(cands, ids, function (id) { return id; },
-          function (id) { var b = el('button', 'cand'); b.type = 'button'; b.setAttribute('data-vote', id); return b; },
-          function (node, id) {
-            var pl = byId(v, id);
-            var html = avatar(pl) + '<span class="nm">' + esc(pl.name) + '</span>';
-            if (node.innerHTML !== html) node.innerHTML = html;
-            node.classList.toggle('on', v.me.myVote === id);
-            node.setAttribute('aria-pressed', v.me.myVote === id ? 'true' : 'false');
-          });
-      }
+      renderVoteList(v, mode.indexOf('vote') === 0);
     }
+  }
+
+  // Кандидаты строками: имя, кто уже проголосовал и все открытые карты — чтобы решать, не уходя с экрана.
+  function renderVoteList(v, canVote) {
+    var vt = v.voting;
+    var ids = (vt.candidates.length ? vt.candidates : v.players.filter(function (pl) { return pl.status === 'alive'; }).map(function (pl) { return pl.id; }))
+      .filter(function (id) { return id !== v.me.id; });
+    sync($('cands'), ids, function (id) { return id; },
+      function (id) {
+        var node = el(canVote ? 'button' : 'div', 'vrow', '<div class="vtop"><span class="av"></span><span class="vname"></span><span class="vtag"></span></div><div class="chips"></div><div class="none hidden">Карты ещё не открыты</div>');
+        if (canVote) { node.type = 'button'; node.setAttribute('data-vote', id); }
+        return node;
+      },
+      function (node, id) {
+        var pl = byId(v, id);
+        if (!pl) return;
+        var av = avatar(pl), avBox = node.querySelector('.av');
+        if (avBox.innerHTML !== av) avBox.innerHTML = av;
+        node.querySelector('.vname').textContent = pl.name;
+        var mine = v.me.myVote === id;
+        node.classList.toggle('on', mine);
+        if (canVote) node.setAttribute('aria-pressed', mine ? 'true' : 'false');
+        node.querySelector('.vtag').textContent = mine ? 'ваш голос' : pl.voted ? 'проголосовал' : '';
+        var open = pl.cards.filter(function (c) { return c.revealed && c.text != null; });
+        node.querySelector('.none').classList.toggle('hidden', open.length > 0);
+        sync(node.querySelector('.chips'), open, function (c) { return c.kind; },
+          function (c) { return el('div', 'chip', '<b><svg class="ico" style="width:10px;height:10px;vertical-align:-1px;margin-right:4px"><use href="#i-' + c.kind + '"/></svg><i></i></b><span></span>'); },
+          function (chip, c) {
+            chip.style.setProperty('--c', COLORS[c.kind] || '#888');
+            chip.querySelector('b > i').textContent = c.title;
+            chip.querySelector('span').textContent = cardText(c);
+          });
+      });
+    var bar = $('vbar'), target = byId(v, v.me.myVote);
+    bar.classList.toggle('on', !!target);
+    bar.innerHTML = !canVote ? 'В этом голосовании вы не голосуете<small>Экран вернётся, когда ведущий закроет голосование</small>'
+      : target ? 'Ваш голос: ' + esc(target.name) + '<small>Можно передумать, пока голосование открыто</small>'
+      : 'Нажмите на игрока, которого не пускаем<small>Голос можно поменять до конца голосования</small>';
   }
 
   function actionTemplate(v, mode) {
@@ -751,9 +806,9 @@
     }
     if (mode.indexOf('vote') === 0 || mode.indexOf('watch') === 0) {
       var re = v.voting && v.voting.revote;
-      return '<div class="vote glass"><div class="vote-head"><b>' + (re ? 'Переголосование' : 'Кого изгоняем?') + '</b><span id="voteCount"></span></div>' +
+      return '<div class="vscreen"><div class="vote-head"><b>' + (re ? 'Только между лидерами' : 'Кандидаты') + '</b><span id="voteCount"></span></div>' +
         '<div class="meter"><i id="voteMeter" style="transform:scaleX(0)"></i></div>' +
-        (mode.indexOf('vote') === 0 ? '<div class="cands" id="cands"></div>' : '<span style="color:var(--muted);font-size:14px">В этом голосовании вы не голосуете — ждём остальных</span>') + '</div>';
+        '<div class="vlist" id="cands"></div></div>';
     }
     if (mode === 'tally') {
       var t = v.verdict, max = t.tally.length ? t.tally[0].votes : 1;
