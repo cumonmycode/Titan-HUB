@@ -144,6 +144,8 @@
     .callout span { color: var(--muted); font-size: 14px; }
     .callout.hot { border-color: rgba(139,92,246,.55); box-shadow: 0 0 0 1px rgba(139,92,246,.35), 0 18px 50px rgba(76,29,149,.35); }
     .callout.hot .ico { animation: nudge 1.6s var(--ease) infinite; }
+    /* Подсказки про свои карты нужны только рядом с картами */
+    body:not([data-tab="cards"]) #action .only-cards { display: none; }
     @keyframes nudge { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(4px); } }
     .callout.red { border-color: rgba(255,59,92,.4); }
     .callout.red .ico { background: rgba(255,59,92,.18); }
@@ -198,22 +200,28 @@
     @keyframes grow { from { width: 0; } }
 
     /* Рука: все карты видны сразу, сеткой */
-    .hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    @media (min-width: 520px) { .hand { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    .hcard { --c: #888; position: relative; min-height: 112px; border-radius: 18px; padding: 11px 12px; display: flex; flex-direction: column; gap: 6px;
+    .hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 560px) { .hand { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .hcard { --c: #888; position: relative; min-height: 168px; border-radius: 20px; padding: 12px 12px 11px; display: flex; flex-direction: column; gap: 8px;
       overflow: hidden; isolation: isolate; text-align: left; cursor: pointer;
       background: #110e1a; border: 1.5px dashed color-mix(in srgb, var(--c) 40%, transparent);
       transition: transform var(--fast) var(--ease), border-color var(--mid), background var(--mid), box-shadow var(--mid); }
     .hcard:active { transform: scale(.97); }
-    .hcard .kind { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
+    .hcard .kind { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; color: var(--c);
+      padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+    .hcard .kname .ico { width: 22px; height: 22px; padding: 4px; border-radius: 8px; background: color-mix(in srgb, var(--c) 22%, transparent); }
     .hcard .kname { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
     .hcard .kname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .hcard .lk { width: 13px; height: 13px; flex: none; color: var(--muted); }
-    .hcard .txt { font-size: 15px; line-height: 1.22; font-weight: 700; letter-spacing: -.01em; color: #cfcadb;
-      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    .hcard .state { margin-top: auto; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-    .hcard.open { border: 1.5px solid var(--c); background: linear-gradient(155deg, color-mix(in srgb, var(--c) 42%, #15121f), color-mix(in srgb, var(--c) 14%, #120f1b)); }
+    .hcard .txt { font-size: 16px; line-height: 1.22; font-weight: 750; letter-spacing: -.01em; color: #b9b3c9;
+      display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+    .hcard .state { margin-top: auto; align-self: flex-start; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+      padding: 4px 8px; border-radius: 999px; background: rgba(0,0,0,.3); }
+    .hcard:not(.open) { background: repeating-linear-gradient(135deg, #120f1c 0 10px, #15111f 10px 20px); }
+    .hcard.open { border: 1.5px solid var(--c); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 46%, #15121f), color-mix(in srgb, var(--c) 12%, #110e1a) 75%);
+      box-shadow: 0 10px 28px color-mix(in srgb, var(--c) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.18); }
     .hcard.open .txt { color: #fff; }
+    .hcard.open .state { background: var(--c); color: #0b0912; }
     .hcard.open .state { color: #fff; opacity: .85; }
     .hcard.open .lk { color: #fff; }
     .hcard.can { border-color: color-mix(in srgb, var(--c) 75%, transparent); }
@@ -264,14 +272,51 @@
     .cat p { margin: 10px 0 0; font-size: 15px; }
     .cat .more { margin-top: 8px; font-size: 13px; font-weight: 700; color: #ff8aa1; }
     .cat:not(.expanded) p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    .shelter { display: grid; gap: 8px; }
-    .scard { padding: 14px 16px 14px 18px; border-radius: 18px; position: relative; background: linear-gradient(100deg, rgba(132,204,22,.16), rgba(132,204,22,.04)); border: 1px solid rgba(132,204,22,.25); }
-    .scard::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--shel); }
-    .scard b { font-size: 15px; }
-    .scard small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .shelter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .scard, .slot { min-height: 150px; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; isolation: isolate; }
+    .scard { border: 1.5px solid rgba(132,204,22,.8); background: linear-gradient(160deg, rgba(101,163,13,.55), rgba(20,32,8,.9) 75%);
+      box-shadow: 0 10px 28px rgba(101,163,13,.22), inset 0 1px 0 rgba(255,255,255,.2); }
+    .scard .sk, .slot .sk { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; color: #bef264;
+      padding-bottom: 8px; border-bottom: 1px solid rgba(190,242,100,.25); }
+    .scard .sk .ico { width: 22px; height: 22px; padding: 4px; border-radius: 8px; background: rgba(190,242,100,.18); }
+    .scard b { font-size: 16px; line-height: 1.22; font-weight: 800; }
+    .scard small { display: block; color: #d9f99d; opacity: .8; font-size: 12px; margin-top: auto; }
+    .scard .wm { position: absolute; right: -18px; bottom: -16px; width: 90px; height: 84px; fill: #bef264; opacity: .1; z-index: -1; transform: rotate(-8deg); }
     .scard.fresh { animation: enter 420ms var(--ease) both, glow 1.6s var(--ease); }
     @keyframes glow { 0% { box-shadow: 0 0 0 0 rgba(132,204,22,.6); } 100% { box-shadow: 0 0 0 14px rgba(132,204,22,0); } }
-    .slot { border: 1px dashed rgba(255,255,255,.12); border-radius: 18px; padding: 14px; color: var(--faint); font-size: 13px; font-weight: 600; }
+    .slot { border: 1.5px dashed rgba(190,242,100,.2); background: repeating-linear-gradient(135deg, #10140c 0 10px, #131810 10px 20px); color: var(--faint); font-size: 13px; font-weight: 700; }
+    .slot .sk { color: rgba(190,242,100,.45); border-color: rgba(190,242,100,.12); }
+    .slot .lock { margin: auto; display: grid; justify-items: center; gap: 6px; text-align: center; }
+    .slot .lock svg { width: 22px; height: 22px; opacity: .5; }
+
+    /* Появление карты Убежища у всех */
+    .sreveal { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; align-content: center; gap: 22px; padding: 24px;
+      background: radial-gradient(circle at 50% 42%, rgba(101,163,13,.42), rgba(7,6,14,.96) 68%); animation: ovin 260ms var(--ease) both; perspective: 1200px; }
+    .sreveal.leave { animation: ovout 220ms var(--ease) both; }
+    .sreveal .sr-eyebrow { font-size: 12px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; color: #bef264; animation: enter 400ms 150ms var(--ease) both; }
+    .sr-card { position: relative; width: min(74vw, 300px); aspect-ratio: 5 / 7; transform-style: preserve-3d;
+      animation: srfly 650ms cubic-bezier(.2,.9,.25,1.05) both, srflip 750ms 800ms cubic-bezier(.5,0,.2,1) both; }
+    @keyframes srfly { from { transform: translateY(70vh) rotate(-14deg) scale(.6); } to { transform: none; } }
+    @keyframes srflip { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+    .sr-face { position: absolute; inset: 0; border-radius: 26px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+    .sr-back { display: grid; place-items: center; align-content: center; gap: 14px; border: 2px solid rgba(190,242,100,.6);
+      background: radial-gradient(circle at 50% 45%, #22340f, #0c1206 75%); box-shadow: 0 0 60px rgba(132,204,22,.35); }
+    .sr-back .emblem { width: 110px; height: 110px; }
+    .sr-back .emblem .orbit { border-color: #84cc16; box-shadow: 0 0 34px rgba(132,204,22,.55), inset 0 0 22px rgba(132,204,22,.3); background: radial-gradient(circle, #1c2a0c 0%, #0b1105 70%); }
+    .sr-back span { font-weight: 900; letter-spacing: .4em; padding-left: .4em; font-size: 13px; color: #d9f99d; }
+    .sr-front { transform: rotateY(180deg); display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 2px solid #a3e635;
+      background: linear-gradient(160deg, #4d7c0f, #1a2b08 70%); box-shadow: 0 0 80px rgba(132,204,22,.5), inset 0 1px 0 rgba(255,255,255,.3); }
+    .sr-front .sk { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #ecfccb;
+      padding-bottom: 12px; border-bottom: 1px solid rgba(236,252,203,.3); }
+    .sr-front .sk .ico { width: 30px; height: 30px; padding: 6px; border-radius: 10px; background: rgba(236,252,203,.18); }
+    .sr-front .txt { font-size: 25px; line-height: 1.15; font-weight: 900; letter-spacing: -.02em; color: #fff; }
+    .sr-front .wm { position: absolute; right: -30px; bottom: -26px; width: 170px; height: 156px; fill: #ecfccb; opacity: .1; transform: rotate(-8deg); }
+    .sr-front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.35) 45%, transparent 60%);
+      transform: translateX(-120%); animation: shine 900ms 1500ms var(--ease) both; }
+    @keyframes shine { to { transform: translateX(120%); } }
+    .sreveal .cta { width: min(74vw, 300px); margin: 0; opacity: 0; pointer-events: none; animation: srbtn 360ms 1650ms var(--ease) forwards; background: #84cc16; color: #0b0912; }
+    @keyframes srbtn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .sreveal.ready .cta { pointer-events: auto; }
 
     /* Игроки */
     .players { display: grid; gap: 8px; }
@@ -287,12 +332,16 @@
     .pdots i { --c: #888; width: 7px; height: 11px; border-radius: 2px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
     .pdots i.o { background: var(--c); border-color: var(--c); }
     .ptag.voted { color: #ffb3c1; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
     .chips:empty { display: none; }
-    .chip { --c: #888; font-size: 13px; line-height: 1.25; padding: 7px 10px; border-radius: 12px; background: color-mix(in srgb, var(--c) 14%, transparent);
-      border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); max-width: 100%; }
+    .chip { --c: #888; display: flex; flex-direction: column; gap: 6px; min-height: 76px; font-size: 14px; line-height: 1.22; font-weight: 700; color: #fff;
+      padding: 9px 10px 10px; border-radius: 15px; border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
+      background: linear-gradient(160deg, color-mix(in srgb, var(--c) 40%, #15121f), color-mix(in srgb, var(--c) 10%, #110e1a) 80%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
     .chip b i { font-style: normal; }
-    .chip b { display: block; font-style: normal; font-size: 9px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--c); margin-bottom: 1px; }
+    .chip b { display: flex; align-items: center; font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; color: var(--c);
+      padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+    .chip b .ico { width: 12px !important; height: 12px !important; margin-right: 5px !important; }
     .chip.new { animation: chipin 420ms var(--ease) both; }
     @keyframes chipin { from { opacity: 0; transform: scale(.6) translateY(6px); } }
 
@@ -355,7 +404,7 @@
     }
   </style>
 </head>
-<body>
+<body data-tab="cards">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B49BFF"/><stop offset=".55" stop-color="#7C4DFF"/><stop offset="1" stop-color="#3B5BFF"/></linearGradient><symbol id="titan" viewBox="0 0 368 339"><polygon points="0,0 186,0 163,37 24,37"/><polygon points="36,58 150,58 126,95 60,95"/><polygon points="210,0 368,0 305,95 230,95 230,339 136,275 136,114"/></symbol><symbol id="i-BIO" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c0 7 10 11 10 18M17 3c0 7-10 11-10 18M8.5 6.5h7M8.5 17.5h7"/></symbol><symbol id="i-PROF" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/></symbol><symbol id="i-HEALTH" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h4.5l2-4.5 3 9 2.2-4.5h7.3"/></symbol><symbol id="i-HOBBY" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12,3 14.6,9 21,9.3 16,13.5 17.6,20 12,16.4 6.4,20 8,13.5 3,9.3 9.4,9"/></symbol><symbol id="i-PHOBIA" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-TRAIT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/></symbol><symbol id="i-BAG" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7M5 13h14M10 13v3h4v-3"/></symbol><symbol id="i-FACT" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v6M12 16.5h.01"/></symbol><symbol id="i-SPECIAL" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13,2 4,14 11,14 10,22 20,9 13,9"/></symbol><symbol id="i-CATASTROPHE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20.5h20z"/><path d="M12 9.5v5M12 17.5h.01"/></symbol><symbol id="i-SHELTER" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol></defs></svg>
 <div class="bg" aria-hidden="true"></div>
 <main>
@@ -794,12 +843,12 @@
         '<div class="stack" id="lobbyStack"></div></div></div>';
     }
     if (mode === 'myturn') {
-      return '<div class="callout glass hot"><div class="ico">👇</div><div><b>' + (v.me.mustProfession ? 'Карта «Профессия» — ниже' : 'Выберите карту ниже') +
+      return '<div class="callout glass hot only-cards"><div class="ico">👇</div><div><b>' + (v.me.mustProfession ? 'Откройте «Профессию»' : 'Выберите карту для раунда') +
         '</b><span>Нажмите на карту и удерживайте кнопку — её увидят все</span></div></div>';
     }
-    if (mode === 'wait') return '<div class="callout glass"><div class="ico">👀</div><div><b>Слушаем остальных</b><span>Вы уже открыли карту этого раунда</span></div></div>';
+    if (mode === 'wait') return '';
     if (mode === 'out') {
-      return '<div class="callout glass red"><div class="ico">🚪</div><div><b>Вы снаружи</b><span>' +
+      return '<div class="callout glass red only-cards"><div class="ico">🚪</div><div><b>Вы снаружи</b><span>' +
         (v.lastExiledId === v.me.id ? 'Вы голосуете, пока не изгонят следующего' : 'До финала ваши карты закрыты') + '</span></div></div>';
     }
     if (mode.indexOf('vote') === 0 || mode.indexOf('watch') === 0) {
@@ -946,6 +995,7 @@
   var seenFeed = 0, seenOpen = 0;
   function selectTab(name) {
     tab = name;
+    document.body.setAttribute('data-tab', name);
     ['cards', 'players', 'world'].forEach(function (t) { $('tab-' + t).classList.toggle('hidden', t !== name); });
     document.querySelectorAll('.tabbar button').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === name)); });
     window.scrollTo(0, 0);
@@ -1077,16 +1127,45 @@
     for (var k = v.shelter.length; k < v.shelterTotal; k++) items.push({ i: k + 100, s: null, slot: k });
     var ST = { broken: 'сломано', destroyed: 'уничтожено', fixed: 'починено' };
     sync($('shelter'), items, function (it) { return it.s ? (it.extra ? 'x' : 's') + it.i : 'slot' + it.slot; },
-      function (it) { return it.s ? el('div', 'scard') : el('div', 'slot', 'Откроется в раунде ' + (it.slot + 1)); },
+      function (it) {
+        return it.s ? el('div', 'scard')
+          : el('div', 'slot', '<div class="sk">Убежище</div><div class="lock"><svg><use href="#i-lock"/></svg>Откроется<br>в раунде ' + (it.slot + 1) + '</div>');
+      },
       function (node, it, isNew) {
         if (!it.s) return;
         var st = (v.shelterState || {})[String(it.i)] || '';
-        var html = '<b>' + esc(it.s.text) + '</b>' + (st ? '<span class="st">' + ST[st] + '</span>' : '') + (it.s.notes && it.s.notes.length ? '<small>' + esc(it.s.notes.join(' · ')) + '</small>' : '');
+        var html = '<svg class="wm" viewBox="0 0 368 339"><use href="#titan"/></svg><div class="sk"><svg class="ico"><use href="#i-SHELTER"/></svg>' + (it.extra ? 'Особое' : 'Убежище · ' + (it.i + 1)) + '</div>' +
+          '<b>' + esc(it.s.text) + '</b>' + (st ? '<span class="st">' + ST[st] + '</span>' : '') + (it.s.notes && it.s.notes.length ? '<small>' + esc(it.s.notes.join(' · ')) + '</small>' : '');
         if (node.getAttribute('data-html') !== html) { node.innerHTML = html; node.setAttribute('data-html', html); }
         node.classList.remove('broken', 'destroyed', 'fixed');
         if (st) node.classList.add(st);
         if (isNew && (it.extra || it.i >= hadShelter) && p) node.classList.add('fresh');
       });
+    if (p) v.shelter.slice(hadShelter).forEach(function (s, j) { revealShelter(s.text, hadShelter + j + 1, v.shelterTotal); });
+  }
+
+  // Новая карта Убежища: вылетает рубашкой, переворачивается, потом «Закрыть». Несколько — по очереди.
+  var shelterQueue = [];
+  function revealShelter(text, n, total) {
+    shelterQueue.push({ text: text, n: n, total: total });
+    if (shelterQueue.length === 1) showShelterCard();
+  }
+  function showShelterCard() {
+    var it = shelterQueue[0];
+    if (!it) return;
+    var o = el('div', 'sreveal',
+      '<div class="sr-eyebrow">Открыта карта убежища</div>' +
+      '<div class="sr-card"><div class="sr-face sr-back"><div class="emblem"><div class="orbit"></div><svg class="mark" viewBox="0 0 368 339"><use href="#titan" fill="#d9f99d"/></svg></div><span>УБЕЖИЩЕ</span></div>' +
+      '<div class="sr-face sr-front"><svg class="wm" viewBox="0 0 368 339"><use href="#titan"/></svg><div class="sk"><svg class="ico"><use href="#i-SHELTER"/></svg>Убежище · ' + it.n + ' из ' + it.total + '</div>' +
+      '<div class="txt">' + esc(it.text) + '</div></div></div>' +
+      '<button type="button" class="cta">Закрыть</button>');
+    document.body.appendChild(o);
+    buzz([20, 60, 20]);
+    setTimeout(function () { o.classList.add('ready'); buzz(30); }, 1550);
+    o.querySelector('.cta').addEventListener('click', function () {
+      o.classList.add('leave');
+      setTimeout(function () { o.remove(); shelterQueue.shift(); showShelterCard(); }, 220);
+    });
   }
   $('cat').addEventListener('click', function () {
     var open = $('cat').classList.toggle('expanded');
