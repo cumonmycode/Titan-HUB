@@ -7,6 +7,7 @@ import { demoSeatUrl } from './demo.js'
 import { turnView } from './turns.js'
 import type { EpilogueStory } from './epilogue.js'
 import { catastropheVoiceUrl } from './voice.js'
+import { narrationUrl } from './narration.js'
 import { SHELTER_LIMITS, type HandCard, type HandKind, type ShelterGame, type ShelterMod, type ShelterPlayer, type Trait } from './types.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -110,6 +111,8 @@ export interface HostView extends CommonView {
   catastropheHost: string
   /** Озвучка текста для ведущего (mp3 на mafboard.com; может ещё не быть выложена). */
   catastropheVoice: string
+  /** Озвучка готового итога — только ведущему. */
+  epilogueVoice: string | null
   /** голосующий → за кого (только ведущему). */
   votes: Record<string, string>
   players: PlayerSummary[]
@@ -285,6 +288,7 @@ export function hostView(game: ShelterGame, online: ReadonlySet<string>): HostVi
     role: 'host',
     catastropheHost: cat.host,
     catastropheVoice: catastropheVoiceUrl(game.deckId, game.catastrophe, cat.host),
+    epilogueVoice: narrationUrl(game),
     votes: game.voting ? effectiveVotes(game) : {},
     players: game.players.map((p) => summary(game, p, online, true)),
     requests: requestsView(game),

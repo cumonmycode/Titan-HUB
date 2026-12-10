@@ -7,6 +7,7 @@ import { ipKey, type DepsResolver, type MafboardDeps } from '../router.js'
 import { sha256, verifyAccessToken } from '../tokens.js'
 import { botIds, botsAct, startDemo } from './demo.js'
 import { epilogueKey, writeEpilogue, type EpilogueStory } from './epilogue.js'
+import { NarrationCache, narrationTag } from './narration.js'
 import { applyHost, applyPlayer, createGame, joinPlayer, type HostCommand, type PlayerCommand } from './engine.js'
 import {
   CODE_ALPHABET, commandEnvelopeSchema, helloSchema, hostCommandSchema, playerCommandSchema, ShelterClose, type Hello,
@@ -54,6 +55,8 @@ export interface ShelterHubOptions {
   random?: () => number
   /** Кто пишет итог партии (в тестах — заглушка вместо модели). */
   writeEpilogue?: (game: ShelterGame) => Promise<EpilogueStory | null>
+  /** Кто озвучивает итог (в тестах — заглушка вместо Polza). */
+  synthesizeNarration?: (story: EpilogueStory) => Promise<Buffer | null>
 }
 
 export class ShelterHub {
@@ -66,6 +69,8 @@ export class ShelterHub {
   private readonly epilogueWriter: (game: ShelterGame) => Promise<EpilogueStory | null>
   /** Итоги, которые модель пишет прямо сейчас: «код:ключ». */
   private readonly writing = new Set<string>()
+  /** Озвучка готовых итогов для ведущего. */
+  private readonly narration: NarrationCache
 
   constructor(
     private readonly resolveDeps: DepsResolver,
@@ -75,6 +80,7 @@ export class ShelterHub {
     this.now = options.now ?? Date.now
     this.random = options.random ?? Math.random
     this.epilogueWriter = options.writeEpilogue ?? ((game) => writeEpilogue(game))
+    this.narration = new NarrationCache(options.synthesizeNarration)
     this.timer = setInterval(() => this.sweep(), PING_EVERY_MS)
     this.timer.unref()
   }
@@ -301,7 +307,17 @@ export class ShelterHub {
         const current = room.game
         if (current.phase !== 'final' || epilogueKey(current) !== key || current.epilogue?.status !== 'writing') return
         this.commit(room, this.bump({ ...current, epilogue: story ? { status: 'ready', key, ...story } : { status: 'failed', key } }))
+        // Озвучку готовим сразу: к нажатию «Слушать» файл уже будет.
+        if (story) void this.narration.get(narrationTag(story), story)
       })
+  }
+
+  /** Озвучка итога по метке из адреса; null — итог другой или не озвучился. */
+  async narrationOf(code: string, tag: string): Promise<Buffer | null> {
+    const room = await this.room(code.toUpperCase())
+    const e = room?.game.epilogue
+    if (!room || room.game.phase !== 'final' || e?.status !== 'ready' || narrationTag(e) !== tag) return null
+    return this.narration.get(tag, e)
   }
 
   private bump(game: ShelterGame): ShelterGame {
