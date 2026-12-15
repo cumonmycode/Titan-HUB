@@ -13,7 +13,7 @@ import { type PlayersPayload, type ScheduleDay, type SiteConfig, type SpecialNig
 import { BUILTIN_CONTENT, mergeContent } from './content'
 
 const API_URL = process.env['SITE_API_URL'] ?? 'http://api:3001'
-const CLUB_HOST = process.env['SITE_CLUB_HOST'] ?? 'kbr.titanpos.ru'
+const CLUB_HOST = process.env['SITE_CLUB_HOST'] ?? 'kbr.mafhub.pro'
 const TIMEOUT_MS = 4000
 const REVALIDATE_SECONDS = 60
 

@@ -311,7 +311,7 @@ tgAdminRouter.patch('/chats/:id', zValidator('json', PatchSchema), async (c) => 
 tgAdminRouter.post('/chats/:id/test', zValidator('json', z.object({ threadId: Thread.optional() })), async (c) => {
   const bot = await taiBot(c.var.db)
   if (!bot) return c.json({ error: 'Бот не подключён' }, 400)
-  const sent = await bot.send(c.req.param('id'), '✅ Tai на связи. Это проверочное сообщение из Titan HUB.', { threadId: c.req.valid('json').threadId ?? null })
+  const sent = await bot.send(c.req.param('id'), '✅ Tai на связи. Это проверочное сообщение из MafHUB.', { threadId: c.req.valid('json').threadId ?? null })
   if (!sent.ok) return c.json({ error: `Telegram не принял сообщение: ${sent.error}` }, 502)
   return c.json({ ok: true })
 })

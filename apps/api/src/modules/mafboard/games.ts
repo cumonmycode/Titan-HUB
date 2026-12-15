@@ -97,7 +97,7 @@ export function validateGameUpload(
         (clubTitan && TITAN_PLAYER_ID.test(id)) ||
         (CLUB_PLAYER_ID.test(id) && clubPlayerIds.has(id.toLowerCase()))
       if (!setup.seats.every((seat) => allowed(seat.playerID))) {
-        return fail(422, 'guest_players', 'В рейтинговых играх все игроки должны быть игроками клуба: свои, из GoMafia или из Titan HUB')
+        return fail(422, 'guest_players', 'В рейтинговых играх все игроки должны быть игроками клуба: свои, из GoMafia или из MafHUB')
       }
     }
     return {
@@ -137,7 +137,7 @@ export function validateGameUpload(
     if (hostClubId !== userClubId) return fail(403, 'club_mismatch', 'Игра проведена от имени другого клуба')
     const known = (id: string) => GOMAFIA_PLAYER_ID.test(id) || (hasTitan && TITAN_PLAYER_ID.test(id))
     if (!setup.seats.every((seat) => known(seat.playerID))) {
-      return fail(422, 'guest_players', 'В рейтинговых играх все игроки должны быть из GoMafia или клуба Titan HUB')
+      return fail(422, 'guest_players', 'В рейтинговых играх все игроки должны быть из GoMafia или клуба MafHUB')
     }
   }
 

@@ -136,8 +136,8 @@ function Panel() {
         </View>
 
         <View style={styles.column}>
-          <Section title="Свет и климат" footer="Адрес и токен Home Assistant вбиваются в Titan HUB: «Управление» → «Настройки» → «Интеграции». Связь держит фоновый сервис Android — и когда экран свёрнут, и после перезагрузки. Устройства каждой кабинки выбираются в «Кабинке».">
-            <InfoRow icon={Power} label="Home Assistant" value={smart.data?.connection ? ha.text : 'Не подключён в Titan HUB'} tone={smart.data?.connection ? ha.tone : color.textTertiary} />
+          <Section title="Свет и климат" footer="Адрес и токен Home Assistant вбиваются в MafHUB: «Управление» → «Настройки» → «Интеграции». Связь держит фоновый сервис Android — и когда экран свёрнут, и после перезагрузки. Устройства каждой кабинки выбираются в «Кабинке».">
+            <InfoRow icon={Power} label="Home Assistant" value={smart.data?.connection ? ha.text : 'Не подключён в MafHUB'} tone={smart.data?.connection ? ha.tone : color.textTertiary} />
             {smart.data?.connection && haStatus !== 'connected' ? (
               <ActionRow icon={RefreshCw} label="Переподключить" hint="Не ждать следующей попытки" onPress={() => { touch(); kickHa(); }} />
             ) : null}

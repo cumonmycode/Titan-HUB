@@ -48,7 +48,7 @@ describe('пульт ТВ в кабинке', () => {
 
 describe('реклама для ТВ в кабинке', () => {
   it('QR приходит матрицей size×size', async () => {
-    const qr = await qrBits('https://titanpos.ru/residents')
+    const qr = await qrBits('https://mafhub.pro/residents')
     assert.ok(qr)
     assert.equal(qr.bits.length, qr.size * qr.size)
     assert.match(qr.bits, /^[01]+$/)

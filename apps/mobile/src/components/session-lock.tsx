@@ -132,7 +132,7 @@ export function SessionLock() {
         (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
       if (!available) return;
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Разблокировать Titan HUB',
+        promptMessage: 'Разблокировать MafHUB',
         cancelLabel: 'Отмена',
         fallbackLabel: 'Ввести код телефона',
       });

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Выложить Android-версию HUB или My Titan на сервер для самообновления.
 #
-#   bash scripts/publish-android.sh mobile ["Что нового"]   — Titan HUB  → titanpos.ru/apps/hub/
-#   bash scripts/publish-android.sh client ["Что нового"]   — My Titan   → titanpos.ru/apps/my-titan/
+#   bash scripts/publish-android.sh mobile ["Что нового"]   — Titan HUB  → mafhub.pro/apps/hub/
+#   bash scripts/publish-android.sh client ["Что нового"]   — My Titan   → mafhub.pro/apps/my-titan/
 #
 # APK берётся из apps/<app>/android/app/build/outputs/apk/release/ (собрать: npm run android:device).
 # Сначала заливается APK, потом атомарно меняется latest.json — с этого момента все
@@ -48,7 +48,7 @@ process.stdout.write(JSON.stringify({ versionCode: Number(code), versionName: na
 ' "$VERSION_CODE" "$VERSION_NAME" "$FILE" "$NOTES")
 printf '%s\n' "$MANIFEST" | "${SSH[@]}" "cat > '$REMOTE_DIR/latest.json.part' && mv '$REMOTE_DIR/latest.json.part' '$REMOTE_DIR/latest.json' && cd '$REMOTE_DIR' && ls -t $NAME-*.apk | tail -n +4 | xargs -r rm -f"
 
-URL="https://titanpos.ru/apps/$SLUG"
+URL="https://mafhub.pro/apps/$SLUG"
 echo "› Проверяю $URL/latest.json"
 curl -fsS "$URL/latest.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log("  versionCode",j.versionCode,"·",j.apk)})'
 curl -fsSI "$URL/$FILE" | grep -i "^content-type\|^content-length" | sed 's/^/  /'

@@ -45,7 +45,7 @@ export default function ClubScreen() {
       await useSession.getState().setClub({
         host: clubHost,
         slug: ctx.club?.slug ?? null,
-        name: ctx.club?.name ?? 'Titan HUB',
+        name: ctx.club?.name ?? 'MafHUB',
       });
     },
     onError: () => haptic.error(),
@@ -62,7 +62,7 @@ export default function ClubScreen() {
 
   return (
     <>
-      <Stack.Title large>Titan HUB</Stack.Title>
+      <Stack.Title large>MafHUB</Stack.Title>
       <Stack.Toolbar placement="right">
         <ToolbarButton variant="done" tintColor={colors.accent} disabled={!host || check.isPending} onPress={submit}>
           Далее
@@ -93,7 +93,7 @@ export default function ClubScreen() {
               />
               {!input.includes('.') && (
                 <Text modifiers={[foregroundStyle({ type: 'hierarchical', style: 'secondary' })]}>
-                  .titanpos.ru
+                  .mafhub.pro
                 </Text>
               )}
             </HStack>

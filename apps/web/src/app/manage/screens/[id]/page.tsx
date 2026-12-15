@@ -132,7 +132,7 @@ export default function ScreenEditorPage({ params }: { params: Promise<{ id: str
           ) : (
             <>
               <p style={{ fontSize: 12.5, color: 'var(--on-surface-variant)', margin: 0, lineHeight: 1.5 }}>
-                Подключите ТВ с телефона: Titan HUB → Управление → Экраны → «Подключить ТВ». Телефон найдёт приставку в той же Wi-Fi сети.
+                Подключите ТВ с телефона: MafHUB → Управление → Экраны → «Подключить ТВ». Телефон найдёт приставку в той же Wi-Fi сети.
                 Телевизор подключён к компьютеру с Windows — установите на компьютер Titan Screen и введите код отсюда.
               </p>
               {isOwner && <PairPcCode screen={screen} />}

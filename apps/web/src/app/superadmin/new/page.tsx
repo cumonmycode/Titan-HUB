@@ -46,7 +46,7 @@ export default function NewClubWizard() {
   const [error, setError] = useState('')
 
   // Авто-поддомен из slug, пока поле не переопределили вручную.
-  const effectiveSubdomain = subdomainTouched ? subdomain : slug ? `${slug}.titanpos.ru` : ''
+  const effectiveSubdomain = subdomainTouched ? subdomain : slug ? `${slug}.mafhub.pro` : ''
 
   function onSlugChange(v: string) {
     setSlug(v.toLowerCase().replace(/[^a-z0-9-]/g, ''))
@@ -150,7 +150,7 @@ export default function NewClubWizard() {
                   setSubdomainTouched(true)
                   setSubdomain(e.target.value.trim())
                 }}
-                placeholder="titan-club.titanpos.ru"
+                placeholder="titan-club.mafhub.pro"
                 autoComplete="off"
               />
             </SaField>

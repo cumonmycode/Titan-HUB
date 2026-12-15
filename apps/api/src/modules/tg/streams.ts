@@ -101,7 +101,7 @@ export const publishedStream = async (db: Database): Promise<Stream | null> => {
   return s?.published ? s : null
 }
 
-const SOURCE_LABEL: Record<StreamSource, string> = { mafboard: 'MafBoard', studio: 'MafBoard Studio', hub: 'Titan HUB' }
+const SOURCE_LABEL: Record<StreamSource, string> = { mafboard: 'MafBoard', studio: 'MafBoard Studio', hub: 'MafHUB' }
 
 function postText(s: Stream, live: boolean): string {
   const head = live ? `🔴 <b>Мы в эфире!</b> ${escapeHtml(s.title)}` : `⚫️ <b>Стрим завершён</b> · ${escapeHtml(s.title)}`

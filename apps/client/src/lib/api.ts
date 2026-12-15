@@ -1,4 +1,4 @@
-// HTTP-клиент приложения. Сервер — основной клуб Titan (titanpos.ru), бот входа
+// HTTP-клиент приложения. Сервер — основной клуб Titan (mafhub.pro), бот входа
 // Tai (@tigran_ai_bot). В демо-режиме запросы обслуживает lib/demo.ts без сети.
 import Constants from 'expo-constants';
 
@@ -6,7 +6,7 @@ import { demoRequest } from './demo';
 import { useSession } from './session';
 
 export const API_URL: string =
-  (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? 'https://titanpos.ru';
+  (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? 'https://mafhub.pro';
 
 export class ApiError extends Error {
   status: number;

@@ -99,7 +99,7 @@ export default function ScreensPage() {
           </div>
           <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.55, color: 'var(--on-surface-variant)' }}>
             <li>Установите на ТВ-приставку приложение Titan Menu и откройте его — на экране появится код. ТВ в кабинке с Titan TV показывает код в «Все приложения».</li>
-            <li>На телефоне в той же Wi-Fi сети откройте Titan HUB → Управление → Экраны → «Подключить ТВ».</li>
+            <li>На телефоне в той же Wi-Fi сети откройте MafHUB → Управление → Экраны → «Подключить ТВ».</li>
             <li>Выберите приставку с тем же кодом и экран, который она будет показывать.</li>
           </ol>
           <p style={{ fontSize: 12, margin: 0, color: 'var(--on-surface-variant)' }}>

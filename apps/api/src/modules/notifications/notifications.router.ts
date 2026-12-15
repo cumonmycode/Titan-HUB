@@ -393,7 +393,7 @@ notificationsRouter.post('/push/test', async (c) => {
   const user = c.get('user')
   void notify({
     type: 'test',
-    title: 'Titan HUB',
+    title: 'MafHUB',
     body: 'Тестовое уведомление 🔔',
     userId: user.sub,
   }, db, c.var.club?.id).catch(() => {})

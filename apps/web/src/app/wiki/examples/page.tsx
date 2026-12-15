@@ -12,12 +12,12 @@ export default function WikiExamples() {
 
       <h2>curl</h2>
       <Code title="Подключение">{`
-curl -X POST https://titanpos.ru/api/connect/v1/exchange \\
+curl -X POST https://mafhub.pro/api/connect/v1/exchange \\
   -H 'Content-Type: application/json' \\
   -d '{"code": "K7QM-3XPA", "service": {"name": "Рейтинг игроков"}}'
 `}</Code>
       <Code title="Поиск, один клиент, изменения">{`
-API=https://club.titanpos.ru/api/connect/v1
+API=https://club.mafhub.pro/api/connect/v1
 KEY=tcn_9fQ…
 
 curl "$API/clients?search=тигр" -H "Authorization: Bearer $KEY"

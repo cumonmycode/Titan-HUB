@@ -44,7 +44,7 @@ export default function LoginScreen() {
       {pending ? (
         <PinSetup pending={pending} />
       ) : (
-        <TelegramStep clubName={club?.name ?? 'Titan HUB'} onAuthorized={async (p, hasPin) => {
+        <TelegramStep clubName={club?.name ?? 'MafHUB'} onAuthorized={async (p, hasPin) => {
           if (hasPin) await useSession.getState().signIn(p.token, p.user);
           else setPending(p);
         }} />

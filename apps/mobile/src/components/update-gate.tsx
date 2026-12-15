@@ -64,7 +64,7 @@ function UpdateScreen({ info }: { info: UpdateInfo }) {
           </View>
           <Text style={[type.title1, styles.label, styles.centerText]} accessibilityRole="header">Доступна новая версия</Text>
           <Text style={[type.body, styles.secondary, styles.centerText]}>
-            Titan HUB {info.versionName} уже готов. Чтобы продолжить работу, обновите приложение — это займёт меньше минуты.
+            MafHUB {info.versionName} уже готов. Чтобы продолжить работу, обновите приложение — это займёт меньше минуты.
           </Text>
           {info.notes ? <Text style={[type.subhead, styles.label, styles.centerText]}>{info.notes}</Text> : null}
         </View>
@@ -83,7 +83,7 @@ function UpdateScreen({ info }: { info: UpdateInfo }) {
         >
           {busy && percent == null ? <ActivityIndicator color="#fff" /> : <Text style={[type.headline, styles.buttonText]}>{label}</Text>}
         </Pressable>
-        <Text style={[type.footnote, styles.secondary, styles.centerText]}>Если телефон спросит про установку из этого источника — разрешите её для Titan HUB.</Text>
+        <Text style={[type.footnote, styles.secondary, styles.centerText]}>Если телефон спросит про установку из этого источника — разрешите её для MafHUB.</Text>
       </View>
     </View>
   );

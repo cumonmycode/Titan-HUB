@@ -15,18 +15,18 @@ export default function WikiConnect() {
       <h2>Что сделать в своём интерфейсе</h2>
       <p>Добавьте в настройки вашего сервиса кнопку «Подключить Titan» и поле для кода. Подсказка для пользователя:</p>
       <Callout>
-        <p>Откройте Titan HUB → «Управление» → «Настройки клуба» → «Интеграции» → «Titan Connect» → «Подключить сервис». Отметьте, какие данные нужны, нажмите «Получить код» и введите его здесь. Код действует 10 минут.</p>
+        <p>Откройте MafHUB → «Управление» → «Настройки клуба» → «Интеграции» → «Titan Connect» → «Подключить сервис». Отметьте, какие данные нужны, нажмите «Получить код» и введите его здесь. Код действует 10 минут.</p>
       </Callout>
       <p>Регистр, пробелы и дефис в коде не важны: <code>k7qm 3xpa</code> и <code>K7QM-3XPA</code> — один и тот же код. После успешного обмена у клуба на экране сразу появится «Сервис подключён».</p>
 
       <h2>Обмен кода на ключ</h2>
       <Endpoint method="POST" path="/api/connect/v1/exchange" auth={false} />
       <p>
-        Отправляйте на <code>https://titanpos.ru</code>: сервер сам найдёт клуб, который выдал код. Если вы
-        знаете адрес клуба (например, <code>club.titanpos.ru</code>), можно отправить и туда.
+        Отправляйте на <code>https://mafhub.pro</code>: сервер сам найдёт клуб, который выдал код. Если вы
+        знаете адрес клуба (например, <code>club.mafhub.pro</code>), можно отправить и туда.
       </p>
       <Code title="Запрос">{`
-POST https://titanpos.ru/api/connect/v1/exchange
+POST https://mafhub.pro/api/connect/v1/exchange
 Content-Type: application/json
 
 {
@@ -40,7 +40,7 @@ Content-Type: application/json
       <Table
         head={['Поле', 'Обязательно', 'Что это']}
         rows={[
-          [<code key="c">code</code>, 'да', 'Код из Titan HUB.'],
+          [<code key="c">code</code>, 'да', 'Код из MafHUB.'],
           [<code key="n">service.name</code>, 'нет', 'Название вашего сервиса — клуб увидит его в HUB. До 80 символов.'],
           [<code key="u">service.url</code>, 'нет', 'Сайт сервиса, показывается клубу. До 300 символов, полный URL.'],
         ]}
@@ -53,7 +53,7 @@ Content-Type: application/json
   "connectionId": "3f1c2b0e-…",
   "name": "Сайт рейтинга",
   "scopes": ["clients:read", "clients:photos"],
-  "apiBase": "https://club.titanpos.ru/api/connect/v1"
+  "apiBase": "https://club.mafhub.pro/api/connect/v1"
 }
 `}</Code>
       <ul>
@@ -97,7 +97,7 @@ titan_connections
   "scopes": ["clients:read", "clients:photos"],
   "connectedAt": "2026-11-16T10:12:44.000Z",
   "club": { "name": "Titan", "slug": "club" },
-  "apiBase": "https://club.titanpos.ru/api/connect/v1"
+  "apiBase": "https://club.mafhub.pro/api/connect/v1"
 }
 `}</Code>
       <p>Права могут меняться: клуб включает и выключает их в HUB без переподключения. Перечитывайте <code>/me</code>, если вашему интерфейсу важно, какие поля сейчас доступны.</p>

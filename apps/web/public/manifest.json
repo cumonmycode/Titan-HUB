@@ -1,6 +1,6 @@
 {
-  "name": "Titan HUB",
-  "short_name": "Titan HUB",
+  "name": "MafHUB",
+  "short_name": "MafHUB",
   "description": "Кассовая система",
   "start_url": "/",
   "display": "standalone",

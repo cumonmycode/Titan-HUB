@@ -221,7 +221,7 @@ class MenuActivity : Activity(), LocalServer.Listener {
 
     override fun pair(host: String, secret: String, code: String): Pair<Int, JSONObject> {
         if (prefs.isPaired) {
-            return 409 to LocalServer.error("Приставка уже показывает экран «${prefs.screenName.orEmpty()}». Отвяжите её в Titan HUB.")
+            return 409 to LocalServer.error("Приставка уже показывает экран «${prefs.screenName.orEmpty()}». Отвяжите её в MafHUB.")
         }
         if (code != prefs.pairCode) return 403 to LocalServer.error("Код не совпадает с кодом на экране телевизора")
         return try {
@@ -278,7 +278,7 @@ class MenuActivity : Activity(), LocalServer.Listener {
 
     private fun onUnpaired() {
         if (mode != Mode.PAIRED) return
-        Log.i(TAG, "Экран отвязан в Titan HUB — показываем код")
+        Log.i(TAG, "Экран отвязан в MafHUB — показываем код")
         prefs.clearPairing()
         applyMode()
     }

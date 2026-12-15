@@ -8,7 +8,7 @@ Titan Connect — собственная интеграция Titan HUB. Чер�
 хранится и у сервиса, и у клуба (в HUB видно, кто подключён и когда ходил). Повторно подключаться
 не нужно, пока клуб не отключит сервис.
 
-Публичная вики для разработчиков — **titanpos.ru/wiki** (`apps/web/src/app/wiki/`): подключение,
+Публичная вики для разработчиков — **mafhub.pro/wiki** (`apps/web/src/app/wiki/`): подключение,
 клиенты, синхронизация, ошибки и готовые клиенты на TypeScript и Python. Код примеров лежит в
 `wiki/examples/snippets.ts` и проверялся против локального API.
 
@@ -61,7 +61,7 @@ Content-Type: application/json
   "connectionId": "…",
   "name": "Рейтинг клуба",
   "scopes": ["clients:read", "clients:photos"],
-  "apiBase": "https://club.titanpos.ru/api/connect/v1"
+  "apiBase": "https://club.mafhub.pro/api/connect/v1"
 }
 ```
 
@@ -117,7 +117,7 @@ Authorization: Bearer tcn_…
       "registeredAt": "2026-03-01T18:00:00.000Z",
       "updatedAt": "2026-11-16T12:30:05.123456Z",
       "deleted": false,
-      "photoUrl": "https://club.titanpos.ru/media/abc.jpg",
+      "photoUrl": "https://club.mafhub.pro/media/abc.jpg",
       "contacts": { "phone": "+7 900 123-45-67", "birthday": "1990-05-01", "telegram": { "id": "123", "username": "tiger" } },
       "balance": { "deposit": 1500, "bonusPoints": 120 },
       "visits": { "count": 14 }

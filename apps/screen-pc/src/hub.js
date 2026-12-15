@@ -45,7 +45,7 @@ async function request(host, path, { method = 'GET', token, body, timeoutMs = RE
   return json
 }
 
-/** «kbr.titanpos.ru», «https://kbr.titanpos.ru/» → «https://kbr.titanpos.ru». */
+/** «kbr.mafhub.pro», «https://kbr.mafhub.pro/» → «https://kbr.mafhub.pro». */
 function normalizeHost(input) {
   const raw = String(input || '').trim().replace(/\/+$/, '')
   if (!raw) return null

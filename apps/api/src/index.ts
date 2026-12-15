@@ -107,7 +107,7 @@ runMigrations()
   .then(() => migrateAllClubs())
   .then(() => {
     const server = serve({ fetch: app.fetch, port }, (info) => {
-      console.log(`🚀 Titan HUB API running on http://localhost:${info.port}`)
+      console.log(`🚀 MafHUB API running on http://localhost:${info.port}`)
     })
     // WebSocket пульта MafBoard Studio: мимо Hono и глобального cors.
     const relay = attachMafboardRelay(server as unknown as HttpServer)

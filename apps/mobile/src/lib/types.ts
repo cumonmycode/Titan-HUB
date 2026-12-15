@@ -9,7 +9,7 @@ export type SubscriptionState = 'active' | 'expiring' | 'grace' | 'expired' | 's
 
 /** GET /api/club/context — публичный, без входа. */
 export type ClubContext = {
-  /** `null` на основном домене titanpos.ru (одно-клубный режим). */
+  /** `null` на основном домене mafhub.pro (одно-клубный режим). */
   club: { slug: string; name: string } | null;
   subscription: {
     state: SubscriptionState;

@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description    = s.summary
   s.license        = 'UNLICENSED'
   s.author         = 'Titan'
-  s.homepage       = 'https://titanpos.ru'
+  s.homepage       = 'https://mafhub.pro'
   s.platforms      = { :ios => '17.0' }
   s.swift_version  = '5.9'
   s.source         = { git: '' }

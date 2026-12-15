@@ -83,6 +83,6 @@ fun AppsSheet(
 
 /** The code is what the phone shows next to this TV in Titan HUB → Экраны → «Подключить ТВ». */
 private fun hubLine(hub: HubStatus): String = when (hub) {
-    is HubStatus.Waiting -> "Titan HUB: подключите с телефона · код ${hub.code}"
-    is HubStatus.Paired -> "Titan HUB · экран «${hub.screenName}»" + if (hub.online) "" else " · нет связи"
+    is HubStatus.Waiting -> "MafHUB: подключите с телефона · код ${hub.code}"
+    is HubStatus.Paired -> "MafHUB · экран «${hub.screenName}»" + if (hub.online) "" else " · нет связи"
 }

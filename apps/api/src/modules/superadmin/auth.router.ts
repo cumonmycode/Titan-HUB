@@ -17,7 +17,7 @@
 //
 // Зеркалит проверенный в проде клубный passkey-флоу (apps/api/src/modules/auth/
 // auth.router.ts), но: challenge в Redis под префиксом `sa:`, RP_ID/ORIGIN из
-// отдельных env SUPERADMIN_WEBAUTHN_* (панель на поддомене admin.titanpos.ru),
+// отдельных env SUPERADMIN_WEBAUTHN_* (панель на поддомене admin.mafhub.pro),
 // хранилище — control-БД.
 //
 // БЕЗОПАСНОСТЬ: единый ответ при неверном логине/пароле (анти-enumeration);
@@ -53,18 +53,18 @@ import {
 } from '../../../../../packages/database/dist/control/index.js'
 
 // WebAuthn-конфиг СУПЕРАДМИНА. Панель живёт на отдельном поддомене
-// admin.titanpos.ru, поэтому RP_ID/ORIGIN отделены от клубных WEBAUTHN_*:
-//  • SA_RP_ID — РЕГИСТРИРУЕМЫЙ домен `titanpos.ru` (валиден для всех *.titanpos.ru:
-//    пасскей с rpID=titanpos.ru проходит и на admin.titanpos.ru — это поддомен).
-//  • SA_ORIGIN — фактический browser-origin панели (https://admin.titanpos.ru).
+// admin.mafhub.pro, поэтому RP_ID/ORIGIN отделены от клубных WEBAUTHN_*:
+//  • SA_RP_ID — РЕГИСТРИРУЕМЫЙ домен `mafhub.pro` (валиден для всех *.mafhub.pro:
+//    пасскей с rpID=mafhub.pro проходит и на admin.mafhub.pro — это поддомен).
+//  • SA_ORIGIN — фактический browser-origin панели (https://admin.mafhub.pro).
 //  • SA_RP_NAME — человекочитаемое имя RP (общее с клубным).
-const SA_RP_ID = process.env['SUPERADMIN_WEBAUTHN_RP_ID'] ?? process.env['WEBAUTHN_RP_ID'] ?? 'titanpos.ru'
-const SA_ORIGIN = process.env['SUPERADMIN_WEBAUTHN_ORIGIN'] ?? 'https://admin.titanpos.ru'
-const SA_RP_NAME = process.env['WEBAUTHN_RP_NAME'] ?? 'Titan HUB'
+const SA_RP_ID = process.env['SUPERADMIN_WEBAUTHN_RP_ID'] ?? process.env['WEBAUTHN_RP_ID'] ?? 'mafhub.pro'
+const SA_ORIGIN = process.env['SUPERADMIN_WEBAUTHN_ORIGIN'] ?? 'https://admin.mafhub.pro'
+const SA_RP_NAME = process.env['WEBAUTHN_RP_NAME'] ?? 'MafHUB'
 // expectedOrigin — массив (@simplewebauthn принимает string | string[]): допускаем
-// и поддомен admin.titanpos.ru, и (на переходный период) основной titanpos.ru,
+// и поддомен admin.mafhub.pro, и (на переходный период) основной mafhub.pro,
 // чтобы вход работал и со страницы /superadmin на основном домене.
-const SA_EXPECTED_ORIGINS = [SA_ORIGIN, process.env['WEBAUTHN_ORIGIN'] ?? 'https://titanpos.ru']
+const SA_EXPECTED_ORIGINS = [SA_ORIGIN, process.env['WEBAUTHN_ORIGIN'] ?? 'https://mafhub.pro']
 
 // Отдельный Redis-клиент на запрос (как в клубном auth.router.ts: getRedis()).
 function getRedis() {

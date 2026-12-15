@@ -16,7 +16,7 @@ HTTP/1.1 401 Unauthorized
 {
   "error": {
     "code": "invalid_token",
-    "message": "Ключ не действует: подключение отключено в Titan HUB или запрос ушёл не на адрес клуба (apiBase)."
+    "message": "Ключ не действует: подключение отключено в MafHUB или запрос ушёл не на адрес клуба (apiBase)."
   }
 }
 `}</Code>
@@ -41,7 +41,7 @@ HTTP/1.1 401 Unauthorized
       <Table
         head={['HTTP', 'Тело', 'Что значит']}
         rows={[
-          ['402', <code key="a">{'{"error": "subscription_required"}'}</code>, 'У клуба приостановлена подписка Titan HUB — данные временно недоступны. Повторяйте реже, например раз в час.'],
+          ['402', <code key="a">{'{"error": "subscription_required"}'}</code>, 'У клуба приостановлена подписка MafHUB — данные временно недоступны. Повторяйте реже, например раз в час.'],
           ['404', <code key="n">{'{"error": "Клуб не найден"}'}</code>, 'Адрес клуба неверный или клуб закрыт. Проверьте apiBase.'],
           ['429', <code key="b">{'{"error": "Too many requests", "retryAfter": 12}'}</code>, <span key="bd">Превышен лимит запросов. Подождите столько секунд, сколько в <code>Retry-After</code>.</span>],
           ['500', <code key="c">{'{"error": "Internal error"}'}</code>, 'Сбой на стороне Titan. Повторите с паузой.'],

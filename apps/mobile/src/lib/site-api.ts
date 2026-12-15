@@ -140,7 +140,7 @@ export async function saveSiteDomain(domain: string | null, primary: 'www' | 'ap
 /** Адрес сайта для «Открыть» и превью праздников: домен с сертификатом или зеркало. */
 export function siteUrlOf(domain: SiteDomain | undefined): string {
   if (domain?.url && domain.cert?.cert === 'active') return domain.url;
-  return domain?.mirror ?? 'https://site.titanpos.ru';
+  return domain?.mirror ?? 'https://site.mafhub.pro';
 }
 
 /* ─────────────────────────── Публикации ─────────────────────────── */

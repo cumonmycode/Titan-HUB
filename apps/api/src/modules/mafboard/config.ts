@@ -77,7 +77,7 @@ export function databaseName(url: string): string {
  * от домена клубов. Без него — общий TELEGRAM_WEBHOOK_HOST или ROOT_DOMAIN, как у ботов клубов.
  */
 export function mafboardWebhookUrl(env: NodeJS.ProcessEnv = process.env): string {
-  const host = (env['MAFBOARD_WEBHOOK_HOST'] || env['TELEGRAM_WEBHOOK_HOST'] || env['ROOT_DOMAIN'] || 'titanpos.ru')
+  const host = (env['MAFBOARD_WEBHOOK_HOST'] || env['TELEGRAM_WEBHOOK_HOST'] || env['ROOT_DOMAIN'] || 'mafhub.pro')
     .trim()
     .toLowerCase()
   return `https://${host}/api/mafboard/tg-webhook`

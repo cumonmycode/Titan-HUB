@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Delegated: Next.js 15 (App Router, `output: 'export'` — статический сайт, каждая страница отрендерена в HTML для SEO) + React 19 + Framer Motion 12, отдельное приложение `apps/site` монорепозитория Titan HUB. Раздаётся nginx-контейнером на том же сервере, что titanpos.ru; живые данные и заявки — через API Titan HUB (`/api/site/*`) на том же домене.
+Delegated: Next.js 15 (App Router, `output: 'export'` — статический сайт, каждая страница отрендерена в HTML для SEO) + React 19 + Framer Motion 12, отдельное приложение `apps/site` монорепозитория Titan HUB. Раздаётся nginx-контейнером на том же сервере, что mafhub.pro; живые данные и заявки — через API Titan HUB (`/api/site/*`) на том же домене.
 
 ## Users
 
@@ -32,7 +32,7 @@ TITAN KBR (ex Red Empire, с 2017 г.) — самое большое сообщ�
 - Мероприятия: почасовые тарифы HUB (1 ч — 5 000 ₽ … 6 ч — 18 000 ₽) и зоны (Зал, Большая кабинка, Маленькая кабинка) с почасовой ставкой. Показывать вживую из HUB.
 - Заявки на игры и мероприятия → таблица `bookings` HUB (раздел «Мероприятия → Заявки с сайта» в вебе и в приложении HUB). Сообщения о сотрудничестве и прочие обращения — тоже в HUB.
 - Контакты: +7 965 666-07-00 (телефон/WhatsApp), INFO@titanmafia.ru, Telegram @titanmafia и канал t.me/titankbr, VK vk.com/titan.nalchik, Instagram @titankbr.
-- Клиентское приложение клуба — My Titan (кэшбэк-карта, бонусы до 50 % счёта); страница-переходник `/my-titan` на titanpos.ru.
+- Клиентское приложение клуба — My Titan (кэшбэк-карта, бонусы до 50 % счёта); страница-переходник `/my-titan` на mafhub.pro.
 
 ## Capabilities and Constraints
 

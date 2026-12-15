@@ -171,7 +171,7 @@ export function ManageMenu() {
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>Управление</h1>
             <p style={{ fontSize: 12, color: 'var(--on-surface-variant)', margin: '3px 0 0' }}>
-              Titan HUB
+              MafHUB
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

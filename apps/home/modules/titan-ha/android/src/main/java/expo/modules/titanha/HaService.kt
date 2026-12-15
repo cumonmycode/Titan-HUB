@@ -159,7 +159,7 @@ class HaService : Service() {
   private fun statusText(status: String) = when (status) {
     "connected" -> "Умный дом подключён"
     "connecting" -> "Подключаемся к Home Assistant…"
-    "auth_failed" -> "Home Assistant не принял токен — проверьте его в Titan HUB"
+    "auth_failed" -> "Home Assistant не принял токен — проверьте его в MafHUB"
     "offline" -> "Нет связи с Home Assistant — переподключаемся"
     else -> "Умный дом"
   }

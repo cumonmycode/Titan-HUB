@@ -6,7 +6,7 @@
 // Без него — ROOT_DOMAIN (как раньше) плюс домены по умолчанию.
 // Модуль без зависимостей: его проверяют тесты, а clubResolver тянет control-БД.
 
-const DEFAULT_ROOT_DOMAINS = ['titanpos.ru', 'mafhub.pro'] as const
+const DEFAULT_ROOT_DOMAINS = ['mafhub.pro', 'titanpos.ru'] as const
 
 export function parseRootDomains(list: string | undefined, single: string | undefined): string[] {
   const fromList = splitDomains(list)

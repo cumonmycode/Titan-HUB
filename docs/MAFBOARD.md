@@ -225,7 +225,7 @@ MafBoard с 1.0 (22) ходит только в ручки клуба `/v1/clubs
 клуба GoMafia (владелец клуба MafBoard) вводит его в приложении — `PUT /v1/clubs/:id/titan {code}`, где `:id` — клуб
 из `UserAccount.clubs` с `role: owner`; клуб без GoMafia подключается сразу при создании (`POST /v1/clubs {code}`).
 Сервер меняет код на ключ (`POST <MAFBOARD_TITAN_CONNECT_URL>/exchange`, по умолчанию
-`https://titanpos.ru/api/connect/v1`). `apiBase` из ответа принимается только на домене этого адреса или его
+`https://mafhub.pro/api/connect/v1`). `apiBase` из ответа принимается только на домене этого адреса или его
 поддомене. Подключение принадлежит клубу MafBoard: ключ хранится в `mb_clubs.titan_link` шифротекстом тем же
 ключом, что секреты студии, и в приложение не уходит. Ручки клуба — основные; прежние `POST/DELETE /v1/me/titan`,
 `GET /v1/titan/players` и `PUT/DELETE /v1/titan/players/:id/gomafia` с 4в отвечают 426 `update_required`

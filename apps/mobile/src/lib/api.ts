@@ -6,7 +6,7 @@ import { hostOrigin, useSession } from './session';
 /**
  * Клиент API Titan HUB.
  *
- * Клуб выбирается хостом: `https://<slug>.titanpos.ru/api/...`. Токен — Bearer.
+ * Клуб выбирается хостом: `https://<slug>.mafhub.pro/api/...`. Токен — Bearer.
  * Ответы об ошибках приходят как `{ error: string }` или как ошибка zod
  * `{ success: false, error: { issues } }`; nginx может отдать HTML или текст.
  */

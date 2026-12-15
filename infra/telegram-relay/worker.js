@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Шлюз Telegram для сервера в РФ (Cloudflare Worker на tg.titanpos.ru и tg.mafboard.com).
+// Шлюз Telegram для сервера в РФ (Cloudflare Worker на tg.mafhub.pro и tg.mafboard.com).
 //
 // Сервер в РФ не достаёт api.telegram.org, а Telegram может не достучаться до
 // сервера в РФ. Cloudflare доступен обоим, поэтому Worker работает посредником:
@@ -31,7 +31,7 @@ const MEDIA_PATH = /^\/media\/smm-[\w.-]+$/
 const WEBHOOK_PATH = /^\/api\/(tg\/poll-webhook\/[A-Za-z0-9-]+|mafboard\/tg-webhook)$/
 const MAFBOARD_WEBHOOK = '/api/mafboard/tg-webhook'
 
-/** Сервер для входящего вебхука: у MafBoard свой домен, у ботов клубов — titanpos.ru. */
+/** Сервер для входящего вебхука: у MafBoard свой домен, у ботов клубов — mafhub.pro. */
 function webhookOrigin(pathname, env) {
   if (pathname === MAFBOARD_WEBHOOK && env.MAFBOARD_ORIGIN_HOST) return env.MAFBOARD_ORIGIN_HOST
   return env.ORIGIN_HOST

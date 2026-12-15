@@ -5,7 +5,7 @@
 //
 // Цели:
 //   • Быстрый путь для основного/служебного домена — БЕЗ обращения к control-БД
-//     (см. isDefaultHost): поведение на titanpos.ru идентично прежнему синглтону.
+//     (см. isDefaultHost): поведение на mafhub.pro идентично прежнему синглтону.
 //   • Кэш host→клуб с коротким TTL, чтобы не бить control-БД на каждый запрос
 //     (кэшируем и «нет такого клуба» = null, чтобы не долбить БД промахами).
 //
@@ -29,7 +29,7 @@ import { rootDomainOf, subdomainOf } from './rootDomains.js'
 import { getClubDb } from '@titan/database'
 import type { Database } from '@titan/database'
 
-// Базовые домены платформы (titanpos.ru и mafhub.pro на время переезда — lib/rootDomains.ts).
+// Базовые домены платформы (mafhub.pro и mafhub.pro на время переезда — lib/rootDomains.ts).
 // На них (и служебных поддоменах) — дефолтный синглтон.
 
 // Служебные поддомены первого уровня (НЕ клубы): admin → суперадмин-контур,
@@ -83,7 +83,7 @@ export function normalizeHost(rawHost: string | undefined | null): string {
     const colon = h.indexOf(':')
     if (colon !== -1) h = h.slice(0, colon)
   }
-  // Завершающая точка в FQDN ('club.titanpos.ru.') — нормализуем.
+  // Завершающая точка в FQDN ('club.mafhub.pro.') — нормализуем.
   if (h.endsWith('.')) h = h.slice(0, -1)
   return h
 }
@@ -102,7 +102,7 @@ function isIpAddress(host: string): boolean {
  * БЕЗ обращения к control-БД. Сюда относятся:
  *   • пусто;
  *   • localhost / IP-адрес (dev, прямой доступ по адресу);
- *   • ровно базовый домен (titanpos.ru) и www.<base>;
+ *   • ровно базовый домен (mafhub.pro) и www.<base>;
  *   • служебные поддомены (admin.<base> — суперадмин).
  *
  * Возвращает true ⇒ middleware должен поставить синглтон и НЕ ходить в control-БД.

@@ -1,4 +1,4 @@
-// Обновление Android-версии My Titan без магазина: сервер (titanpos.ru/apps/my-titan/latest.json,
+// Обновление Android-версии My Titan без магазина: сервер (mafhub.pro/apps/my-titan/latest.json,
 // выкладывает scripts/publish-android.sh) знает последнюю версию. Если она новее
 // установленной, приложение не пускает дальше экрана «Обновите приложение»: скачивает
 // APK и открывает системную установку. Сервер недоступен — работаем как есть (без сети
@@ -8,7 +8,7 @@ import { DownloadTask, File, Paths } from 'expo-file-system';
 import { getContentUriAsync } from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 
-const UPDATE_BASE = 'https://titanpos.ru/apps/my-titan/';
+const UPDATE_BASE = 'https://mafhub.pro/apps/my-titan/';
 const CHECK_TIMEOUT_MS = 10_000;
 const FLAG_GRANT_READ_URI_PERMISSION = 1;
 const APK_MIME = 'application/vnd.android.package-archive';

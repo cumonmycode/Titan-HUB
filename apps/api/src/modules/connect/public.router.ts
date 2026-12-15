@@ -97,7 +97,7 @@ connectPublicRouter.post('/exchange', async (c) => {
   const result = await consumeCode(target.db, codeHash, service)
   if (!result) {
     await recordExchangeFail(ip)
-    return fail(c, 400, 'invalid_code', 'Код неверный, уже использован или истёк. Получите новый в Titan HUB.')
+    return fail(c, 400, 'invalid_code', 'Код неверный, уже использован или истёк. Получите новый в MafHUB.')
   }
   await dropCodeRoute(codeHash)
 
@@ -124,7 +124,7 @@ const requireConnectToken = createMiddleware<ConnectEnv>(async (c, next) => {
   if (!isConnectToken(token)) return fail(c, 401, 'unauthorized', 'Нужен заголовок Authorization: Bearer tcn_…')
   const connection = await findByToken(c.var.db, sha256(token))
   if (!connection) {
-    return fail(c, 401, 'invalid_token', 'Ключ не действует: подключение отключено в Titan HUB или запрос ушёл не на адрес клуба (apiBase).')
+    return fail(c, 401, 'invalid_token', 'Ключ не действует: подключение отключено в MafHUB или запрос ушёл не на адрес клуба (apiBase).')
   }
   c.set('connection', connection)
   // Учёт использования не должен задерживать или ронять ответ.
@@ -222,7 +222,7 @@ const StreamSchema = z.object({
 })
 
 connectPublicRouter.post('/streams', async (c) => {
-  if (!c.var.connection.scopes.includes('streams:publish')) return fail(c, 403, 'scope_required', 'Нужно право streams:publish — включите «Стримы» у подключения в Titan HUB.')
+  if (!c.var.connection.scopes.includes('streams:publish')) return fail(c, 403, 'scope_required', 'Нужно право streams:publish — включите «Стримы» у подключения в MafHUB.')
   const parsed = StreamSchema.safeParse(await c.req.json().catch(() => null))
   if (!parsed.success) return fail(c, 400, 'invalid_request', parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '))
   const body = parsed.data

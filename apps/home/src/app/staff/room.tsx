@@ -49,7 +49,7 @@ export default function RoomSetupScreen() {
   if (!staffUnlocked()) return <Redirect href="/staff" />;
 
   const waiting = status === 'auth_failed'
-    ? 'Home Assistant не принял токен — проверьте его в Titan HUB → Интеграции'
+    ? 'Home Assistant не принял токен — проверьте его в MafHUB → Интеграции'
     : status === 'offline' ? 'Нет связи с Home Assistant — проверьте адрес и Wi-Fi планшета' : 'Подключаемся к Home Assistant…';
 
   return (

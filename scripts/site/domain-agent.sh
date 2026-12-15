@@ -24,7 +24,7 @@ CONF="$CONF_DIR/club-site.conf"
 SSL_DIR="$ROOT/nginx/ssl"
 WEBROOT="$ROOT/nginx/acme"
 # Сайт клуба ходит в API клуба с этим Host (по нему API выбирает БД клуба).
-CLUB_HOST="${SITE_CLUB_HOST:-kbr.titanpos.ru}"
+CLUB_HOST="${SITE_CLUB_HOST:-kbr.mafhub.pro}"
 DNS_SERVER="77.88.8.8"
 
 exec 9>/tmp/site-domain-agent.lock

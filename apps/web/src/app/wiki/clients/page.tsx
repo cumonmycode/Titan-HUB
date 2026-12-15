@@ -37,7 +37,7 @@ export default function WikiClients() {
   "updatedAt": "2026-11-16T12:30:05.123456Z",
   "deleted": false,
 
-  "photoUrl": "https://club.titanpos.ru/media/abc.jpg",
+  "photoUrl": "https://club.mafhub.pro/media/abc.jpg",
   "contacts": {
     "phone": "+7 900 123-45-67",
     "birthday": "1990-05-01",

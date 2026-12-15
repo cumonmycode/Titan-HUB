@@ -32,7 +32,7 @@ export interface TgClub {
   id: string | null
   /** Пространство ключей Redis клуба (как c.var.club?.id ?? 'main'). */
   key: string
-  /** Публичный хост клуба: kbr.titanpos.ru — для внутренних вызовов API и ссылок. */
+  /** Публичный хост клуба: kbr.mafhub.pro — для внутренних вызовов API и ссылок. */
   host: string
   name: string
   db: Database
@@ -41,7 +41,7 @@ export interface TgClub {
 
 const TOKEN_TTL_MS = 60_000
 const CLUB_TTL_MS = 5 * 60_000
-const ROOT_DOMAIN = () => (process.env['ROOT_DOMAIN'] || 'titanpos.ru').toLowerCase()
+const ROOT_DOMAIN = () => (process.env['ROOT_DOMAIN'] || 'mafhub.pro').toLowerCase()
 
 const tokens = new WeakMap<Database, { token: string | null; at: number }>()
 

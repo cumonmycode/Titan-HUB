@@ -37,14 +37,14 @@ const CATALOG: Product[] = [
   {
     id: 'titan_connect', name: 'Titan Connect', icon: 'hub', color: '#8B5CF6',
     blurb: 'Данные клиентов для ваших сервисов',
-    about: 'Своя интеграция Titan HUB: сайт рейтинга, бот турниров, CRM получают ники, имена, фото и другие данные клиентов клуба. Подключение одноразовым кодом — сервис вводит его один раз и дальше работает без повторной настройки, пока вы его не отключите.',
+    about: 'Своя интеграция MafHUB: сайт рейтинга, бот турниров, CRM получают ники, имена, фото и другие данные клиентов клуба. Подключение одноразовым кодом — сервис вводит его один раз и дальше работает без повторной настройки, пока вы его не отключите.',
     kind: 'connect',
     fields: [],
   },
   {
     id: 'poll_bot', name: 'Tai — бот клуба', icon: 'smart_toy', color: '#8B5CF6',
     blurb: 'Один Telegram-бот на всё',
-    about: 'Tai — виртуальный администратор клуба в Telegram: опросы и команды @all / @tvari в чатах, рабочий чат персонала, вход в My Titan и Titan HUB, уведомления клиентам и сотрудникам, разговор с гостями текстом и голосом.',
+    about: 'Tai — виртуальный администратор клуба в Telegram: опросы и команды @all / @tvari в чатах, рабочий чат персонала, вход в My Titan и MafHUB, уведомления клиентам и сотрудникам, разговор с гостями текстом и голосом.',
     kind: 'keys',
     fields: [{ key: 'poll_bot_token', label: 'Токен бота', type: 'password', placeholder: '123456:ABC-DEF…', hint: 'Откройте @BotFather в Telegram → /newbot (или /token у готового бота) → скопируйте токен вида 123456:ABC… Затем добавьте бота в чаты клуба и сделайте администратором.' }],
   },
@@ -125,7 +125,7 @@ const CATALOG: Product[] = [
       { key: 'atol_password', label: 'Пароль интеграции', type: 'password', placeholder: 'Пароль API', hint: 'Там же → пароль API интеграции.' },
       { key: 'atol_group_code', label: 'Код группы ККТ', type: 'text', placeholder: 'Напр. ABC_group', hint: 'Кабинет АТОЛ → группы ККТ → код группы, к которой привязана касса.' },
       { key: 'atol_inn', label: 'ИНН', type: 'text', placeholder: 'ИНН организации', hint: 'ИНН вашей организации/ИП (как в кассе).' },
-      { key: 'atol_payment_address', label: 'Адрес расчётов', type: 'text', placeholder: 'titanpos.ru или адрес точки', hint: 'Место расчётов: сайт или физический адрес точки (как зарегистрировано в ФНС).' },
+      { key: 'atol_payment_address', label: 'Адрес расчётов', type: 'text', placeholder: 'mafhub.pro или адрес точки', hint: 'Место расчётов: сайт или физический адрес точки (как зарегистрировано в ФНС).' },
       { key: 'atol_company_email', label: 'E-mail компании', type: 'text', placeholder: 'shop@example.ru', hint: 'E-mail отправителя чеков (для копий чеков от ОФД).' },
       { key: 'atol_sno', label: 'СНО (режим налогообложения)', type: 'text', placeholder: 'usn_income', hint: 'Один из: osn, usn_income, usn_income_outcome, envd, esn, patent. Если не уверены — usn_income (УСН «доходы»).', optional: true },
     ],
@@ -174,9 +174,9 @@ const CATALOG: Product[] = [
     ],
   },
   {
-    id: 'home_assistant_hub', name: 'Home Assistant · Titan HUB', icon: 'lightbulb', color: '#18BCF2', kind: 'keys',
+    id: 'home_assistant_hub', name: 'Home Assistant · MafHUB', icon: 'lightbulb', color: '#18BCF2', kind: 'keys',
     blurb: 'Свет и кондиционеры всех помещений на кассе',
-    about: 'Кассир включает свет и кондиционеры в коридоре, кабинках, зале и туалете прямо с главной кассы приложения Titan HUB: шторка вытягивается сверху. Телефон или iPad подключается к Home Assistant сам, по Wi-Fi клуба. Помещения и их устройства настраиваются в приложении: «Управление» → «Настройки клуба» → «Интеграции» → «Home Assistant» — там же можно ввести адрес и токен. Токен отдельный от планшетов Titan Home: его можно отозвать, не трогая кабинки.',
+    about: 'Кассир включает свет и кондиционеры в коридоре, кабинках, зале и туалете прямо с главной кассы приложения MafHUB: шторка вытягивается сверху. Телефон или iPad подключается к Home Assistant сам, по Wi-Fi клуба. Помещения и их устройства настраиваются в приложении: «Управление» → «Настройки клуба» → «Интеграции» → «Home Assistant» — там же можно ввести адрес и токен. Токен отдельный от планшетов Titan Home: его можно отозвать, не трогая кабинки.',
     fields: [
       { key: 'hub_ha_url', label: 'Адрес', type: 'text', placeholder: 'http://192.168.1.50:8123', hint: 'Можно не заполнять, если адрес тот же, что у Home Assistant для Titan Home. Для работы вне клуба подойдёт внешний https-адрес (например, Nabu Casa).', optional: true },
       { key: 'hub_ha_token', label: 'Долгосрочный токен', type: 'password', placeholder: 'eyJhbGciOi…', hint: 'Home Assistant → профиль пользователя → «Безопасность» → «Долгосрочные токены доступа» → «Создать токен». Лучше от отдельного пользователя без прав администратора.' },

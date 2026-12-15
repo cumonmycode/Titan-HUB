@@ -377,7 +377,7 @@ export default function AboutPage() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <a
-              href="https://titanpos.ru/privacy"
+              href="https://mafhub.pro/privacy"
               target="_blank"
               rel="noopener noreferrer"
               style={{ ...CARD_INNER, display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', cursor: 'pointer', transition: 'background 0.15s, border-color 0.15s' }}
@@ -389,13 +389,13 @@ export default function AboutPage() {
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--on-surface)' }}>Политика конфиденциальности</p>
-                <p style={{ fontSize: 11, color: 'var(--on-surface-variant)', margin: '2px 0 0' }}>titanpos.ru/privacy</p>
+                <p style={{ fontSize: 11, color: 'var(--on-surface-variant)', margin: '2px 0 0' }}>mafhub.pro/privacy</p>
               </div>
               <Icon name="open_in_new" size={18} color="var(--on-surface-variant)" />
             </a>
 
             <a
-              href="https://titanpos.ru/terms"
+              href="https://mafhub.pro/terms"
               target="_blank"
               rel="noopener noreferrer"
               style={{ ...CARD_INNER, display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', cursor: 'pointer', transition: 'background 0.15s, border-color 0.15s' }}
@@ -407,7 +407,7 @@ export default function AboutPage() {
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontSize: 14, fontWeight: 600, margin: 0, color: 'var(--on-surface)' }}>Пользовательское соглашение</p>
-                <p style={{ fontSize: 11, color: 'var(--on-surface-variant)', margin: '2px 0 0' }}>titanpos.ru/terms</p>
+                <p style={{ fontSize: 11, color: 'var(--on-surface-variant)', margin: '2px 0 0' }}>mafhub.pro/terms</p>
               </div>
               <Icon name="open_in_new" size={18} color="var(--on-surface-variant)" />
             </a>

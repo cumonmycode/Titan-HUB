@@ -18,7 +18,7 @@ npm run pick && npm run fetch          # фото: подбор и скачив�
 npm run build                          # dist/<id>.html + media/
 node src/render.js posters             # dist/posters/<id>.png → сжать в JPG (sips/ffmpeg)
 node src/render.js frames /tmp/fr 0.9,2,7 city   # кадры моушна для проверки
-bash ../../scripts/publish-screen-ads.sh         # → titanpos.ru/apps/ads/
+bash ../../scripts/publish-screen-ads.sh         # → mafhub.pro/apps/ads/
 ```
 
 Движение — без отскоков (expo/power), быстрые входы и медленная «камера» по фото до конца.

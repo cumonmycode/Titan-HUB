@@ -28,8 +28,8 @@ import {
 } from './settings.js'
 import { rootDomainOf } from '../../lib/rootDomains.js'
 
-const ROOT_DOMAIN = (process.env['ROOT_DOMAIN'] || 'titanpos.ru').toLowerCase()
-const SITE_MIRROR = process.env['SITE_MIRROR_URL'] || 'https://site.titanpos.ru'
+const ROOT_DOMAIN = (process.env['ROOT_DOMAIN'] || 'mafhub.pro').toLowerCase()
+const SITE_MIRROR = process.env['SITE_MIRROR_URL'] || 'https://site.mafhub.pro'
 const DNS_SERVERS = ['77.88.8.8', '8.8.8.8']
 const DNS_TIMEOUT_MS = 3000
 

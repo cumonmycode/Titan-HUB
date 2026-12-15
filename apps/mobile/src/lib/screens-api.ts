@@ -201,7 +201,7 @@ export function variantNow(screen: Pick<Screen, 'appearance' | 'lightFrom' | 'da
 
 /** Миниатюра темы: public/tv-themes/<тема>-<вид>.jpg на сайте клуба. */
 export function themeThumbUrl(key: string, variant: ThemeVariant): string {
-  return `${hostOrigin(useSession.getState().club?.host ?? 'titanpos.ru')}/tv-themes/${key}-${variant}.jpg`;
+  return `${hostOrigin(useSession.getState().club?.host ?? 'mafhub.pro')}/tv-themes/${key}-${variant}.jpg`;
 }
 
 /** Скорость анимации появления элемента показа. */
@@ -274,10 +274,10 @@ export function deviceStatus(s: Pick<Screen, 'paired' | 'online' | 'lastSeenAt'>
   return { label: `Не в сети · ${ago}`, color: '#FF9500' };
 }
 
-/** Адрес показа экрана, например `https://kbr.titanpos.ru/screen/<id>`. */
+/** Адрес показа экрана, например `https://kbr.mafhub.pro/screen/<id>`. */
 /** Страница экрана; с темой и видом — предпросмотр без смены выбора. */
 export function screenPageUrl(id: string, theme?: string, variant?: ThemeVariant): string {
-  const host = useSession.getState().club?.host ?? 'titanpos.ru';
+  const host = useSession.getState().club?.host ?? 'mafhub.pro';
   const query = [theme ? `theme=${theme}` : '', variant ? `variant=${variant}` : ''].filter(Boolean).join('&');
   return `${hostOrigin(host)}/screen/${id}${query ? `?${query}` : ''}`;
 }
@@ -413,7 +413,7 @@ export async function reorderSlides(screenId: string, items: { id: string; sortO
 
 /** Карточка-приглашение в клиентское приложение My Titan (веб-версия на поддомене клуба). */
 export function myTitanSlide(): SlideInput {
-  const host = useSession.getState().club?.host ?? 'titanpos.ru';
+  const host = useSession.getState().club?.host ?? 'mafhub.pro';
   return {
     placement: 'band',
     kind: 'card',

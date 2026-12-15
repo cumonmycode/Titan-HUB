@@ -46,13 +46,13 @@ function body<T extends z.ZodTypeAny>(schema: T) {
 function titanFailure(c: Context, error: unknown) {
   if (error instanceof TitanConnectError) {
     if (error.code === 'invalid_token') {
-      return fail(c, 409, 'titan_revoked', 'Клуб отключил MafBoard в Titan HUB. Получите новый код и подключите клуб заново')
+      return fail(c, 409, 'titan_revoked', 'Клуб отключил MafBoard в MafHUB. Получите новый код и подключите клуб заново')
     }
     if (error.code === 'invalid_code') return fail(c, 422, 'invalid_code', error.message)
     if (error.code === 'too_many_attempts') return fail(c, 429, 'rate_limited', error.message)
-    if (error.code === 'scope_required') return fail(c, 409, 'titan_scope_required', 'В Titan HUB у подключения MafBoard не включены «Стримы» (Интеграции → Titan Connect)')
+    if (error.code === 'scope_required') return fail(c, 409, 'titan_scope_required', 'В MafHUB у подключения MafBoard не включены «Стримы» (Интеграции → Titan Connect)')
   }
-  return fail(c, 502, 'titan_unavailable', 'Titan HUB не отвечает, попробуйте позже')
+  return fail(c, 502, 'titan_unavailable', 'MafHUB не отвечает, попробуйте позже')
 }
 
 export function tokenOf(c: Context<MafboardEnv>, link: TitanLinkState): string | null {
@@ -75,7 +75,7 @@ export async function exchangeTitanCode(c: Context<MafboardEnv>, code: string): 
     return titanFailure(c, error)
   }
   const apiBase = trustedApiBase(exchange.apiBase, deps.config.titanConnectUrl)
-  if (!apiBase) return fail(c, 502, 'titan_unavailable', 'Titan HUB вернул адрес клуба вне домена Titan — подключение отменено')
+  if (!apiBase) return fail(c, 502, 'titan_unavailable', 'MafHUB вернул адрес клуба вне домена Titan — подключение отменено')
   const clubName = await deps.titan.clubName(apiBase, exchange.accessToken).catch(() => null)
   return {
     apiBase,
@@ -150,7 +150,7 @@ export function registerTitanRoutes(router: Hono<MafboardEnv>, requireUser: Midd
 function clubTitanLink(c: Context<MafboardEnv>): TitanLinkState | Response {
   const membership = membershipOf(c)
   if (membership instanceof Response) return membership
-  return membership.titan ?? fail(c, 409, 'titan_not_linked', 'К клубу не подключён Titan HUB')
+  return membership.titan ?? fail(c, 409, 'titan_not_linked', 'К клубу не подключён MafHUB')
 }
 
 async function respondRoster(c: Context<MafboardEnv>, link: TitanLinkState): Promise<Response> {

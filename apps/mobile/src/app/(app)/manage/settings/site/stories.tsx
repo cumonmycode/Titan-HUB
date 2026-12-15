@@ -23,7 +23,7 @@ export default function SiteStoriesScreen() {
   const router = useRouter();
   const stories = useSiteStories();
   const domain = useSiteDomain();
-  const mirror = domain.data?.mirror ?? 'https://site.titanpos.ru';
+  const mirror = domain.data?.mirror ?? 'https://site.mafhub.pro';
 
   if (!stories.data) {
     return (

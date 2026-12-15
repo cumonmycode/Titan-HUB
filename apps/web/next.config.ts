@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@titan/ui', '@titan/types'],
   images: {
     remotePatterns: [
+      { protocol: 'https', hostname: 'mafhub.pro' },
       { protocol: 'https', hostname: 'titanpos.ru' },
     ],
   },

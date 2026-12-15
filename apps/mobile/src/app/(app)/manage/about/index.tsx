@@ -94,9 +94,9 @@ export default function AboutScreen() {
       <Stack.Title>О системе</Stack.Title>
       <Host style={{ flex: 1 }} useViewportSizeMeasurement>
         <Form modifiers={[refreshable(refresh)]}>
-          <Section footer={<Text>Titan HUB · касса для клубов «Мафии»</Text>}>
+          <Section footer={<Text>MafHUB · касса для клубов «Мафии»</Text>}>
             <VStack alignment="leading" spacing={2}>
-              <Text modifiers={[font({ textStyle: 'title2', weight: 'bold' }), primary]}>{context.data?.club?.name ?? club?.name ?? 'Titan HUB'}</Text>
+              <Text modifiers={[font({ textStyle: 'title2', weight: 'bold' }), primary]}>{context.data?.club?.name ?? club?.name ?? 'MafHUB'}</Text>
               <Text modifiers={[secondary]}>{club?.host ?? context.data?.club?.slug ?? ''}</Text>
             </VStack>
           </Section>

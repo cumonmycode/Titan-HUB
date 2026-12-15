@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Выложить установщик Titan Screen (Windows) на сервер:
-#   https://titanpos.ru/apps/screen/TitanScreen-Setup.exe        — всегда последняя версия (ссылка в HUB)
-#   https://titanpos.ru/apps/screen/TitanScreen-Setup-<версия>.exe
+#   https://mafhub.pro/apps/screen/TitanScreen-Setup.exe        — всегда последняя версия (ссылка в HUB)
+#   https://mafhub.pro/apps/screen/TitanScreen-Setup-<версия>.exe
 #
 # Сборка: cd apps/screen-pc && npm ci && npm run dist:win  (на Mac тоже — Wine не нужен).
 set -euo pipefail
@@ -23,6 +23,6 @@ scp -q -i "$SSH_KEY" -o IdentitiesOnly=yes -o BatchMode=yes "$EXE" "$SSH_HOST:$R
 # Сначала файл версии, потом атомарно — «последняя»; храним три последние версии.
 "${SSH[@]}" "cd '$REMOTE_DIR' && mv '$FILE.part' '$FILE' && cp '$FILE' TitanScreen-Setup.exe.part && mv TitanScreen-Setup.exe.part TitanScreen-Setup.exe && ls -t TitanScreen-Setup-*.exe | tail -n +4 | xargs -r rm -f"
 
-URL="https://titanpos.ru/apps/screen/TitanScreen-Setup.exe"
+URL="https://mafhub.pro/apps/screen/TitanScreen-Setup.exe"
 curl -fsSI "$URL" | grep -i "^content-length" | sed 's/^/  /'
 echo "✓ Titan Screen $VERSION: $URL"

@@ -80,7 +80,7 @@ final class TitanCallManager: NSObject, PKPushRegistryDelegate, CXProviderDelega
         completion()
       } else {
         // Звонок уже погас у нас (отклонили / истёк) — всё равно обязаны сообщить CallKit.
-        report(uuid: uuid, name: "Titan HUB") { [weak self] in
+        report(uuid: uuid, name: "MafHUB") { [weak self] in
           self?.provider.reportCall(with: uuid, endedAt: Date(), reason: .answeredElsewhere)
           completion()
         }
@@ -89,7 +89,7 @@ final class TitanCallManager: NSObject, PKPushRegistryDelegate, CXProviderDelega
     }
 
     calls[uuid] = data
-    let caller = (data["caller"] as? String) ?? "Titan HUB"
+    let caller = (data["caller"] as? String) ?? "MafHUB"
     let subtitle = data["subtitle"] as? String
     let name = subtitle.map { "\(caller): \($0)" } ?? caller
     report(uuid: uuid, name: String(name.prefix(80))) { completion() }

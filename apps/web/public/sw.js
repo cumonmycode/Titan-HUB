@@ -79,7 +79,7 @@ self.addEventListener('push', (event) => {
   } catch (e) {
     payload = {}
   }
-  const title = payload.title || 'Titan HUB'
+  const title = payload.title || 'MafHUB'
   const body = payload.body || ''
   const url = payload.url || '/'
   // Группировка на уровне ОС «по объекту»: один и тот же объект (groupKey) заменяет

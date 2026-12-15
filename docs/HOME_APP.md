@@ -4,7 +4,7 @@
 
 - **Код:** `apps/home` (свой `npm`, исключён из pnpm-воркспейса и Docker-контекста)
 - **Android:** пакет `ru.titan.home`, только Android (`platforms: ["android"]`)
-- **Сервер:** клуб по поддомену, как в Titan HUB (`kbr` → `kbr.titanpos.ru`)
+- **Сервер:** клуб по поддомену, как в Titan HUB (`kbr` → `kbr.mafhub.pro`)
 - **Сборка:** `npm run android:device` (Release APK, подпись debug-ключом — для своих планшетов), `EXPO_PUBLIC_LOCAL_STACK=1` — сборка для локального стенда
 - **Версия 2.0** (2026-10) — полный рефакторинг: новый интерфейс «стекло», поток событий вместо опросов, работа без сети. План и замеры — [HOME_REFACTOR_PLAN.md](HOME_REFACTOR_PLAN.md).
 

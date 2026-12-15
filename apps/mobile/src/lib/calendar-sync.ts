@@ -26,7 +26,7 @@ const WINDOW_FORWARD_DAYS = 180;
 const marker = (eventId: string) => `titan-event:${eventId}`;
 const markerOf = (notes: string | null | undefined) => /titan-event:([0-9a-f-]{36})/i.exec(notes ?? '')?.[1] ?? null;
 
-const calendarTitle = () => `Titan HUB · ${useSession.getState().club?.name ?? 'клуб'}`;
+const calendarTitle = () => `MafHUB · ${useSession.getState().club?.name ?? 'клуб'}`;
 
 /** Длительность по умолчанию, если у мероприятия не указан конец. */
 const DEFAULT_HOURS = 4;
@@ -91,7 +91,7 @@ async function clubCalendar(): Promise<Calendar.ExpoCalendar | null> {
   // его синхронизация считает лишним и удаляет при следующем обмене с сервером.
   const source =
     Platform.OS === 'android'
-      ? { isLocalAccount: true, name: 'Titan HUB', type: 'LOCAL' }
+      ? { isLocalAccount: true, name: 'MafHUB', type: 'LOCAL' }
       : calendars.find((c) => c.allowsModifications && c.source)?.source;
   try {
     return await Calendar.createCalendar({
@@ -99,7 +99,7 @@ async function clubCalendar(): Promise<Calendar.ExpoCalendar | null> {
       color: CALENDAR_COLOR,
       entityType: Calendar.EntityTypes.EVENT,
       name: title,
-      ownerAccount: 'Titan HUB',
+      ownerAccount: 'MafHUB',
       accessLevel: Calendar.CalendarAccessLevel.OWNER,
       ...(source ? { sourceId: 'id' in source ? source.id : undefined, source } : {}),
     });

@@ -135,9 +135,9 @@ export const developerGuide = (apiBase: string) =>
     '   передайте ?cursor=… — придут только изменённые и удалённые (deleted: true).',
     `4. GET ${apiBase}/me — права подключения; POST ${apiBase}/token/rotate — сменить ключ.`,
     '',
-    'Ответ 401 invalid_token — подключение отключили в Titan HUB, нужен новый код.',
+    'Ответ 401 invalid_token — подключение отключили в MafHUB, нужен новый код.',
   ].join('\n');
 
 /** Текст для «Поделиться»: код и куда его ввести. */
 export const shareText = (name: string, code: string, apiBase: string) =>
-  `Код подключения к Titan HUB для «${name}»: ${code}\nДействует 10 минут, вводится один раз.\nAPI: ${apiBase}/exchange`;
+  `Код подключения к MafHUB для «${name}»: ${code}\nДействует 10 минут, вводится один раз.\nAPI: ${apiBase}/exchange`;

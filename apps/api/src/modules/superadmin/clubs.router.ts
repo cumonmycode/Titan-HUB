@@ -386,7 +386,7 @@ superadminClubsRouter.post(
         body: JSON.stringify({
           paymentMethod: 2,
           paymentDetails: { amount, currency: 'RUB' },
-          description: `Titan HUB · подписка «${club.name}» · ${period}`,
+          description: `MafHUB · подписка «${club.name}» · ${period}`,
           // payload помечаем как подписочный платёж (для будущего авто-продления по вебхуку).
           payload: `sub:${club.id}:${period}`,
         }),

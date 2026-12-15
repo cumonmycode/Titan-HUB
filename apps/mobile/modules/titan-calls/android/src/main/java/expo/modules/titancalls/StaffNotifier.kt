@@ -40,7 +40,7 @@ data class StaffCall(
     fun fromJson(json: JSONObject) = StaffCall(
       callId = json.optString("callId"),
       kind = json.optString("kind"),
-      caller = json.optString("caller").ifBlank { "Titan HUB" },
+      caller = json.optString("caller").ifBlank { "MafHUB" },
       subtitle = json.optString("subtitle"),
       checkId = json.optString("checkId").takeIf { it.isNotBlank() && it != "null" },
       spaceId = json.optString("spaceId").takeIf { it.isNotBlank() && it != "null" },
@@ -51,7 +51,7 @@ data class StaffCall(
     fun fromIntent(intent: Intent) = StaffCall(
       callId = intent.getStringExtra("callId") ?: "",
       kind = intent.getStringExtra("kind") ?: "",
-      caller = intent.getStringExtra("caller") ?: "Titan HUB",
+      caller = intent.getStringExtra("caller") ?: "MafHUB",
       subtitle = intent.getStringExtra("subtitle") ?: "",
       checkId = intent.getStringExtra("checkId"),
       spaceId = intent.getStringExtra("spaceId"),
@@ -132,7 +132,7 @@ object StaffNotifier {
     val notification = NotificationCompat.Builder(context, ALERTS_CHANNEL)
       .setSmallIcon(R.drawable.titan_staff_notification)
       .setColor(ACCENT)
-      .setContentTitle(json.optString("title").ifBlank { "Titan HUB" })
+      .setContentTitle(json.optString("title").ifBlank { "MafHUB" })
       .setContentText(json.optString("body"))
       .setStyle(NotificationCompat.BigTextStyle().bigText(json.optString("body")))
       .setCategory(if (type == "chat_message") NotificationCompat.CATEGORY_MESSAGE else NotificationCompat.CATEGORY_EVENT)

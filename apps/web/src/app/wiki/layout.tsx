@@ -1,5 +1,5 @@
 /**
- * Вики для разработчиков (titanpos.ru/wiki): как встроить данные клиентов Titan в свой
+ * Вики для разработчиков (mafhub.pro/wiki): как встроить данные клиентов Titan в свой
  * проект через Titan Connect. Публичная, без входа и без меню кассы (lib/publicRoutes).
  */
 import type { Metadata } from 'next'
@@ -10,7 +10,7 @@ import s from './wiki.module.css'
 
 export const metadata: Metadata = {
   title: { default: 'Titan Connect — вики для разработчиков', template: '%s · Titan Connect' },
-  description: 'Как подключить свой сервис к Titan HUB: одноразовый код, ключ доступа, клиенты клуба, синхронизация, ошибки и примеры кода.',
+  description: 'Как подключить свой сервис к MafHUB: одноразовый код, ключ доступа, клиенты клуба, синхронизация, ошибки и примеры кода.',
 }
 
 export default function WikiLayout({ children }: { children: ReactNode }) {

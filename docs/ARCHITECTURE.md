@@ -71,7 +71,7 @@ AI-ответов. MinIO — объектное хранилище для изо
   │  HTTP/REST (NEXT_PUBLIC_API_URL = /api)
   │  SSE (EventSource /api/pos/checks/:id/events, /api/notifications/stream)
   ▼
-nginx (titanpos.ru:443)
+nginx (mafhub.pro:443)
   ├── /api/* → titan-api:3001
   ├── /wallet/* → titan-wallet:3002
   └── /* → titan-web:3000
@@ -867,7 +867,7 @@ deploy.sh:
   4. scripts/backup-db.sh (pg_dump перед миграциями)
   5. docker compose up -d (поднимает контейнеры; api применяет миграции при старте)
   6. nginx -s reload
-  7. curl https://titanpos.ru/api/health → проверка
+  7. curl https://mafhub.pro/api/health → проверка
 ```
 
 **Сервисы docker-compose:**

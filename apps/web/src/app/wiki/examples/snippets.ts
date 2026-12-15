@@ -5,7 +5,7 @@
 
 export const TS_CLIENT = `
 // titan-connect.ts — Node.js 18+ (встроенный fetch), без зависимостей.
-const EXCHANGE_URL = 'https://titanpos.ru/api/connect/v1/exchange'
+const EXCHANGE_URL = 'https://mafhub.pro/api/connect/v1/exchange'
 
 export type TitanConnection = { apiBase: string; accessToken: string; connectionId: string; scopes: string[] }
 
@@ -109,7 +109,7 @@ export const PY_CLIENT = `
 import time
 import requests
 
-EXCHANGE_URL = "https://titanpos.ru/api/connect/v1/exchange"
+EXCHANGE_URL = "https://mafhub.pro/api/connect/v1/exchange"
 
 
 class TitanError(Exception):
@@ -131,7 +131,7 @@ def _check(res):
 
 
 def connect(code, service_name):
-    """Код из Titan HUB -> {'apiBase', 'accessToken', 'connectionId', 'scopes', ...}."""
+    """Код из MafHUB -> {'apiBase', 'accessToken', 'connectionId', 'scopes', ...}."""
     res = requests.post(EXCHANGE_URL, json={"code": code, "service": {"name": service_name}}, timeout=15)
     return _check(res)
 

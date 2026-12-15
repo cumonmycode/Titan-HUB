@@ -1,7 +1,7 @@
 <!-- generated-by: gsd-doc-writer -->
 # Деплой и операции — Titan HUB
 
-Продакшн: **https://titanpos.ru** — PWA-кассовая система, работающая на VPS через Docker Compose.
+Продакшн: **https://mafhub.pro** — PWA-кассовая система, работающая на VPS через Docker Compose.
 
 ---
 
@@ -30,10 +30,10 @@
 | Хостинг | VPS <!-- VERIFY: провайдер и характеристики сервера (RAM, CPU) --> |
 | Директория проекта | `/opt/titan-hub` |
 | Директория бэкапов | `/opt/backups` |
-| Основной домен | `titanpos.ru` |
-| Суперадмин-панель | `admin.titanpos.ru` |
-| Клуб-поддомены | `*.titanpos.ru` (напр. `kbr.titanpos.ru`) |
-| TLS-сертификаты | `/opt/titan-hub/nginx/ssl/` (fullchain.pem + privkey.pem — основной; admin-fullchain.pem + admin-privkey.pem — admin-поддомен; wildcard-fullchain.pem + wildcard-privkey.pem — *.titanpos.ru) |
+| Основной домен | `mafhub.pro` |
+| Суперадмин-панель | `admin.mafhub.pro` |
+| Клуб-поддомены | `*.mafhub.pro` (напр. `kbr.mafhub.pro`) |
+| TLS-сертификаты | `/opt/titan-hub/nginx/ssl/` (fullchain.pem + privkey.pem — основной; admin-fullchain.pem + admin-privkey.pem — admin-поддомен; wildcard-fullchain.pem + wildcard-privkey.pem — *.mafhub.pro) |
 
 ### Сервисы Docker Compose
 
@@ -66,40 +66,40 @@
 
 nginx слушает порты 80/443 на хосте и обслуживает три виртуальных хоста:
 
-**`titanpos.ru` (основное клубное приложение):**
+**`mafhub.pro` (основное клубное приложение):**
 
 ```
-titanpos.ru/              → web:3000     (Next.js, HTML no-cache)
-titanpos.ru/api/          → api:3001     (rate limit 30 r/s, burst 50)
-titanpos.ru/api/auth/login → api:3001   (жёсткий rate limit 5 r/min, burst 10)
-titanpos.ru/api/system/update → api:3001 (SSE, no-buffering, timeout 600s)
-titanpos.ru/media/        → minio:9000  (runtime-resolver, бакет titan-hub, кеш 30d)
-titanpos.ru/wallet/       → wallet:3002 (^~ приоритет над regex, basePath /wallet)
-titanpos.ru/wallet        → wallet:3002 (точный match)
-titanpos.ru/_next/static/ → web:3000   (immutable cache)
+mafhub.pro/              → web:3000     (Next.js, HTML no-cache)
+mafhub.pro/api/          → api:3001     (rate limit 30 r/s, burst 50)
+mafhub.pro/api/auth/login → api:3001   (жёсткий rate limit 5 r/min, burst 10)
+mafhub.pro/api/system/update → api:3001 (SSE, no-buffering, timeout 600s)
+mafhub.pro/media/        → minio:9000  (runtime-resolver, бакет titan-hub, кеш 30d)
+mafhub.pro/wallet/       → wallet:3002 (^~ приоритет над regex, basePath /wallet)
+mafhub.pro/wallet        → wallet:3002 (точный match)
+mafhub.pro/_next/static/ → web:3000   (immutable cache)
 /wallet/_next/static/     → wallet:3002 (immutable cache)
-/superadmin               → 301 → admin.titanpos.ru
+/superadmin               → 301 → admin.mafhub.pro
 ```
 
-**`admin.titanpos.ru` (суперадмин-панель — изолированный контур):**
+**`admin.mafhub.pro` (суперадмин-панель — изолированный контур):**
 
 ```
-admin.titanpos.ru/            → 301 → /superadmin
-admin.titanpos.ru/superadmin  → web:3000  (HTML no-cache)
-admin.titanpos.ru/api/superadmin/ → api:3001 (rate limit 30 r/s)
-admin.titanpos.ru/_next/static/ → web:3000 (immutable cache)
-admin.titanpos.ru/* (прочее)  → 301 → /superadmin
+admin.mafhub.pro/            → 301 → /superadmin
+admin.mafhub.pro/superadmin  → web:3000  (HTML no-cache)
+admin.mafhub.pro/api/superadmin/ → api:3001 (rate limit 30 r/s)
+admin.mafhub.pro/_next/static/ → web:3000 (immutable cache)
+admin.mafhub.pro/* (прочее)  → 301 → /superadmin
 ```
 
-Клубное приложение (POS, /dashboard, /media и т.п.) на `admin.titanpos.ru` недоступно — весь посторонний трафик редиректится на панель.
+Клубное приложение (POS, /dashboard, /media и т.п.) на `admin.mafhub.pro` недоступно — весь посторонний трафик редиректится на панель.
 
-**`*.titanpos.ru` (клуб-поддомены арендаторов):**
+**`*.mafhub.pro` (клуб-поддомены арендаторов):**
 
 ```
-*.titanpos.ru/api/          → api:3001  (Host $host → tenantContext резолвит клуб)
-*.titanpos.ru/api/auth/login → api:3001 (жёсткий rate limit 5 r/min)
-*.titanpos.ru/media/        → minio:9000 (runtime-resolver)
-*.titanpos.ru/              → web:3000   (HTML no-cache)
+*.mafhub.pro/api/          → api:3001  (Host $host → tenantContext резолвит клуб)
+*.mafhub.pro/api/auth/login → api:3001 (жёсткий rate limit 5 r/min)
+*.mafhub.pro/media/        → minio:9000 (runtime-resolver)
+*.mafhub.pro/              → web:3000   (HTML no-cache)
 ```
 
 Критично: `proxy_set_header Host $host` пробрасывается во все proxy_pass на api — по поддомену tenantContext определяет, данными какого клуба оперировать.
@@ -142,8 +142,8 @@ nano .env
 mkdir -p nginx/ssl
 # Получить и скопировать сертификаты (см. раздел «TLS-сертификаты»):
 #   nginx/ssl/fullchain.pem + privkey.pem         (основной домен)
-#   nginx/ssl/admin-fullchain.pem + admin-privkey.pem  (admin.titanpos.ru)
-#   nginx/ssl/wildcard-fullchain.pem + wildcard-privkey.pem  (*.titanpos.ru)
+#   nginx/ssl/admin-fullchain.pem + admin-privkey.pem  (admin.mafhub.pro)
+#   nginx/ssl/wildcard-fullchain.pem + wildcard-privkey.pem  (*.mafhub.pro)
 
 # 4. Создать директорию для бэкапов
 mkdir -p /opt/backups
@@ -221,7 +221,7 @@ tail -f /opt/titan-hub/deploy.log
      он продолжает обращаться к старому (уже не существующему) адресу.
      nginx -s reload — zero-downtime (без разрыва текущих соединений).
 
-9. curl -sf https://titanpos.ru/api/health
+9. curl -sf https://mafhub.pro/api/health
    → Финальная проверка через публичный эндпоинт (через nginx).
      Порт api (3001) не публикуется на хост напрямую.
 ```
@@ -274,7 +274,7 @@ touch apps/api/src/migrations/sql/054_my_change.sql
 
 ## Провижининг нового клуба (database-per-club)
 
-Titan HUB переходит на архитектуру database-per-club: каждый арендатор получает отдельную PostgreSQL-базу (`club_<slug>`) и поддомен (`<slug>.titanpos.ru`). Контрольный реестр клубов хранится в `titan_control`.
+Titan HUB переходит на архитектуру database-per-club: каждый арендатор получает отдельную PostgreSQL-базу (`club_<slug>`) и поддомен (`<slug>.mafhub.pro`). Контрольный реестр клубов хранится в `titan_control`.
 
 ### Состояние
 
@@ -300,8 +300,8 @@ docker compose exec -T postgres psql -U titan -d club_<slug> < \
 
 # 5. Сидинг: вечерние типы, дефолтные app_settings, bootstrap-владелец.
 # 6. Записать клуб в control-plane (titan_control).
-# 7. Добавить DNS A-запись <slug>.titanpos.ru → IP сервера.
-#    nginx wildcard-блок (*.titanpos.ru) подхватит поддомен автоматически.
+# 7. Добавить DNS A-запись <slug>.mafhub.pro → IP сервера.
+#    nginx wildcard-блок (*.mafhub.pro) подхватит поддомен автоматически.
 ```
 
 ### Обновление baseline.sql
@@ -403,15 +403,15 @@ docker compose -f /opt/titan-hub/docker-compose.yml restart nginx
 0 3 * * * bash /opt/titan-hub/scripts/renew-ssl.sh >> /var/log/titan-ssl.log 2>&1
 ```
 
-nginx поддерживает ACME-вызов через `/.well-known/acme-challenge/` на HTTP-блоке `admin.titanpos.ru` и `*.titanpos.ru` (webroot — `/var/www/certbot`). На `titanpos.ru` HTTP-блок делает прямой `301 → HTTPS` без ACME-поддержки <!-- VERIFY: подтвердить, нужен ли webroot для основного домена или renewal идёт без webroot -->.
+nginx поддерживает ACME-вызов через `/.well-known/acme-challenge/` на HTTP-блоке `admin.mafhub.pro` и `*.mafhub.pro` (webroot — `/var/www/certbot`). На `mafhub.pro` HTTP-блок делает прямой `301 → HTTPS` без ACME-поддержки <!-- VERIFY: подтвердить, нужен ли webroot для основного домена или renewal идёт без webroot -->.
 
 В `nginx/ssl/` должны находиться три пары сертификатов:
 
 | Файлы | Для домена |
 |-------|-----------|
-| `fullchain.pem` / `privkey.pem` | `titanpos.ru` |
-| `admin-fullchain.pem` / `admin-privkey.pem` | `admin.titanpos.ru` |
-| `wildcard-fullchain.pem` / `wildcard-privkey.pem` | `*.titanpos.ru` |
+| `fullchain.pem` / `privkey.pem` | `mafhub.pro` |
+| `admin-fullchain.pem` / `admin-privkey.pem` | `admin.mafhub.pro` |
+| `wildcard-fullchain.pem` / `wildcard-privkey.pem` | `*.mafhub.pro` |
 
 ---
 
@@ -430,7 +430,7 @@ docker compose up -d web
 docker exec titan-nginx nginx -s reload
 
 # Проверка
-curl -sf https://titanpos.ru/api/health && echo "OK"
+curl -sf https://mafhub.pro/api/health && echo "OK"
 ```
 
 Аналогично для других сервисов: `api`, `wallet`, `bot-admin`, `bot-wallet`.
@@ -458,7 +458,7 @@ curl -sf https://titanpos.ru/api/health && echo "OK"
 Порт `3001` (api) намеренно не прописан в `ports:` в `docker-compose.yml`. Прямой доступ к API снаружи Docker-сети невозможен. Healthcheck в `deploy.sh` проверяет публичный эндпоинт через nginx:
 
 ```bash
-curl -sf https://titanpos.ru/api/health
+curl -sf https://mafhub.pro/api/health
 ```
 
 Проверить API напрямую из хоста нельзя без `docker exec` или входа в сеть контейнеров.
@@ -503,7 +503,7 @@ Redis запущен с `--appendonly yes` — переживает переза
 
 ### 8. Клуб-поддомены и Host-заголовок
 
-API резолвит клуба по поддомену из `Host`-заголовка (`tenantContext`). **Критично:** все proxy_pass на api в блоке `*.titanpos.ru` должны содержать `proxy_set_header Host $host;`. Без этого заголовка все поддомены обращались бы к данным одного клуба.
+API резолвит клуба по поддомену из `Host`-заголовка (`tenantContext`). **Критично:** все proxy_pass на api в блоке `*.mafhub.pro` должны содержать `proxy_set_header Host $host;`. Без этого заголовка все поддомены обращались бы к данным одного клуба.
 
 ### 9. Логи Docker ограничены по размеру
 
@@ -527,7 +527,7 @@ logging:
 
 ```bash
 # Публичный (через nginx):
-curl -sf https://titanpos.ru/api/health
+curl -sf https://mafhub.pro/api/health
 
 # Из docker-сети (например, изнутри другого контейнера):
 curl http://api:3001/health
@@ -605,7 +605,7 @@ docker exec titan-nginx nginx -s reload
 
 ### Восстановление после полного сбоя
 
-<!-- VERIFY: процедура восстановления на новом сервере (IP, DNS-запись titanpos.ru) -->
+<!-- VERIFY: процедура восстановления на новом сервере (IP, DNS-запись mafhub.pro) -->
 
 Общий порядок:
 1. Развернуть новый VPS, клонировать репозиторий в `/opt/titan-hub`.

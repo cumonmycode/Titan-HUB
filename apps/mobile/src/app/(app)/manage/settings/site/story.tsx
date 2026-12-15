@@ -47,7 +47,7 @@ function StoryForm({ original }: { original: Story | null }) {
   const router = useRouter();
   const domain = useSiteDomain();
   const { width } = useWindowDimensions();
-  const mirror = domain.data?.mirror ?? 'https://site.titanpos.ru';
+  const mirror = domain.data?.mirror ?? 'https://site.mafhub.pro';
   const [draft, setDraft] = useState<StoryDraft>(() => (original ? draftOfStory(original) : EMPTY_STORY));
   const [slugTouched, setSlugTouched] = useState(!!original);
   const [stats, setStats] = useState<string[]>(() => (original?.stats ?? []).map((s) => `${s.value} ${s.label}`));

@@ -28,7 +28,7 @@ export const clubs = pgTable('clubs', {
   name: text('name').notNull(),
   // Имя пер-клубной app-БД (database-per-club): к ней подключается рантайм клуба.
   dbName: text('db_name').notNull().unique(),
-  // Поддомен клуба (напр. club.titanpos.ru). Опционален, но уникален если задан.
+  // Поддомен клуба (напр. club.mafhub.pro). Опционален, но уникален если задан.
   subdomain: text('subdomain').unique(),
   // Жизненный цикл арендатора: active | suspended | deleted.
   status: text('status').notNull().default('active'),

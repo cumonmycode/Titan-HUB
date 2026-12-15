@@ -340,6 +340,14 @@ describe('trustedApiBase', () => {
     assert.equal(trustedApiBase('https://titanpos.ru/api/connect/v1/', root), 'https://titanpos.ru/api/connect/v1')
     assert.equal(trustedApiBase('https://club.titanpos.ru/api/connect/v1', root), 'https://club.titanpos.ru/api/connect/v1')
   })
+  it('принимает клубы на обоих доменах MafHUB, с какого бы адреса ни шёл обмен', () => {
+    const hub = 'https://mafhub.pro/api/connect/v1'
+    assert.equal(trustedApiBase('https://club.mafhub.pro/api/connect/v1', hub), 'https://club.mafhub.pro/api/connect/v1')
+    assert.equal(trustedApiBase('https://club.titanpos.ru/api/connect/v1', hub), 'https://club.titanpos.ru/api/connect/v1')
+    assert.equal(trustedApiBase('https://club.mafhub.pro/api/connect/v1', root), 'https://club.mafhub.pro/api/connect/v1')
+    assert.equal(trustedApiBase('https://evilmafhub.pro/api', hub), null)
+    assert.equal(trustedApiBase('https://mafhub.pro.evil.com/api', hub), null)
+  })
   it('отклоняет чужие домены, http и похожие имена', () => {
     assert.equal(trustedApiBase('https://eviltitanpos.ru/api', root), null)
     assert.equal(trustedApiBase('http://club.titanpos.ru/api', root), null)

@@ -22,7 +22,7 @@
 [![Turborepo](https://img.shields.io/badge/Turborepo-EF4444?style=for-the-badge&logo=turborepo&logoColor=white)](https://turbo.build)
 [![pnpm](https://img.shields.io/badge/pnpm_11-F69220?style=for-the-badge&logo=pnpm&logoColor=white)](https://pnpm.io)
 
-**Продакшн: [https://titanpos.ru](https://titanpos.ru)**
+**Продакшн: [https://mafhub.pro](https://mafhub.pro)**
 
 </div>
 
@@ -583,7 +583,7 @@ bash scripts/deploy.sh
 6. `docker compose up -d --remove-orphans`
 7. Миграции применяются автоматически при старте `api`-контейнера
 8. `docker exec titan-nginx nginx -s reload` — обновление upstream-IP после пересоздания контейнеров
-9. Healthcheck: `curl -sf https://titanpos.ru/api/health`
+9. Healthcheck: `curl -sf https://mafhub.pro/api/health`
 
 **nginx** стартует только после перехода `api` в состояние `healthy` (healthcheck ждёт завершения миграций) — исключает окно 502 при холодном старте.
 

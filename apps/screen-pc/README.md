@@ -20,7 +20,7 @@
 
 ## Подключение
 
-1. Скачать и установить: <https://titanpos.ru/apps/screen/TitanScreen-Setup.exe>
+1. Скачать и установить: <https://mafhub.pro/apps/screen/TitanScreen-Setup.exe>
    (установщик сам добавит правило брандмауэра для порта 8788).
 2. Либо **с телефона**: HUB → Управление → Экраны → «Подключить ТВ» — телефон найдёт
    компьютер в той же сети по коду на его экране;
@@ -37,7 +37,7 @@ npm ci
 npm test                 # выбор монитора, разбор потока, адрес клуба
 npm start                # запуск из исходников (автозапуск при этом не включается)
 npm run dist:win         # → dist/TitanScreen-Setup-<версия>.exe (на Mac тоже, без Wine)
-bash ../../scripts/publish-screen-pc.sh   # на titanpos.ru/apps/screen/
+bash ../../scripts/publish-screen-pc.sh   # на mafhub.pro/apps/screen/
 ```
 
 Новая версия — поднять `version` в `package.json`. Подписи кода нет: Windows SmartScreen

@@ -87,11 +87,11 @@ services:
       # первом старте. Модуль включается, когда в .env заданы MAFBOARD_JWT_SECRET и
       # MAFBOARD_APP_LINK_BASE (см. docs/MAFBOARD.md).
       MAFBOARD_DATABASE_URL: postgresql://titan:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/mafboard
-      # WebAuthn суперадмина: панель на поддомене admin.titanpos.ru. RP_ID —
-      # регистрируемый домен titanpos.ru (валиден для всех *.titanpos.ru),
+      # WebAuthn суперадмина: панель на поддомене admin.mafhub.pro. RP_ID —
+      # регистрируемый домен mafhub.pro (валиден для всех *.mafhub.pro),
       # ORIGIN — фактический origin панели. Отделены от клубных WEBAUTHN_*.
-      SUPERADMIN_WEBAUTHN_ORIGIN: https://admin.titanpos.ru
-      SUPERADMIN_WEBAUTHN_RP_ID: titanpos.ru
+      SUPERADMIN_WEBAUTHN_ORIGIN: https://admin.mafhub.pro
+      SUPERADMIN_WEBAUTHN_RP_ID: mafhub.pro
       REDIS_URL: redis://redis:6379
       # Хранилище загрузок (MinIO) — соседний контейнер сервиса minio. В .env для
       # локальной разработки стоит localhost: внутри контейнера API это пустой адрес,
@@ -172,7 +172,7 @@ services:
     mem_limit: 384m
     environment:
       SITE_API_URL: http://api:3001
-      SITE_CLUB_HOST: kbr.titanpos.ru
+      SITE_CLUB_HOST: kbr.mafhub.pro
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/robots.txt').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
       interval: 15s

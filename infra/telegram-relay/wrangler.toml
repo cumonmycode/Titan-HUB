@@ -5,11 +5,13 @@ main = "worker.js"
 compatibility_date = "2026-09-01"
 workers_dev = false
 routes = [
+  { pattern = "tg.mafhub.pro", custom_domain = true },
+  # Старый адрес — пока на него смотрят вебхуки и TELEGRAM_API_ROOT старых настроек.
   { pattern = "tg.titanpos.ru", custom_domain = true },
   # Вебхук бота MafBoard (MAFBOARD_WEBHOOK_HOST на сервере). Зона mafboard.com — в этом же аккаунте Cloudflare.
   { pattern = "tg.mafboard.com", custom_domain = true },
 ]
 
 [vars]
-ORIGIN_HOST = "titanpos.ru"
+ORIGIN_HOST = "mafhub.pro"
 MAFBOARD_ORIGIN_HOST = "api.mafboard.com"

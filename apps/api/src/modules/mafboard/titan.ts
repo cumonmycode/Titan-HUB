@@ -63,11 +63,14 @@ const PAGE_SIZE = 200
 const MAX_PAGES = 10
 const ROSTER_TTL_MS = 5 * 60_000
 const SERVICE = { name: 'MafBoard', url: 'https://mafboard.com' }
-const UNAVAILABLE = 'Titan HUB не отвечает, попробуйте позже'
+const UNAVAILABLE = 'MafHUB не отвечает, попробуйте позже'
+
+/** Домены MafHUB, которым MafBoard доверяет адрес клуба из ответа обмена. */
+const TITAN_ROOTS = ['mafhub.pro', 'titanpos.ru'] as const
 
 /** Адрес Titan Connect для обмена кода. Код с любого клуба принимает основной домен Titan. */
 export function titanConnectUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return (env['MAFBOARD_TITAN_CONNECT_URL']?.trim() || 'https://titanpos.ru/api/connect/v1').replace(/\/+$/, '')
+  return (env['MAFBOARD_TITAN_CONNECT_URL']?.trim() || 'https://mafhub.pro/api/connect/v1').replace(/\/+$/, '')
 }
 
 /**
@@ -82,7 +85,9 @@ export function trustedApiBase(apiBase: string, connectUrl: string): string | nu
     const host = url.hostname.toLowerCase()
     const local = root === 'localhost' || root === '127.0.0.1'
     if (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) return null
-    if (host !== root && !host.endsWith(`.${root}`)) return null
+    // Клубы MafHUB живут на mafhub.pro и (до конца переезда) на titanpos.ru — оба домена свои.
+    const roots = new Set([root, ...TITAN_ROOTS])
+    if (![...roots].some((r) => host === r || host.endsWith(`.${r}`))) return null
     if (url.username || url.password || url.search || url.hash) return null
     return url.toString().replace(/\/+$/, '')
   } catch {
@@ -137,7 +142,7 @@ export function liveTitanConnect(connectUrl: string = titanConnectUrl()): TitanC
       })) as Record<string, unknown> | null
       const accessToken = text(payload?.['accessToken'])
       const apiBase = text(payload?.['apiBase'])
-      if (!payload || !accessToken || !apiBase) throw new TitanConnectError('unavailable', 'Titan HUB вернул неожиданный ответ')
+      if (!payload || !accessToken || !apiBase) throw new TitanConnectError('unavailable', 'MafHUB вернул неожиданный ответ')
       const scopes = Array.isArray(payload['scopes']) ? payload['scopes'].filter((s): s is string => typeof s === 'string') : []
       return { accessToken, apiBase, scopes, connectionId: text(payload['connectionId']) ?? '' }
     },

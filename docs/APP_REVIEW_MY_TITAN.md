@@ -48,7 +48,7 @@ My Titan is the companion app for guests of Titan, an offline game club in Russi
 - Telegram Bot API — confirms sign-in and registration (the user taps "Yes" in the club's bot).
 - Apple Push Notification service — notifications about bonuses, payments and the club.
 - Faster Payments System (SBP) via the club's acquiring bank and payment gateway (Platega) — online payments for club services; the payment opens in the user's bank app; the app never handles card data.
-- The club's own backend (titanpos.ru) stores the data. No AI services, advertising or third-party analytics are used.
+- The club's own backend (mafhub.pro) stores the data. No AI services, advertising or third-party analytics are used.
 
 **5. Regional differences**
 The app is in Russian and intended for guests of the club in Russia. Online payments use SBP, which works with Russian banks. Otherwise the app functions the same in all regions.

@@ -25,6 +25,6 @@ export function tgWebhookSecretValid(provided: string | undefined | null, clubId
 // TELEGRAM_WEBHOOK_HOST — хост шлюза (infra/telegram-relay): сервер в РФ Telegram
 // напрямую не достаёт, шлюз пересылает тот же путь на основной домен.
 export function tgWebhookUrl(clubId: string): string {
-  const root = (process.env['TELEGRAM_WEBHOOK_HOST'] || process.env['ROOT_DOMAIN'] || 'titanpos.ru').toLowerCase()
+  const root = (process.env['TELEGRAM_WEBHOOK_HOST'] || process.env['ROOT_DOMAIN'] || 'mafhub.pro').toLowerCase()
   return `https://${root}/api/tg/poll-webhook/${clubId}`
 }

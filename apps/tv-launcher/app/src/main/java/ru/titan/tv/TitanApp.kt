@@ -69,7 +69,7 @@ class AppGraph(app: Application) {
     val adImages = AdImages(http, app.cacheDir)
     private val deviceState = DeviceStateReader(app, presence, airplay.state, smartHome.room, inputs)
     val hub = HubLink(app, scope, http, deviceState::read).also { link ->
-        runCatching { link.start() }.onFailure { Log.e("Titan", "Titan HUB link did not start", it) }
+        runCatching { link.start() }.onFailure { Log.e("Titan", "MafHUB link did not start", it) }
         val remote = RemoteControl(app, scope, MessageOverlay(app))
         scope.launch { link.commands.collect(remote::run) }
     }

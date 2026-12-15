@@ -7,14 +7,14 @@ import { create } from 'zustand';
  * Сессия приложения: выбранный клуб и вход в него.
  *
  * API определяет клуб только по заголовку Host, поэтому клуб — это его хост
- * (`kbr.titanpos.ru`), а токен привязан к клубу: токен одного клуба на другом
+ * (`kbr.mafhub.pro`), а токен привязан к клубу: токен одного клуба на другом
  * поддомене получает 401. Всё лежит в Keychain через expo-secure-store.
  */
 
 export type Club = {
-  /** Хост API клуба, например `kbr.titanpos.ru`. */
+  /** Хост API клуба, например `kbr.mafhub.pro`. */
   host: string;
-  /** Slug клуба; `null` на основном домене titanpos.ru. */
+  /** Slug клуба; `null` на основном домене mafhub.pro. */
   slug: string | null;
   name: string;
 };
@@ -104,6 +104,25 @@ function retryHydrateWhenActive(hydrate: () => Promise<void>) {
   });
 }
 
+/** Переезд на mafhub.pro: `kbr.titanpos.ru` → `kbr.mafhub.pro` (тот же клуб и та же база). */
+export function movedHost(host: string): string {
+  return host.replace(/(^|\.)titanpos\.ru$/, '$1mafhub.pro');
+}
+
+/** Клуб со старым адресом переезжает вместе со входом: заново входить не нужно. */
+async function moveClubHost(club: Club, auth: StoredAuth | null): Promise<Club> {
+  const host = movedHost(club.host);
+  if (host === club.host) return club;
+  const next = { ...club, host };
+  try {
+    if (auth) await writeSecure(authKey(host), JSON.stringify(auth));
+    await writeSecure(CLUB_KEY, JSON.stringify(next));
+    return next;
+  } catch {
+    return club; // старый адрес тоже работает — перенесём при следующем запуске
+  }
+}
+
 export const useSession = create<SessionState>()((set, get) => ({
   hydrated: false,
   club: null,
@@ -133,9 +152,10 @@ export const useSession = create<SessionState>()((set, get) => ({
     await migrateEntry(CLUB_KEY, clubRead);
     if (club) await migrateEntry(authKey(club.host), authRead);
     const auth = authRead.ok ? authRead.value : null;
+    const moved = clubRead.ok && authRead.ok && club ? await moveClubHost(club, auth) : club;
     set({
       hydrated: true,
-      club,
+      club: moved,
       token: auth?.token ?? null,
       user: auth?.user ?? null,
       // Как в вебе: при холодном старте с действующим входом — сначала разблокировка.
@@ -189,13 +209,13 @@ export function hostOrigin(host: string): string {
   return `${LOCAL_STACK && LOCAL_HOST.test(host) ? 'http' : 'https'}://${host}`;
 }
 
-/** Хост клуба из того, что ввёл человек: `kbr` → `kbr.titanpos.ru`. */
+/** Хост клуба из того, что ввёл человек: `kbr` → `kbr.mafhub.pro`. */
 export function normalizeClubHost(input: string): string | null {
   const raw = input.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   if (!raw) return null;
   if (LOCAL_STACK && LOCAL_HOST.test(raw)) return raw;
   if (raw.includes('.')) return /^[a-z0-9.-]+$/.test(raw) ? raw : null;
-  return /^[a-z][a-z0-9-]{1,30}$/.test(raw) ? `${raw}.titanpos.ru` : null;
+  return /^[a-z][a-z0-9-]{1,30}$/.test(raw) ? `${raw}.mafhub.pro` : null;
 }
 
 /**

@@ -73,7 +73,7 @@ class StaffService : Service() {
 
   private fun buildNotification() = NotificationCompat.Builder(this, StaffNotifier.SERVICE_CHANNEL)
     .setSmallIcon(R.drawable.titan_staff_notification)
-    .setContentTitle("Titan HUB на связи")
+    .setContentTitle("MafHUB на связи")
     .setContentText("Сообщения и вызовы из кабинок придут, даже когда приложение закрыто")
     .setOngoing(true)
     .setSilent(true)

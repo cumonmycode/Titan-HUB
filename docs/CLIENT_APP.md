@@ -5,7 +5,7 @@
 - **Код:** `apps/client`
 - **iOS:** `ru.titan.resident` (только iPhone), команда Apple `G99YH9UK8C`, App Store Connect app id `6816426909`, TestFlight-группа «Titan Team»
 - **Android:** `ru.titan.resident`
-- **Сервер:** основной клуб `https://titanpos.ru` (`extra.apiUrl` в `app.json`)
+- **Сервер:** основной клуб `https://mafhub.pro` (`extra.apiUrl` в `app.json`)
 - **Вход:** по номеру телефона с подтверждением в Telegram-боте My Titan `@titanwalletrobot` (один раз)
 - **Название:** My Titan (до октября 2026 — Titan Resident). Технические идентификаторы прежние, чтобы не ломать установленные приложения и ссылки: bundle ID и пакет `ru.titan.resident`, scheme `titanresident`, slug `titan-resident`, веб-версия по пути `/residents`.
 
@@ -57,7 +57,7 @@
    - Telegram уже привязан к профилю с этим номером → кнопки **«✅ Да, войти» / «❌ Нет»**;
    - иначе **«✅ Да, это я» / «✅ Да, подтвердить»** — это кнопка «поделиться номером»: Telegram сам присылает номер аккаунта, и бот сверяет его с введённым. Без этой проверки любой мог бы войти в чужой профиль, набрав чужой номер. Профиль без Telegram при этом привязывается к нему.
    - При регистрации профиль (роль `client`) создаётся в момент подтверждения со статусом `registration_status = 'pending'` (миграция 077) и **ждёт подтверждения персонала**: бонусы не начисляются (касса, СБП, день рождения), оплата в приложении закрыта (`pay.online = false`, `/auth/me/payments` → 403), на главной — плашка «Регистрация на проверке». Персонал получает уведомление «Новая регистрация в My Titan» (тип `client_registration`, включён по умолчанию) и решает в HUB → «Клиенты» → «Новые регистрации»: **Подтвердить** (`approved`, клиенту — уведомление), **Изменить** (карточка клиента на правку), **Отклонить** (`rejected` + архив; приложение получает 401 и выходит на вход). API: `GET /api/clients/registrations`, `POST /api/clients/:id/registration {action: approve|reject}`.
-4. После подтверждения бот показывает кнопку **«📱 Открыть приложение»** → `https://titanpos.ru/my-titan` (`apps/web/public/my-titan.html`; Telegram пускает в кнопки только https) → `titanresident://open` (`src/app/+native-intent.tsx` ведёт на главную).
+4. После подтверждения бот показывает кнопку **«📱 Открыть приложение»** → `https://mafhub.pro/my-titan` (`apps/web/public/my-titan.html`; Telegram пускает в кнопки только https) → `titanresident://open` (`src/app/+native-intent.tsx` ведёт на главную).
 5. Приложение раз в 2 секунды и при возврате опрашивает `GET /api/auth/app/status?ticket=` → `pending {opened}` / `ok` (JWT на год) / `rejected {note}` / `expired`. Незавершённый вход хранится в SecureStore и продолжается после перезапуска приложения.
 
 Сессия скользящая: раз в 3 дня приложение меняет токен на свежий (тоже на год) через `POST /api/resident/session/refresh` — входить заново не нужно. Это доступно только роли `client`.

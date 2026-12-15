@@ -269,14 +269,14 @@ describe('приём игры', () => {
 describe('вебхук бота', () => {
   it('свой хост MafBoard важнее общего хоста ботов клубов', () => {
     assert.equal(
-      mafboardWebhookUrl({ MAFBOARD_WEBHOOK_HOST: 'API.mafboard.com ', TELEGRAM_WEBHOOK_HOST: 'titanpos.ru' }),
+      mafboardWebhookUrl({ MAFBOARD_WEBHOOK_HOST: 'API.mafboard.com ', TELEGRAM_WEBHOOK_HOST: 'mafhub.pro' }),
       'https://api.mafboard.com/api/mafboard/tg-webhook',
     )
   })
 
   it('без своего хоста — как у ботов клубов', () => {
-    assert.equal(mafboardWebhookUrl({ TELEGRAM_WEBHOOK_HOST: 'hooks.titanpos.ru' }), 'https://hooks.titanpos.ru/api/mafboard/tg-webhook')
-    assert.equal(mafboardWebhookUrl({ ROOT_DOMAIN: 'titanpos.ru' }), 'https://titanpos.ru/api/mafboard/tg-webhook')
-    assert.equal(mafboardWebhookUrl({}), 'https://titanpos.ru/api/mafboard/tg-webhook')
+    assert.equal(mafboardWebhookUrl({ TELEGRAM_WEBHOOK_HOST: 'hooks.mafhub.pro' }), 'https://hooks.mafhub.pro/api/mafboard/tg-webhook')
+    assert.equal(mafboardWebhookUrl({ ROOT_DOMAIN: 'mafhub.pro' }), 'https://mafhub.pro/api/mafboard/tg-webhook')
+    assert.equal(mafboardWebhookUrl({}), 'https://mafhub.pro/api/mafboard/tg-webhook')
   })
 })

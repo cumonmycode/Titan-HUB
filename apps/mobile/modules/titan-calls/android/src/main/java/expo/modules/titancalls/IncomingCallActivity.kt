@@ -135,7 +135,7 @@ class IncomingCallActivity : Activity() {
     }
     head.addView(
       TextView(this).apply {
-        text = "Titan HUB"
+        text = "MafHUB"
         setTextColor(Color.argb(110, 255, 255, 255))
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         gravity = Gravity.CENTER

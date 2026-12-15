@@ -11,7 +11,7 @@ import { useClubKey } from '@/lib/queries';
 import { endActiveStream, publishActiveStream, setStreamsAutoPublish, useStreams, type Stream, type StreamsState } from '@/lib/telegram-api';
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
-const SOURCE: Record<Stream['source'], string> = { mafboard: 'MafBoard', studio: 'MafBoard Studio', hub: 'Titan HUB' };
+const SOURCE: Record<Stream['source'], string> = { mafboard: 'MafBoard', studio: 'MafBoard Studio', hub: 'MafHUB' };
 const timeText = (iso: string) => new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 /**

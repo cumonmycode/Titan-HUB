@@ -14,7 +14,7 @@ const FONTS_HREF =
   'https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=JetBrains+Mono:wght@400;500;600;700&display=swap'
 
 export const metadata: Metadata = {
-  title: 'Titan HUB',
+  title: 'MafHUB',
   description: 'Кассовая система',
   manifest: '/manifest.json',
   icons: {
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     // «короткого вьюпорта до поворота» (тёмная полоса снизу). Статус-бар становится
     // непрозрачным, но того же цвета (#15121b, theme-color) — сливается с приложением.
     statusBarStyle: 'default',
-    title: 'Titan HUB',
+    title: 'MafHUB',
   },
   other: {
     // Next 15 эмитит только mobile-web-app-capable, но iOS для корректного

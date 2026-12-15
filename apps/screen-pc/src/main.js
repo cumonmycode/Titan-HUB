@@ -492,7 +492,7 @@ function registerIpc() {
   ipcMain.handle('state:get', () => uiState())
   ipcMain.handle('pair:code', async (_e, { host, code }) => {
     const normalized = hub.normalizeHost(host)
-    if (!normalized) return fail(new Error('Введите адрес клуба, например kbr.titanpos.ru'))
+    if (!normalized) return fail(new Error('Введите адрес клуба, например kbr.mafhub.pro'))
     const clean = String(code || '').replace(/[\s-]/g, '').toUpperCase()
     if (clean.length !== 8) return fail(new Error('Код из HUB — 8 знаков'))
     try {

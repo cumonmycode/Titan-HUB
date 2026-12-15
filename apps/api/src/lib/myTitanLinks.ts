@@ -4,7 +4,7 @@
  * который выкладывает scripts/publish-android.sh (как сайт, apps/site/src/lib/apk.ts).
  */
 const APP_STORE_URL = 'https://apps.apple.com/ru/app/my-titan/id6816426909'
-const APK_BASE = process.env['MY_TITAN_APK_BASE'] ?? 'https://titanpos.ru/apps/my-titan'
+const APK_BASE = process.env['MY_TITAN_APK_BASE'] ?? 'https://mafhub.pro/apps/my-titan'
 const TIMEOUT_MS = 4000
 const CACHE_MS = 5 * 60_000
 

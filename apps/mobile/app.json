@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Titan HUB",
+    "name": "MafHUB",
     "slug": "titan-hub",
     "version": "0.9.5",
     "orientation": "default",
@@ -18,7 +18,7 @@
           "ru"
         ],
         "ITSAppUsesNonExemptEncryption": false,
-        "NSLocalNetworkUsageDescription": "Titan HUB подключается в локальной сети клуба к Home Assistant (свет и кондиционеры) и к ТВ-приставкам с Titan Menu.",
+        "NSLocalNetworkUsageDescription": "MafHUB подключается в локальной сети клуба к Home Assistant (свет и кондиционеры) и к ТВ-приставкам с Titan Menu.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },

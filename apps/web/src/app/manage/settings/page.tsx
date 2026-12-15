@@ -160,7 +160,7 @@ export default function SettingsPage() {
                 <>
                   <SectionCard title="Заведение" icon="store" color="#8B5CF6">
                     <Field label="Название" icon="label">
-                      <input style={INP} value={form.venue_name} onChange={e => set('venue_name', e.target.value)} placeholder="Titan HUB" />
+                      <input style={INP} value={form.venue_name} onChange={e => set('venue_name', e.target.value)} placeholder="MafHUB" />
                     </Field>
                     <Field label="Адрес" icon="location_on">
                       <AddressAutocomplete value={form.venue_address} onChange={v => set('venue_address', v)} placeholder="ул. Примерная, 1" style={INP} />

@@ -167,6 +167,6 @@ class SetupActivity : Activity() {
     }
 
     private companion object {
-        const val DEFAULT_ADDRESS = "kbr.titanpos.ru"
+        const val DEFAULT_ADDRESS = "kbr.mafhub.pro"
     }
 }

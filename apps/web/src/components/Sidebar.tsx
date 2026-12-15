@@ -86,7 +86,7 @@ export function Sidebar() {
                   whiteSpace: 'nowrap',
                 }}
               >
-                TITAN HUB
+                MAFHUB
               </h1>
               <p
                 style={{

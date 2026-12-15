@@ -56,8 +56,8 @@
 | Переменная | Обязательная | Умолчание | Описание |
 |---|---|---|---|
 | `JWT_SECRET` | **Да** | — | Ключ подписи JWT (≥ 32 символов). Fail-fast при старте API (`apps/api/src/index.ts`). |
-| `FRONTEND_URL` | Нет | `http://localhost:3000` | Разрешённый CORS-origin (`apps/api/src/app.ts`). В prod: `https://titanpos.ru`. |
-| `ROOT_DOMAIN` | Нет | `titanpos.ru` | Корневой домен платформы. Используется в `clubResolver.ts` для определения tenant по поддомену (`<slug>.<ROOT_DOMAIN>`) и в `tgWebhook.ts` для формирования URL вебхуков Telegram-ботов. |
+| `FRONTEND_URL` | Нет | `http://localhost:3000` | Разрешённый CORS-origin (`apps/api/src/app.ts`). В prod: `https://mafhub.pro`. |
+| `ROOT_DOMAIN` | Нет | `mafhub.pro` | Корневой домен платформы. Используется в `clubResolver.ts` для определения tenant по поддомену (`<slug>.<ROOT_DOMAIN>`) и в `tgWebhook.ts` для формирования URL вебхуков Telegram-ботов. |
 
 #### WebAuthn / Passkey
 
@@ -66,17 +66,17 @@
 | Переменная | Обязательная | Умолчание | Описание |
 |---|---|---|---|
 | `WEBAUTHN_RP_NAME` | Нет | `Titan HUB` | Человекочитаемое имя Relying Party, отображаемое в диалоге браузера при регистрации passkey. |
-| `WEBAUTHN_RP_ID` | Нет | `localhost` | Домен Relying Party — должен совпадать с `Origin` без протокола/порта. В prod: `titanpos.ru`. |
-| `WEBAUTHN_ORIGIN` | Нет | `http://localhost:3000` | Полный Origin для верификации ответов. В prod: `https://titanpos.ru`. |
+| `WEBAUTHN_RP_ID` | Нет | `localhost` | Домен Relying Party — должен совпадать с `Origin` без протокола/порта. В prod: `mafhub.pro`. |
+| `WEBAUTHN_ORIGIN` | Нет | `http://localhost:3000` | Полный Origin для верификации ответов. В prod: `https://mafhub.pro`. |
 
 #### WebAuthn суперадмина
 
-Источник: `apps/api/src/modules/superadmin/auth.router.ts`. Отдельные настройки для панели суперадмина на поддомене `admin.titanpos.ru`. Если не заданы, суперадмин фоллбэкает на клубные `WEBAUTHN_*`.
+Источник: `apps/api/src/modules/superadmin/auth.router.ts`. Отдельные настройки для панели суперадмина на поддомене `admin.mafhub.pro`. Если не заданы, суперадмин фоллбэкает на клубные `WEBAUTHN_*`.
 
 | Переменная | Обязательная | Умолчание | Описание |
 |---|---|---|---|
-| `SUPERADMIN_WEBAUTHN_ORIGIN` | Нет | `https://admin.titanpos.ru` | Origin панели суперадмина. Задаётся явно в compose. |
-| `SUPERADMIN_WEBAUTHN_RP_ID` | Нет | фолбэк `WEBAUTHN_RP_ID` → `titanpos.ru` | RP ID для регистрации passkey суперадмина. Задаётся явно в compose как `titanpos.ru`. |
+| `SUPERADMIN_WEBAUTHN_ORIGIN` | Нет | `https://admin.mafhub.pro` | Origin панели суперадмина. Задаётся явно в compose. |
+| `SUPERADMIN_WEBAUTHN_RP_ID` | Нет | фолбэк `WEBAUTHN_RP_ID` → `mafhub.pro` | RP ID для регистрации passkey суперадмина. Задаётся явно в compose как `mafhub.pro`. |
 
 #### Web Push / VAPID
 
@@ -194,13 +194,13 @@ Platega-реквизиты могут быть заданы на уровне п
 | `MAFBOARD_BOT_USERNAME` | Нет | из `getMe` | Username бота без «@» (для ссылки `t.me/<бот>?start=login_…`). |
 | `MAFBOARD_REVIEW_PASSWORD` | Нет | — | Пароль входа проверяющего App Store (логин `appreview`, `POST /v1/auth/review`), не короче 16 символов. Без него такой вход выключен. |
 | `MAFBOARD_ADMIN_TG_ID` | Нет | — | Telegram id владельца платформы: ему бот присылает заявки на клубы без GoMafia и Titan HUB с кнопками «Одобрить» / «Отклонить». Без него заявки не принимаются (503). |
-| `MAFBOARD_TITAN_CONNECT_URL` | Нет | `https://titanpos.ru/api/connect/v1` | Titan Connect для подключения клубов Titan HUB кодом. Адреса клубов (`apiBase`) принимаются только на этом домене и его поддоменах. |
+| `MAFBOARD_TITAN_CONNECT_URL` | Нет | `https://mafhub.pro/api/connect/v1` | Titan Connect для подключения клубов Titan HUB кодом. Адреса клубов (`apiBase`) принимаются только на этом домене и его поддоменах. |
 | `MAFBOARD_TERMS_URL` | Нет | `<APP_LINK_BASE>/terms` | Пользовательское соглашение, которое бот показывает при входе. |
 | `MAFBOARD_TERMS_VERSION` | Нет | `1` | Версия соглашения: при смене бот попросит принять его заново. |
 | `MAFBOARD_VK_REDIRECT_URI` | Нет | `<APP_LINK_BASE>/api/mafboard/v1/vk/callback` | Адрес возврата VK ID. Должен совпадать с адресом в кабинете VK ID. |
 | `MAFBOARD_WEBHOOK_HOST` | Нет | `TELEGRAM_WEBHOOK_HOST` | Свой хост вебхука бота MafBoard (шлюз, доступный Telegram). |
 
-Вебхук бота: `https://<MAFBOARD_WEBHOOK_HOST|TELEGRAM_WEBHOOK_HOST|ROOT_DOMAIN>/api/mafboard/tg-webhook`. `MAFBOARD_WEBHOOK_HOST` — только хост, до которого достаёт Telegram: сервер в РФ, поэтому вебхук идёт через шлюз `infra/telegram-relay`. В проде `MAFBOARD_WEBHOOK_HOST=tg.mafboard.com`: шлюз пересылает вебхук MafBoard на `api.mafboard.com` (`MAFBOARD_ORIGIN_HOST`), вебхуки ботов клубов — на `titanpos.ru` (ставится при старте и раз в час). Шлюз `infra/telegram-relay` должен быть передеплоен с путём `/api/mafboard/tg-webhook` в `WEBHOOK_PATH`.
+Вебхук бота: `https://<MAFBOARD_WEBHOOK_HOST|TELEGRAM_WEBHOOK_HOST|ROOT_DOMAIN>/api/mafboard/tg-webhook`. `MAFBOARD_WEBHOOK_HOST` — только хост, до которого достаёт Telegram: сервер в РФ, поэтому вебхук идёт через шлюз `infra/telegram-relay`. В проде `MAFBOARD_WEBHOOK_HOST=tg.mafboard.com`: шлюз пересылает вебхук MafBoard на `api.mafboard.com` (`MAFBOARD_ORIGIN_HOST`), вебхуки ботов клубов — на `mafhub.pro` (ставится при старте и раз в час). Шлюз `infra/telegram-relay` должен быть передеплоен с путём `/api/mafboard/tg-webhook` в `WEBHOOK_PATH`.
 
 #### Rate Limiting (Hono-middleware)
 
@@ -251,7 +251,7 @@ Platega-реквизиты могут быть заданы на уровне п
 
 | Переменная | Обязательная | Умолчание | Описание |
 |---|---|---|---|
-| `NEXT_PUBLIC_API_URL` | Нет | `https://titanpos.ru` | Базовый URL для API-запросов кошелька. Используется с абсолютными путями вида `${API_URL}/api/...`, поэтому `basePath: '/wallet'` на него не влияет. |
+| `NEXT_PUBLIC_API_URL` | Нет | `https://mafhub.pro` | Базовый URL для API-запросов кошелька. Используется с абсолютными путями вида `${API_URL}/api/...`, поэтому `basePath: '/wallet'` на него не влияет. |
 
 Приложение кошелька собирается с `basePath: '/wallet'` и `assetPrefix: '/wallet'` (`apps/wallet/next.config.ts`), чтобы все статические чанки приходили на путь `/wallet/_next/static/*`. Nginx перехватывает эти пути через `location ^~ /wallet/` с приоритетом над regex-локейшенами.
 
@@ -274,7 +274,7 @@ Platega-реквизиты могут быть заданы на уровне п
 |---|---|---|---|
 | `WALLET_BOT_TOKEN` | **Да** | — | Токен Telegram-бота кошелька. Без него бот не запустится. |
 | `JWT_SECRET` | **Да** | — | Используется как `LINK_SECRET` — для верификации токена привязки Telegram при `/start <payload>`. |
-| `WALLET_WEBAPP_URL` | Нет | `https://titanpos.ru/wallet` | URL Telegram Mini App кошелька. Встраивается в кнопку бота. <!-- VERIFY: актуальный prod URL --> |
+| `WALLET_WEBAPP_URL` | Нет | `https://mafhub.pro/wallet` | URL Telegram Mini App кошелька. Встраивается в кнопку бота. <!-- VERIFY: актуальный prod URL --> |
 
 ---
 
@@ -308,8 +308,8 @@ Platega-реквизиты могут быть заданы на уровне п
 |---|---|---|
 | `api` | `DATABASE_URL` | `postgresql://titan:${POSTGRES_PASSWORD}@postgres:5432/titan_hub` |
 | `api` | `CONTROL_DATABASE_URL` | `postgresql://titan:${POSTGRES_PASSWORD}@postgres:5432/titan_control` |
-| `api` | `SUPERADMIN_WEBAUTHN_ORIGIN` | `https://admin.titanpos.ru` |
-| `api` | `SUPERADMIN_WEBAUTHN_RP_ID` | `titanpos.ru` |
+| `api` | `SUPERADMIN_WEBAUTHN_ORIGIN` | `https://admin.mafhub.pro` |
+| `api` | `SUPERADMIN_WEBAUTHN_RP_ID` | `mafhub.pro` |
 | `api` | `REDIS_URL` | `redis://redis:6379` |
 | `api` | `BACKUP_DIR` | `/backups` |
 | `api` | `RCLONE_CONFIG` | `/root/.config/rclone/rclone.conf` |
@@ -323,7 +323,7 @@ Platega-реквизиты могут быть заданы на уровне п
 
 **SSL-сертификаты:** `/etc/nginx/ssl/fullchain.pem` и `/etc/nginx/ssl/privkey.pem` (монтируются из `./nginx/ssl/`). <!-- VERIFY: способ получения/обновления сертификатов (Let's Encrypt / certbot) -->
 
-**Домены:** `titanpos.ru`, `www.titanpos.ru`. HTTP (80) → HTTPS (301 redirect).
+**Домены:** `mafhub.pro`, `www.mafhub.pro`. HTTP (80) → HTTPS (301 redirect).
 
 **Протоколы:** TLSv1.2, TLSv1.3. HSTS: `max-age=31536000; includeSubDomains`.
 

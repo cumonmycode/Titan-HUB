@@ -29,14 +29,14 @@ class Prefs(context: Context) {
         get() = store.getInt(KEY_ROTATION, 0).takeIf { it in ROTATIONS } ?: 0
         set(value) = store.edit().putInt(KEY_ROTATION, if (value in ROTATIONS) value else 0).apply()
 
-    val host: String? get() = store.getString(KEY_HOST, null)
+    val host: String? get() = store.getString(KEY_HOST, null)?.let { movedHost(it) }
     val screenId: String? get() = store.getString(KEY_SCREEN_ID, null)
     val token: String? get() = store.getString(KEY_TOKEN, null)
     val screenName: String? get() = store.getString(KEY_SCREEN_NAME, null)
     val isPaired: Boolean get() = !host.isNullOrBlank() && !screenId.isNullOrBlank() && !token.isNullOrBlank()
 
     /** Старый режим 1.0: адрес меню без привязки к экрану. */
-    val legacyUrl: String? get() = menuUrl(store.getString(KEY_ADDRESS, null).orEmpty())
+    val legacyUrl: String? get() = menuUrl(movedHost(store.getString(KEY_ADDRESS, null).orEmpty()))
 
     val screenUrl: String? get() = if (isPaired) "$host/screen/$screenId" else null
 
@@ -88,8 +88,12 @@ class Prefs(context: Context) {
         private const val KEY_SCREEN_NAME = "screen_name"
         private const val KEY_ADDRESS = "address"
         private val SCHEME = Regex("^https?://", RegexOption.IGNORE_CASE)
+        private val OLD_DOMAIN = Regex("""([./])titanpos\.ru(?=$|[/:?])""", RegexOption.IGNORE_CASE)
 
-        /** «kbr.titanpos.ru» → https://kbr.titanpos.ru/menu (адрес из Titan Menu 1.0). */
+        /** Переезд на mafhub.pro: адрес kbr.titanpos.ru из старых настроек ведёт на kbr.mafhub.pro. */
+        fun movedHost(address: String): String = OLD_DOMAIN.replace(address, "$1mafhub.pro")
+
+        /** «kbr.mafhub.pro» → https://kbr.mafhub.pro/menu (адрес из Titan Menu 1.0). */
         fun menuUrl(address: String): String? {
             val raw = address.trim()
             if (raw.isEmpty() || raw.any { it.isWhitespace() }) return null

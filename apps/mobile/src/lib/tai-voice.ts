@@ -63,7 +63,7 @@ export function useTaiVoice(onUtterance: (text: string) => Promise<string | null
     if (!permission.granted) {
       conversation.current = false;
       setPhase('idle');
-      Alert.alert('Нет доступа к микрофону', 'Разрешите микрофон и распознавание речи для Titan HUB в Настройках.', [
+      Alert.alert('Нет доступа к микрофону', 'Разрешите микрофон и распознавание речи для MafHUB в Настройках.', [
         { text: 'Отмена', style: 'cancel' },
         { text: 'Настройки', onPress: () => void Linking.openSettings() },
       ]);

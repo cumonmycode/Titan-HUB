@@ -60,7 +60,7 @@ export default function MyProfileScreen() {
   /** Мероприятия клуба в календаре телефона: разрешение спрашиваем при включении. */
   const toggleCalendar = (on: boolean) => {
     if (!on) {
-      Alert.alert('Убрать мероприятия из календаря?', 'Календарь «Titan HUB» и записи в нём удалятся с этого устройства.', [
+      Alert.alert('Убрать мероприятия из календаря?', 'Календарь «MafHUB» и записи в нём удалятся с этого устройства.', [
         { text: 'Оставить записи', onPress: () => void setCalendarSync(false) },
         {
           text: 'Убрать',

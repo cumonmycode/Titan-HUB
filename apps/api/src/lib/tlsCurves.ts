@@ -2,7 +2,7 @@
 // Классические кривые TLS для всех исходящих соединений процесса (fetch, Redis…).
 // Node 22 с OpenSSL 3.5 по умолчанию предлагает постквантовый ключ X25519MLKEM768:
 // ClientHello раздувается до ~1,8 КБ, и с сервера в РФ рукопожатие с Cloudflare
-// глохнет — «fetch failed» (UND_ERR_CONNECT_TIMEOUT). Падали Worker tg.titanpos.ru
+// глохнет — «fetch failed» (UND_ERR_CONNECT_TIMEOUT). Падали Worker tg.mafhub.pro
 // и с ним Telegram, Instagram и выкладка СММ. Без MLKEM рукопожатие проходит.
 // Импортируется первым в index.ts — раньше любых соединений.
 // ─────────────────────────────────────────────────────────────────────────────

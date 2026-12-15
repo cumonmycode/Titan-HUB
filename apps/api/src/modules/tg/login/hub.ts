@@ -16,7 +16,7 @@ import type { TgUser } from '../types.js'
 import { DEEP_CODE_RE, REMOVE_KEYBOARD, STALE_TEXT, UUID_RE, bindRow, claim, contactKeyboard, deviceText, formatPhone, linkTelegram, reject, rowByDeepCode } from './common.js'
 
 const YES_HUB = '✅ Да, это я'
-const DONE_TEXT = (nick: string) => `✅ Готово, <b>${escapeHtml(nick)}</b>! Вход в Titan HUB подтверждён — вернись в приложение.\n\nДальше касса будет открываться по Face ID или PIN.`
+const DONE_TEXT = (nick: string) => `✅ Готово, <b>${escapeHtml(nick)}</b>! Вход в MafHUB подтверждён — вернись в приложение.\n\nДальше касса будет открываться по Face ID или PIN.`
 
 async function staffByTg(club: TgClub, tgId: string): Promise<Profile | null> {
   const p = await profileByTg(club.db, tgId)
@@ -27,7 +27,7 @@ async function staffByTg(club: TgClub, tgId: string): Promise<Profile | null> {
 export async function handleHubStart(club: TgClub, from: TgUser, chatId: number, deepCode: string): Promise<void> {
   const tgId = String(from.id)
   if (!DEEP_CODE_RE.test(deepCode)) {
-    await club.bot.send(chatId, '❌ Ссылка недействительна. Вернись в Titan HUB и нажми «Войти через Telegram» ещё раз.')
+    await club.bot.send(chatId, '❌ Ссылка недействительна. Вернись в MafHUB и нажми «Войти через Telegram» ещё раз.')
     return
   }
   const row = await rowByDeepCode(club.db, deepCode, ['hub'])
@@ -36,18 +36,18 @@ export async function handleHubStart(club: TgClub, from: TgUser, chatId: number,
     return
   }
   if (!(await bindRow(club.db, row.id, tgId))) {
-    await club.bot.send(chatId, '❌ Эту ссылку уже открыли в другом Telegram. Начни вход в Titan HUB заново.')
+    await club.bot.send(chatId, '❌ Эту ссылку уже открыли в другом Telegram. Начни вход в MafHUB заново.')
     return
   }
   const staff = await staffByTg(club, tgId)
   if (staff) {
     const markup: ReplyMarkup = { inline_keyboard: [[{ text: '✅ Войти', callback_data: `hc:${row.id}` }, { text: 'Это не я', callback_data: `hr:${row.id}` }]] }
-    await club.bot.send(chatId, `🔐 <b>Вход в Titan HUB</b>\n\n${escapeHtml(staff.nickname)}, подтверди вход на устройстве ${deviceText(row)}.\n\nЕсли это не ты — нажми «Это не я».`, { html: true, markup })
+    await club.bot.send(chatId, `🔐 <b>Вход в MafHUB</b>\n\n${escapeHtml(staff.nickname)}, подтверди вход на устройстве ${deviceText(row)}.\n\nЕсли это не ты — нажми «Это не я».`, { html: true, markup })
     return
   }
   await club.bot.send(
     chatId,
-    `🔐 <b>Вход в Titan HUB</b> на устройстве ${deviceText(row)}.\n\nЭтот Telegram пока не привязан к сотруднику. Нажми «${YES_HUB}» внизу — Telegram пришлёт номер аккаунта, и я найду тебя среди сотрудников клуба.`,
+    `🔐 <b>Вход в MafHUB</b> на устройстве ${deviceText(row)}.\n\nЭтот Telegram пока не привязан к сотруднику. Нажми «${YES_HUB}» внизу — Telegram пришлёт номер аккаунта, и я найду тебя среди сотрудников клуба.`,
     { html: true, markup: contactKeyboard(YES_HUB) },
   )
 }

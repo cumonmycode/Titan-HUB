@@ -63,8 +63,8 @@ bash scripts/site/domain-agent.sh >> /var/log/site-domain-agent.log 2>&1 || echo
 
 echo "🏥 Проверка health (через nginx)..."
 # Порт api не публикуется на хост — проверяем публичный endpoint через nginx.
-curl -sf https://titanpos.ru/api/health && echo "✅ API OK" || echo "❌ API не отвечает"
+curl -sf https://mafhub.pro/api/health && echo "✅ API OK" || echo "❌ API не отвечает"
 
 echo ""
 echo "✅ Деплой завершён!"
-echo "🌐 https://titanpos.ru"
+echo "🌐 https://mafhub.pro"

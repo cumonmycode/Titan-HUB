@@ -200,7 +200,7 @@ function SubscriptionBlocked({
         )}
         <p style={{ fontSize: 14, lineHeight: 1.5, margin: 0, color: 'var(--on-surface-variant)' }}>{desc}</p>
         <p style={{ fontSize: 14, lineHeight: 1.5, margin: 0, color: 'var(--on-surface-variant)' }}>
-          Свяжитесь с поддержкой Titan HUB, чтобы продлить подписку и восстановить доступ.
+          Свяжитесь с поддержкой MafHUB, чтобы продлить подписку и восстановить доступ.
         </p>
         <button
           onClick={() => { if (typeof window !== 'undefined') window.location.reload() }}

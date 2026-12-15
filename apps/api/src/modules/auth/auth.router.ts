@@ -32,21 +32,21 @@ import { z } from 'zod'
 import { isoBase64URL, isoUint8Array } from '@simplewebauthn/server/helpers'
 import { randomInt, randomBytes } from 'node:crypto'
 
-const RP_NAME = process.env['WEBAUTHN_RP_NAME'] ?? 'Titan HUB'
+const RP_NAME = process.env['WEBAUTHN_RP_NAME'] ?? 'MafHUB'
 const RP_ID = process.env['WEBAUTHN_RP_ID'] ?? 'localhost'
 
-// Корневой регистрируемый домен (напр. titanpos.ru). RP_ID = titanpos.ru валиден
-// для всех *.titanpos.ru: пасскей, зарегистрированный с rpID=titanpos.ru, проходит
-// и на клуб-поддомене (kbr.titanpos.ru). RP_ID НЕ зависит от поддомена.
+// Корневой регистрируемый домен (напр. mafhub.pro). RP_ID = mafhub.pro валиден
+// для всех *.mafhub.pro: пасскей, зарегистрированный с rpID=mafhub.pro, проходит
+// и на клуб-поддомене (kbr.mafhub.pro). RP_ID НЕ зависит от поддомена.
 const ROOT_DOMAIN = process.env['WEBAUTHN_RP_ID'] ?? 'localhost'
 
 // Динамический список разрешённых origins для verify*. Браузерный origin на
-// клуб-поддомене = https://kbr.titanpos.ru, и фиксированный expectedOrigin=
-// https://titanpos.ru его ОТКЛОНИЛ бы. Поэтому к базовому WEBAUTHN_ORIGIN
+// клуб-поддомене = https://kbr.mafhub.pro, и фиксированный expectedOrigin=
+// https://mafhub.pro его ОТКЛОНИЛ бы. Поэтому к базовому WEBAUTHN_ORIGIN
 // добавляем origin текущего запроса, ЕСЛИ host — это корневой домен или его
 // поддомен (anti-spoofing: чужой host не пройдёт проверку endsWith).
-// На основном домене (host=titanpos.ru) список = [https://titanpos.ru,
-// https://titanpos.ru] → после дедупа поведение идентично прежнему.
+// На основном домене (host=mafhub.pro) список = [https://mafhub.pro,
+// https://mafhub.pro] → после дедупа поведение идентично прежнему.
 // @simplewebauthn принимает expectedOrigin: string | string[].
 function allowedOrigins(c: any): string[] {
   const list = [process.env['WEBAUTHN_ORIGIN'] ?? 'http://localhost:3000']

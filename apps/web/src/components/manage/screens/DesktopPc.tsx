@@ -18,7 +18,7 @@ import { Button, Chip } from '@/components/manage/DesignSystem'
 import { SCREENS_KEY, displayLabel, screenKey, type Screen, type ScreenDetail } from '@/lib/screens'
 
 /** Установщик Titan Screen для Windows (scripts/publish-screen-pc.sh). */
-const PC_INSTALLER_URL = 'https://titanpos.ru/apps/screen/TitanScreen-Setup.exe'
+const PC_INSTALLER_URL = 'https://mafhub.pro/apps/screen/TitanScreen-Setup.exe'
 
 const NOTE: React.CSSProperties = { fontSize: 12.5, color: 'var(--on-surface-variant)', margin: 0, lineHeight: 1.5 }
 

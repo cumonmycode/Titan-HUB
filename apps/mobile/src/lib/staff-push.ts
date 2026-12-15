@@ -109,7 +109,7 @@ export async function startStaffLink(ask: boolean): Promise<void> {
     await new Promise<void>((resolve) =>
       Alert.alert(
         'Звонки из кабинок',
-        'Чтобы вызов гостя звонил на весь экран, даже когда телефон заблокирован, разрешите Titan HUB полноэкранные уведомления.',
+        'Чтобы вызов гостя звонил на весь экран, даже когда телефон заблокирован, разрешите MafHUB полноэкранные уведомления.',
         [
           { text: 'Позже', style: 'cancel', onPress: () => resolve() },
           {

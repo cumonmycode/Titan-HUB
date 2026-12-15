@@ -46,7 +46,7 @@ export async function readInvite(clubKey: string, code: string): Promise<Invite 
 const HELLO: Record<ChatMode, string> = {
   game: 'Привет! 👋 Я Tai, бот клуба. Буду выкладывать опросы и отмечать игроков. Команды — /help, ко мне — «Тай, …».',
   work: 'Привет, команда! 👋 Я Tai. Спрашивайте про смену, кассу, выручку, склад, кто записался — «Тай, …» или ответом на моё сообщение. Можно голосом.',
-  notify: 'Привет! 👋 Сюда я буду присылать уведомления клуба. Что именно — настраивается в Titan HUB → Telegram.',
+  notify: 'Привет! 👋 Сюда я буду присылать уведомления клуба. Что именно — настраивается в MafHUB → Telegram.',
 }
 
 async function greetAndSync(club: TgClub, chatId: string, mode: ChatMode, threadId: number | null): Promise<void> {

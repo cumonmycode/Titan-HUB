@@ -5,12 +5,12 @@ import { parseRootDomains, rootDomainOf, subdomainOf } from '../src/lib/rootDoma
 const ROOTS = ['titanpos.ru', 'mafhub.pro'] as const
 
 test('без настроек принимает оба домена, старый — первым', () => {
-  assert.deepEqual(parseRootDomains(undefined, undefined), ['titanpos.ru', 'mafhub.pro'])
+  assert.deepEqual(parseRootDomains(undefined, undefined), ['mafhub.pro', 'titanpos.ru'])
 })
 
 test('ROOT_DOMAIN ставит свой домен первым и не дублирует', () => {
   assert.deepEqual(parseRootDomains(undefined, 'mafhub.pro'), ['mafhub.pro', 'titanpos.ru'])
-  assert.deepEqual(parseRootDomains('', ' Example.COM. '), ['example.com', 'titanpos.ru', 'mafhub.pro'])
+  assert.deepEqual(parseRootDomains('', ' Example.COM. '), ['example.com', 'mafhub.pro', 'titanpos.ru'])
 })
 
 test('ROOT_DOMAINS задаёт список целиком', () => {

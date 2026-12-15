@@ -84,7 +84,7 @@ function ClubStep() {
   return (
     <Animated.View entering={FadeIn.duration(220)} style={styles.step}>
       <T variant="title">Подключение к клубу</T>
-      <T variant="body" tone="secondary" style={styles.lead}>Адрес клуба в Titan HUB — так же, как при входе в кассу.</T>
+      <T variant="body" tone="secondary" style={styles.lead}>Адрес клуба в MafHUB — так же, как при входе в кассу.</T>
       <View style={[styles.inputWrap, glassStyle('control', 22)]}>
         <TextInput
           value={value}
@@ -98,7 +98,7 @@ function ClubStep() {
           onSubmitEditing={() => void connect()}
           style={styles.input}
         />
-        {value.includes('.') ? null : <T variant="heading" tone="tertiary">.titanpos.ru</T>}
+        {value.includes('.') ? null : <T variant="heading" tone="tertiary">.mafhub.pro</T>}
       </View>
       {error ? <T variant="label" tone="red" style={{ marginTop: 8 }}>{error}</T> : null}
       <Button title="Подключить" iconRight={ArrowRight} variant="primary" size="lg" onPress={() => void connect()} loading={busy} disabled={!value.trim()} style={{ marginTop: 20 }} />

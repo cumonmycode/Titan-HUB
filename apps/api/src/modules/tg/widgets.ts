@@ -150,7 +150,7 @@ async function shiftCard(club: TgClub, person: TgPerson): Promise<Card> {
   const refresh = [{ l: 'Обновить', d: 'r:shift', o: 1 as const }]
   const updated = `обновлено в ${hhmm(new Date())}`
   if (!s) return { i: '🧾', t: 'Смена', s: 'Касса не ответила', b: refresh }
-  if (!s.shift) return { i: '🧾', t: 'Смена закрыта', s: 'Открыть смену можно в Titan HUB', b: refresh, f: updated }
+  if (!s.shift) return { i: '🧾', t: 'Смена закрыта', s: 'Открыть смену можно в MafHUB', b: refresh, f: updated }
   const checks = s.openChecks ?? { count: 0, total: 0 }
   const rows: CardRow[] = [
     ...(s.forecast ? [{ l: 'Прогноз вечера от Tai', v: 'по открытым чекам и среднему чеку', a: 1 as const }] : []),

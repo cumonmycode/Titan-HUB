@@ -132,7 +132,7 @@ function LoginLayout({ children }: { children: React.ReactNode }) {
             </svg>
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 900, margin: '0 0 4px', background: 'linear-gradient(135deg, #A78BFA, #4cd7f6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            TITAN HUB
+            MAFHUB
           </h1>
           <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: 0 }}>Система управления заведением</p>
         </div>
@@ -147,7 +147,7 @@ function LoginLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         <p style={{ textAlign: 'center', marginTop: 20, fontSize: 11, color: 'rgba(255,255,255,0.15)', letterSpacing: '0.06em' }}>
-          TITAN HUB · v2.0
+          MAFHUB · v2.0
         </p>
       </div>
     </div>

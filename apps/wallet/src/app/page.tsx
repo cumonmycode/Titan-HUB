@@ -27,7 +27,7 @@ import {
 } from '../hooks/money'
 
 // API — ОТНОСИТЕЛЬНЫЙ (same-origin): пусто → запросы идут на `/api/...` текущего
-// хоста. Это и есть мультитенантность: kbr.titanpos.ru/residents → kbr.titanpos.ru/api,
+// хоста. Это и есть мультитенантность: kbr.mafhub.pro/residents → kbr.mafhub.pro/api,
 // и tenantContext на API резолвит нужный клуб по Host. (env может переопределить.)
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? ''
 // Токен входа из браузера/PWA храним локально — чтобы не вводить код при каждом

@@ -80,7 +80,7 @@
       "./plugins/with-scene-lifecycle"
     ],
     "extra": {
-      "apiUrl": "https://titanpos.ru"
+      "apiUrl": "https://mafhub.pro"
     },
     "experiments": {
       "typedRoutes": true,

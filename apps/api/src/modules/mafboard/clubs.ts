@@ -61,11 +61,11 @@ export function registerClubRoutes(router: Hono<MafboardEnv>, requireUser: Middl
     const user = c.get('user')
     const link = await exchangeTitanCode(c, c.req.valid('json').code)
     if (link instanceof Response) return link
-    const created = await deps.repo.createTitanClub({ name: link.clubName ?? 'Клуб Titan HUB', titan: link, ownerUserId: user.id, at: deps.now() })
+    const created = await deps.repo.createTitanClub({ name: link.clubName ?? 'Клуб MafHUB', titan: link, ownerUserId: user.id, at: deps.now() })
     if (created === 'exists') {
       // Ключ уже выдан HUB — отзываем его, чтобы не висел без хозяина.
       releaseLink(c, link)
-      return fail(c, 409, 'club_exists', 'Этот клуб Titan HUB уже подключён к MafBoard. Попросите его владельца пригласить вас')
+      return fail(c, 409, 'club_exists', 'Этот клуб MafHUB уже подключён к MafBoard. Попросите его владельца пригласить вас')
     }
     deps.titanRoster.forget(link.apiBase)
     return c.json({ club: { id: created.id, name: created.name }, account: await accountJSON(c, user) }, 201)
@@ -186,7 +186,7 @@ export function registerClubRoutes(router: Hono<MafboardEnv>, requireUser: Middl
     } catch (error) {
       if ((error as { code?: string }).code !== '23505') throw error
       releaseLink(c, link)
-      return fail(c, 409, 'club_exists', 'Этот клуб Titan HUB уже подключён к другому клубу MafBoard')
+      return fail(c, 409, 'club_exists', 'Этот клуб MafHUB уже подключён к другому клубу MafBoard')
     }
     if (replaced && replaced.connectionId !== link.connectionId) {
       releaseLink(c, replaced)

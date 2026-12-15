@@ -6,7 +6,7 @@
 /** Адрес сайта для ссылок и превью; файлы сайта (/media/…) открываем отсюда же. */
 export const SITE_URL = 'https://www.titanmafia.ru'
 /** Зеркало сайта на поддомене HUB — работает и до переключения домена. */
-export const SITE_MIRROR = 'https://site.titanpos.ru'
+export const SITE_MIRROR = 'https://site.mafhub.pro'
 
 /** Праздничное оформление поверх Liquid Glass; список совпадает с сайтом (content/holidays.ts). */
 export type SiteHoliday =

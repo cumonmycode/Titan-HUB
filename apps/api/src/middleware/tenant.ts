@@ -14,11 +14,11 @@ import {
  * Резолюция арендатора по поддомену (database-per-club):
  *
  *  1. БЫСТРЫЙ ПУТЬ (isDefaultHost) — основной/служебный домен (пусто, localhost, IP,
- *     ровно titanpos.ru, www.<base>, admin.<base>): ставим ДЕФОЛТНЫЙ синглтон `db`
+ *     ровно mafhub.pro, www.<base>, admin.<base>): ставим ДЕФОЛТНЫЙ синглтон `db`
  *     (club=null) БЕЗ единого обращения к control-БД. Поведение на основном домене
  *     остаётся байт-в-байт прежним — это ключевая гарантия безопасности.
  *
- *  2. Иначе host = '<slug>.titanpos.ru' → резолвим клуб через control-plane
+ *  2. Иначе host = '<slug>.mafhub.pro' → резолвим клуб через control-plane
  *     (clubs.subdomain / clubs.slug, status='active'; кэш host→клуб с TTL 60с) и
  *     подставляем getClubDb(<строка подключения БД клуба>). Роутеры, читающие
  *     c.var.db, автоматически начинают ходить в БД нужного клуба.

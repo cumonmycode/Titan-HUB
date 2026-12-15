@@ -56,7 +56,7 @@ const guide = (apiBase: string) => [
   '2. Дальше заголовок Authorization: Bearer <accessToken>.',
   `   GET ${apiBase}/clients?search=ник · GET ${apiBase}/clients/<id> · GET ${apiBase}/me`,
   '3. Синхронизация: сохраните syncCursor и передавайте ?cursor=… — придут только изменения (удалённые с deleted: true).',
-  '401 invalid_token — подключение отключили в Titan HUB, нужен новый код.',
+  '401 invalid_token — подключение отключили в MafHUB, нужен новый код.',
 ].join('\n')
 
 export function ConnectSheet({ open, onClose }: { open: boolean; onClose: () => void }) {

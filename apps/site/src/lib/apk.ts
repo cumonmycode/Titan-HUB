@@ -3,7 +3,7 @@
  * latest.json (его выкладывает scripts/publish-android.sh), имя файла меняется
  * с каждой версией — поэтому сайт читает манифест и отдаёт ссылку на текущий файл.
  */
-const APK_BASE = process.env['MY_TITAN_APK_BASE'] ?? 'https://titanpos.ru/apps/my-titan'
+const APK_BASE = process.env['MY_TITAN_APK_BASE'] ?? 'https://mafhub.pro/apps/my-titan'
 const TIMEOUT_MS = 4000
 const REVALIDATE_SECONDS = 300
 /** Последняя известная версия — если манифест не ответил. */

@@ -12,16 +12,16 @@
     <string name="status_ssl">Ошибка защищённого соединения. Проверьте дату и время на приставке.</string>
     <string name="status_error">Не удалось открыть экран (ошибка %1$d).</string>
     <string name="status_http">Сервер ответил ошибкой %1$d — скорее всего, он перезапускается.</string>
-    <string name="status_not_found">Экран не найден в Titan HUB. Его могли удалить — подключите ТВ заново.</string>
+    <string name="status_not_found">Экран не найден в MafHUB. Его могли удалить — подключите ТВ заново.</string>
     <string name="status_slow">Экран загружается слишком долго.</string>
     <string name="hint_settings">Настройки — удерживайте OK на пульте</string>
-    <string name="clock_wrong">На приставке неверная дата — %1$s, а точное время из сети узнать не удалось: нет связи с Titan HUB.\nПроверьте интернет или удерживайте OK → «Дата и время».</string>
-    <string name="hint_legacy">Код для Titan HUB: %1$s · настройки — удерживайте OK</string>
+    <string name="clock_wrong">На приставке неверная дата — %1$s, а точное время из сети узнать не удалось: нет связи с MafHUB.\nПроверьте интернет или удерживайте OK → «Дата и время».</string>
+    <string name="hint_legacy">Код для MafHUB: %1$s · настройки — удерживайте OK</string>
 
     <!-- Привязка -->
-    <string name="pair_title">Подключите этот экран к Titan HUB</string>
+    <string name="pair_title">Подключите этот экран к MafHUB</string>
     <string name="pair_code_label">Код экрана</string>
-    <string name="pair_steps">На телефоне откройте Titan HUB → Управление → Экраны → «Подключить ТВ» и выберите этот код. Телефон и приставка должны быть в одной Wi‑Fi сети.\nНастроить вручную — удерживайте OK на пульте.</string>
+    <string name="pair_steps">На телефоне откройте MafHUB → Управление → Экраны → «Подключить ТВ» и выберите этот код. Телефон и приставка должны быть в одной Wi‑Fi сети.\nНастроить вручную — удерживайте OK на пульте.</string>
 
     <!-- Настройки приставки -->
     <string name="setup_version">Экран клуба · версия %1$s</string>
@@ -30,18 +30,18 @@
     <string name="setup_exit">Выйти</string>
     <string name="setup_connection">Подключение</string>
     <string name="setup_connection_paired">Показывает экран «%1$s»\n%2$s</string>
-    <string name="setup_connection_unpaired">Не подключён к Titan HUB. Код на экране: %1$s</string>
-    <string name="setup_connection_legacy">Ручной режим: показывает %1$s.\nКод для подключения к Titan HUB: %2$s</string>
+    <string name="setup_connection_unpaired">Не подключён к MafHUB. Код на экране: %1$s</string>
+    <string name="setup_connection_legacy">Ручной режим: показывает %1$s.\nКод для подключения к MafHUB: %2$s</string>
     <string name="setup_manual">Ручная настройка</string>
-    <string name="setup_address_hint">kbr.titanpos.ru</string>
-    <string name="setup_address_error">Введите адрес клуба, например kbr.titanpos.ru</string>
+    <string name="setup_address_hint">kbr.mafhub.pro</string>
+    <string name="setup_address_error">Введите адрес клуба, например kbr.mafhub.pro</string>
     <string name="setup_rotate_90">Вертикально, поворот по часовой</string>
     <string name="setup_rotate_270">Вертикально, поворот против часовой</string>
     <string name="setup_rotate_0">Горизонтально</string>
     <string name="setup_manual_save">Показывать это меню</string>
-    <string name="setup_manual_note">Пока экран не подключён к Titan HUB, он показывает меню клуба по этому адресу. После подключения с телефона всё настраивается в Titan HUB.</string>
-    <string name="setup_connection_note">Что показывать, как повернуть картинку, тема и слайды — всё задаётся в Titan HUB: Управление → Экраны.</string>
-    <string name="setup_unpair">Отвязать от Titan HUB</string>
+    <string name="setup_manual_note">Пока экран не подключён к MafHUB, он показывает меню клуба по этому адресу. После подключения с телефона всё настраивается в MafHUB.</string>
+    <string name="setup_connection_note">Что показывать, как повернуть картинку, тема и слайды — всё задаётся в MafHUB: Управление → Экраны.</string>
+    <string name="setup_unpair">Отвязать от MafHUB</string>
     <string name="setup_unpair_confirm">Отвязать приставку?</string>
     <string name="setup_unpair_message">Экран перестанет показываться, на телевизоре появится код для нового подключения.</string>
     <string name="setup_legacy_off">Выключить ручной режим</string>
@@ -55,8 +55,8 @@
     <string name="setup_home_note">Главный экран: приставка сразу открывает Titan Menu, и кнопка «Домой» тоже ведёт сюда.</string>
     <string name="setup_clock">Дата и время</string>
     <string name="setup_clock_ok">%1$s · время берётся из сети.</string>
-    <string name="setup_clock_manual">%1$s. «Использовать время сети» выключено — после отключения питания дата собьётся и экран потеряет связь с Titan HUB. Включите его.</string>
-    <string name="setup_clock_wrong">Неверная дата: %1$s. С ней нет связи с Titan HUB — включите «Использовать время сети».</string>
+    <string name="setup_clock_manual">%1$s. «Использовать время сети» выключено — после отключения питания дата собьётся и экран потеряет связь с MafHUB. Включите его.</string>
+    <string name="setup_clock_wrong">Неверная дата: %1$s. С ней нет связи с MafHUB — включите «Использовать время сети».</string>
     <string name="setup_clock_bypassed">На приставке сбита дата: %1$s. Экран работает по точному времени из сети (%2$s), системные часы поправятся сами.</string>
     <string name="setup_clock_button">Дата и время</string>
     <string name="setup_remote">Пульт</string>

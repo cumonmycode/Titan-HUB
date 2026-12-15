@@ -46,7 +46,7 @@ class HubProtocolTest {
             """
             {"adsVersion":"abc","ads":[
               {"kind":"card","imageUrl":null,"title":"My Titan","body":"Баланс и бонусы","qr":{"size":2,"bits":"1001"},"durationSec":10,"fit":"contain"},
-              {"kind":"image","imageUrl":"https://titanpos.ru/a.jpg","title":null,"body":null,"qr":null,"durationSec":1,"fit":"cover"},
+              {"kind":"image","imageUrl":"https://mafhub.pro/a.jpg","title":null,"body":null,"qr":null,"durationSec":1,"fit":"cover"},
               {"kind":"card","imageUrl":null,"title":null,"body":null,"qr":null,"durationSec":10,"fit":"contain"}
             ]}
             """.trimIndent(),
@@ -74,7 +74,7 @@ class HubProtocolTest {
 
     @Test
     fun `pairing survives being stored`() {
-        val pairing = HubPairing("https://kbr.titanpos.ru", "token", "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b", "Маленькая кабинка")
+        val pairing = HubPairing("https://kbr.mafhub.pro", "token", "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b", "Маленькая кабинка")
         assertEquals(pairing, parsePairing(pairingJson(pairing)))
         assertNull(parsePairing("""{"host":"","token":"t","screenId":"s"}"""))
         assertNull(parsePairing("garbage"))
