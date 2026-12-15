@@ -27,6 +27,7 @@ Notifications.setNotificationHandler({
 
 type Registered = { host: string; userId: string | null; push: string | null; voip: string | null };
 let registered: Registered | null = null;
+let inFlight: Promise<void> | null = null;
 
 // Любой выход (в том числе по 401 и «Другой сотрудник») забывает регистрацию: следующий
 // сотрудник на этом телефоне заново привязывает к себе push и звонки (сервер переносит запись).
@@ -55,7 +56,14 @@ async function apnsToken(ask: boolean): Promise<string | null> {
  * Сообщить серверу клуба токены этого iPhone. «Звонки» (VoIP) приходят даже без
  * разрешения на уведомления, обычные push — только с ним (спрашиваем один раз).
  */
-export async function registerStaffDevice(ask: boolean): Promise<void> {
+export function registerStaffDevice(ask: boolean): Promise<void> {
+  // Вход, смена токена входа и токенов APNs/VoIP приходят пачкой: одна регистрация за раз,
+  // иначе параллельные запросы упираются в лимит сервера (503) и повторяются по кругу.
+  if (!inFlight) inFlight = doRegisterStaffDevice(ask).finally(() => { inFlight = null; });
+  return inFlight;
+}
+
+async function doRegisterStaffDevice(ask: boolean): Promise<void> {
   const { club, token, user } = useSession.getState();
   if (!club || !token || Platform.OS !== 'ios') return;
   const userId = user?.id ?? null;

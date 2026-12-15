@@ -358,15 +358,22 @@ notificationsRouter.post('/devices', requireRole('owner', 'staff'), zValidator('
   const same: any[] = []
   if (b.pushToken) same.push(eq(appDevices.pushToken, b.pushToken))
   if (b.voipToken) same.push(eq(appDevices.voipToken, b.voipToken))
-  await db.delete(appDevices).where(or(...(same as [any, ...any[]])))
-  await db.insert(appDevices).values({
-    profileId: user.sub,
-    app: 'staff',
-    platform: b.platform,
-    pushToken: b.pushToken ?? null,
-    voipToken: b.voipToken ?? null,
-    deviceName: b.deviceName ?? null,
-    appVersion: b.appVersion ?? null,
+  // Телефон шлёт регистрацию несколько раз подряд (вход, смена токенов). Без блокировки
+  // параллельные «удалить + вставить» гонятся на app_devices_token_uq → 500, и телефон
+  // повторяет снова. Блокировка по токену делает запросы одного телефона по очереди.
+  const lockKey = b.pushToken ?? b.voipToken ?? ''
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'app_device:' + lockKey}))`)
+    await tx.delete(appDevices).where(or(...(same as [any, ...any[]])))
+    await tx.insert(appDevices).values({
+      profileId: user.sub,
+      app: 'staff',
+      platform: b.platform,
+      pushToken: b.pushToken ?? null,
+      voipToken: b.voipToken ?? null,
+      deviceName: b.deviceName ?? null,
+      appVersion: b.appVersion ?? null,
+    })
   })
   return c.json({ ok: true })
 })
