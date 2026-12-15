@@ -1,82 +1,67 @@
-// Вход: номер телефона, как в Telegram — строка страны, отдельно «+7» и номер.
-// Автозаполнение и вставка в любом формате разбираются (lib/format nationalPhoneDigits).
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+// Первый экран входа My HUB (доска Apps): номер, «Продолжить», затем другие способы.
+// «Продолжить» — как раньше: подтверждение у Tai в Telegram (или анкета нового гостя).
+// «Пароль» — пароль HUB ID для этого номера, «Telegram» — вход HUB ID через бота без номера.
+import { StyleSheet, Text } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import { GlassButton } from '@/components/glass';
-import { Divider, Surface } from '@/components/ui';
-import { formatNationalPhone, isFullNationalPhone, nationalPhoneDigits } from '@/lib/format';
-import { colors, radius, space } from '@/lib/theme';
+import { ButtonPair, GlassButton, PillButton, TextLink } from '@/components/hub-id/buttons';
+import { ErrorLine, HubField, useShake } from '@/components/hub-id/field';
+import { HubScreen, OrDivider } from '@/components/hub-id/layout';
+import { formatDigits, HID, nationalDigits } from '@/components/hub-id/tokens';
 
-import { OnboardingLayout } from './onboarding-layout';
+import { BackCorner, MyHubHero } from './my-hub-hero';
 
 interface PhoneStepProps {
   /** Номер без «+7», до 10 цифр. */
   digits: string;
   onChangeDigits: (digits: string) => void;
-  busy: boolean;
+  busy: 'phone' | 'telegram' | null;
   error: string | null;
+  /** Профиль клуба нужно связать в боте — ссылка на него. */
+  linkUrl: string | null;
+  /** Растёт при ошибке — поле вздрагивает. */
+  shakeKey: number;
   onSubmit: () => void;
+  onPassword: () => void;
+  onTelegram: () => void;
+  onOpenLink: (url: string) => void;
   onBack: () => void;
-  /** Войти паролем HUB ID вместо подтверждения в боте. */
-  onHubId?: () => void;
 }
 
-export function PhoneStep({ digits, onChangeDigits, busy, error, onSubmit, onBack, onHubId }: PhoneStepProps) {
+export function PhoneStep(props: PhoneStepProps) {
+  const { digits, onChangeDigits, busy, error, linkUrl, shakeKey, onSubmit, onPassword, onTelegram, onOpenLink, onBack } = props;
+  const shake = useShake(shakeKey);
   return (
-    <OnboardingLayout
-      onBack={onBack}
-      title="Ваш телефон"
-      subtitle="Номер, по которому вас знают в клубе. Подтвердить вход нужно будет в Telegram."
-      footer={<GlassButton title="Продолжить" loading={busy} disabled={!isFullNationalPhone(digits)} onPress={onSubmit} />}
-    >
-      <Surface style={styles.group}>
-        <View style={styles.row}>
-          <Text style={styles.label}>Страна</Text>
-          <Text style={styles.value}>Россия</Text>
-        </View>
-        <Divider inset={space.lg} />
-        <View style={styles.row}>
-          <Text style={styles.code}>+7</Text>
-          <View style={styles.sep} />
-          <TextInput
-            style={styles.input}
-            value={formatNationalPhone(digits)}
-            onChangeText={(text) => onChangeDigits(nationalPhoneDigits(digits, text))}
-            placeholder="000 000-00-00"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="phone-pad"
-            textContentType="telephoneNumber"
-            autoComplete="tel"
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={onSubmit}
-            selectionColor={colors.violet}
-            cursorColor={colors.violet}
-            keyboardAppearance="dark"
-            accessibilityLabel="Номер телефона"
-          />
-        </View>
-      </Surface>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {onHubId ? (
-        <Text style={[styles.hubId, !isFullNationalPhone(digits) && styles.muted]} accessibilityRole="button"
-          onPress={isFullNationalPhone(digits) && !busy ? onHubId : undefined}>
-          Войти с паролем HUB ID
-        </Text>
-      ) : null}
-    </OnboardingLayout>
+    <HubScreen hero={<MyHubHero />} stepKey="phone" corner={<BackCorner onBack={onBack} />}>
+      <Animated.View style={shake}>
+        <HubField
+          label="Номер телефона"
+          icon="phone"
+          prefix="+7"
+          value={formatDigits(digits)}
+          onChangeText={(t) => onChangeDigits(nationalDigits(t))}
+          placeholder="999 000-00-00"
+          keyboardType="phone-pad"
+          textContentType="telephoneNumber"
+          autoComplete="tel"
+          returnKeyType="done"
+          onSubmitEditing={onSubmit}
+          invalid={!!error && digits.length < 10}
+        />
+      </Animated.View>
+      <ErrorLine text={error} />
+      {linkUrl ? <TextLink label="Связать профиль в Telegram" onPress={() => onOpenLink(linkUrl)} /> : null}
+      <PillButton label="Продолжить" arrow loading={busy === 'phone'} onPress={onSubmit} />
+      <OrDivider />
+      <ButtonPair>
+        <GlassButton label="Пароль" icon="lock" flex disabled={busy !== null} onPress={onPassword} />
+        <GlassButton label="Telegram" icon="tg" telegram flex loading={busy === 'telegram'} onPress={onTelegram} />
+      </ButtonPair>
+      <Text style={styles.hint}>«Продолжить» — подтверждение у Tai в Telegram, как раньше</Text>
+    </HubScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  group: { marginTop: space.xxl, borderRadius: radius.card, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space.lg, gap: space.md },
-  label: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '500' },
-  value: { color: colors.violetLight, fontSize: 16, fontWeight: '600' },
-  code: { color: colors.text, fontSize: 20, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  sep: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', marginVertical: space.md, backgroundColor: colors.borderStrong },
-  input: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '600', letterSpacing: 0.5, fontVariant: ['tabular-nums'], paddingVertical: space.md },
-  error: { color: colors.red, fontSize: 13, textAlign: 'center', marginTop: space.md },
-  hubId: { color: colors.violetLight, fontSize: 15, fontWeight: '600', textAlign: 'center', marginTop: space.xl },
-  muted: { opacity: 0.4 },
+  hint: { marginTop: 2, color: HID.muted, fontSize: 12.5, textAlign: 'center' },
 });

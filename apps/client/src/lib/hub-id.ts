@@ -18,6 +18,20 @@ export function hubIdLogin(phone: string, password: string): Promise<HubIdSessio
   return api.post<HubIdSession>('/hub-id/v1/login', { phone, password, contour: 'mafhub', app: 'club_app', deviceName: deviceName() }, { auth: false });
 }
 
+export interface HubIdTicket { ticketId: string; pollSecret: string; botUrl: string; expiresAt: string }
+export type HubIdPoll =
+  | { status: 'pending' | 'rejected' | 'expired' | 'claimed' }
+  | { status: 'confirmed'; session: HubIdSession };
+
+/** Вход через Telegram: билет на 5 минут, подтверждение у Tai. */
+export function hubIdTelegramStart(): Promise<HubIdTicket> {
+  return api.post<HubIdTicket>('/hub-id/v1/telegram/start', { contour: 'mafhub', app: 'club_app', deviceName: deviceName() }, { auth: false });
+}
+
+export function hubIdPoll(t: HubIdTicket): Promise<HubIdPoll> {
+  return api.post<HubIdPoll>('/hub-id/v1/tickets/poll', { ticketId: t.ticketId, secret: t.pollSecret }, { auth: false });
+}
+
 export function hubIdExchange(accessToken: string, register?: Registration): Promise<Exchanged> {
   return api.post<Exchanged>('/auth/hub-id/exchange', { accessToken, app: 'club_app', register }, { auth: false });
 }

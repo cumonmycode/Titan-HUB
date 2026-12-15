@@ -4,12 +4,16 @@
 // в боте. Входить нужно один раз — дальше приложение само продлевает сессию.
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { AppState, StyleSheet } from 'react-native';
+import { AppState, Linking, StyleSheet } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ConfirmStep, type ConfirmState } from '@/components/login/confirm-step';
 import { CAMERA_PERMISSION, IntroStep, NOTIFICATIONS_PERMISSION, PermissionStep } from '@/components/login/onboarding-steps';
 import { HubIdStep } from '@/components/login/hub-id-step';
+import { HubScreen } from '@/components/hub-id/layout';
+import { HubSuccess, TelegramWait, type TelegramPhase } from '@/components/hub-id/telegram-wait';
+import { usePoll } from '@/components/hub-id/use-poll';
+import { MyHubHero } from '@/components/login/my-hub-hero';
 import { PhoneStep } from '@/components/login/phone-step';
 import { RegisterStep, type RegistrationDraft } from '@/components/login/register-step';
 import { api, errorText } from '@/lib/api';
@@ -17,7 +21,7 @@ import { useClub, type AppClub } from '@/lib/club';
 import { resetDemo } from '@/lib/demo';
 import { displayPhone, inputToBirthday, isFullNationalPhone } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { hubIdExchange, hubIdLogin, hubIdOutcome } from '@/lib/hub-id';
+import { hubIdExchange, hubIdLogin, hubIdOutcome, hubIdPoll, hubIdTelegramStart, type HubIdTicket } from '@/lib/hub-id';
 import {
   clearPending, loadPending, loginStatus, openTelegram, type PendingLogin, savePending, startLogin, uploadRegistrationPhoto,
 } from '@/lib/login-flow';
@@ -26,7 +30,11 @@ import { pushPermission, registerForPush } from '@/lib/push';
 import { useSession } from '@/lib/session';
 import type { LoginStart } from '@/lib/types';
 
-type Step = 'restoring' | 'intro' | 'notifications' | 'camera' | 'phone' | 'hubid' | 'register' | 'confirm';
+type Step = 'restoring' | 'intro' | 'notifications' | 'camera' | 'phone' | 'hubid' | 'tg' | 'register' | 'confirm' | 'success';
+
+interface TgLogin { ticket: HubIdTicket; expiresAt: number; phase: TelegramPhase }
+/** Самолётик успевает улететь, прежде чем откроется Telegram. */
+const FLIGHT_MS = 450;
 
 const POLL_MS = 2000;
 const EMPTY_DRAFT: RegistrationDraft = { nickname: '', fullName: '', birthday: '', photoUri: null };
@@ -69,6 +77,11 @@ export default function LoginScreen() {
   const polling = useRef(false);
   const [password, setPassword] = useState('');
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
+  const [tg, setTg] = useState<TgLogin | null>(null);
+  const [tgBusy, setTgBusy] = useState(false);
+  // Вход удался — показываем «Привет!» и входим, когда полоса дойдёт до конца.
+  const [entered, setEntered] = useState<{ token: string } | null>(null);
   // Вход в HUB ID прошёл, но профиля в клубе нет — анкета отправится с этим токеном.
   const [hubIdToken, setHubIdToken] = useState<string | null>(null);
   // Клубы MafHUB для анкеты: регистрация уходит на сервер выбранного клуба.
@@ -98,6 +111,8 @@ export default function LoginScreen() {
   }, []);
 
   const go = (next: Step) => { setError(null); setStep(next); };
+  const failWith = (text: string) => { setError(text); setShakeKey((k) => k + 1); };
+  const succeed = (token: string) => { setEntered({ token }); go('success'); };
 
   async function allowNotifications() {
     setBusy(true);
@@ -126,7 +141,7 @@ export default function LoginScreen() {
   }
 
   async function submitPhone() {
-    if (!isFullNationalPhone(digits)) { setError('Введите номер полностью'); return; }
+    if (!isFullNationalPhone(digits)) { failWith('Введите номер полностью'); return; }
     setBusy(true);
     setError(null);
     try {
@@ -134,12 +149,50 @@ export default function LoginScreen() {
       if (r.status === 'register') go('register');
       else await toConfirm(r);
     } catch (e) {
-      haptic.error();
-      setError(errorText(e));
+      failWith(errorText(e));
     } finally {
       setBusy(false);
     }
   }
+
+  async function startTelegram() {
+    if (tgBusy || busy) return;
+    setTgBusy(true);
+    setError(null);
+    setLinkUrl(null);
+    try {
+      const [ticket] = await Promise.all([hubIdTelegramStart(), new Promise((r) => setTimeout(r, FLIGHT_MS))]);
+      setTg({ ticket, expiresAt: Date.parse(ticket.expiresAt), phase: 'waiting' });
+      go('tg');
+      await Linking.openURL(ticket.botUrl);
+    } catch (e) {
+      failWith(errorText(e));
+    } finally {
+      setTgBusy(false);
+    }
+  }
+
+  /** Сессия HUB ID → токен приложения клуба; без профиля — анкета, без связи — ссылка на бота. */
+  async function enterHubId(accessToken: string, back: Step) {
+    try {
+      const r = await hubIdExchange(accessToken);
+      succeed(r.token);
+    } catch (e) {
+      const outcome = hubIdOutcome(e);
+      if (outcome?.code === 'no_profile') { setHubIdToken(accessToken); go('register'); return; }
+      if (outcome?.code === 'needs_link') setLinkUrl(outcome.botUrl);
+      go(back);
+      failWith(errorText(e));
+    }
+  }
+
+  usePoll(step === 'tg' && tg?.phase === 'waiting', async () => {
+    if (!tg) return;
+    const r = await hubIdPoll(tg.ticket);
+    if (r.status === 'confirmed') { setTg(null); await enterHubId(r.session.accessToken, 'phone'); return; }
+    if (r.status === 'rejected') setTg({ ...tg, phase: 'rejected' });
+    else if (r.status !== 'pending') setTg({ ...tg, phase: 'expired' });
+  });
 
   async function submitHubId() {
     if (!password || busy) return;
@@ -148,19 +201,9 @@ export default function LoginScreen() {
     setLinkUrl(null);
     try {
       const session = await hubIdLogin(`+7${digits}`, password);
-      try {
-        const r = await hubIdExchange(session.accessToken);
-        haptic.success();
-        await signIn(r.token);
-      } catch (e) {
-        const outcome = hubIdOutcome(e);
-        if (outcome?.code === 'no_profile') { setHubIdToken(session.accessToken); go('register'); return; }
-        if (outcome?.code === 'needs_link') setLinkUrl(outcome.botUrl);
-        throw e;
-      }
+      await enterHubId(session.accessToken, 'hubid');
     } catch (e) {
-      haptic.error();
-      setError(errorText(e));
+      failWith(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -178,8 +221,7 @@ export default function LoginScreen() {
           fullName: draft.fullName.trim(),
           birthday: inputToBirthday(draft.birthday) as string,
         });
-        haptic.success();
-        await signIn(r.token);
+        succeed(r.token);
       } catch (e) {
         haptic.error();
         setError(errorText(e));
@@ -232,9 +274,8 @@ export default function LoginScreen() {
     try {
       const r = await loginStatus(pending.ticket);
       if (r.status === 'ok') {
-        haptic.success();
         await clearPending();
-        await signIn(r.token);
+        succeed(r.token);
       } else if (r.status === 'rejected') {
         haptic.warning();
         await clearPending();
@@ -270,13 +311,35 @@ export default function LoginScreen() {
     content = <PermissionStep info={CAMERA_PERMISSION} busy={busy} onContinue={() => void allowCamera()} />;
   } else if (step === 'phone') {
     content = (
-      <PhoneStep digits={digits} onChangeDigits={(d) => { setDigits(d); setError(null); }} busy={busy} error={error}
-        onSubmit={() => void submitPhone()} onBack={() => go('intro')} onHubId={() => { setHubIdToken(null); setLinkUrl(null); go('hubid'); }} />
+      <PhoneStep digits={digits} onChangeDigits={(d) => { setDigits(d); setError(null); }}
+        busy={busy ? 'phone' : tgBusy ? 'telegram' : null} error={error} linkUrl={linkUrl} shakeKey={shakeKey}
+        onSubmit={() => void submitPhone()} onBack={() => go('intro')} onTelegram={() => void startTelegram()}
+        onOpenLink={(url) => void Linking.openURL(url)}
+        onPassword={() => {
+          if (!isFullNationalPhone(digits)) { failWith('Сначала введите номер — пароль HUB ID привязан к нему'); return; }
+          setHubIdToken(null); setLinkUrl(null); go('hubid');
+        }} />
     );
   } else if (step === 'hubid') {
     content = (
       <HubIdStep digits={digits} password={password} onChangePassword={(p) => { setPassword(p); setError(null); }} busy={busy}
-        error={error} linkUrl={linkUrl} onSubmit={() => void submitHubId()} onBack={() => go('phone')} />
+        error={error} linkUrl={linkUrl} shakeKey={shakeKey} onSubmit={() => void submitHubId()} onBack={() => go('phone')} />
+    );
+  } else if (step === 'tg' && tg) {
+    content = (
+      <HubScreen hero={<MyHubHero />} stepKey="tg">
+        <TelegramWait phase={tg.phase} opened expiresAt={tg.expiresAt}
+          hint="Нажмите «Да, это я» у Tai и вернитесь в приложение."
+          onOpen={() => void Linking.openURL(tg.ticket.botUrl)}
+          onRetry={() => { setTg(null); go('phone'); void startTelegram(); }}
+          onCancel={() => { setTg(null); go('phone'); }} />
+      </HubScreen>
+    );
+  } else if (step === 'success' && entered) {
+    content = (
+      <HubScreen hero={<MyHubHero />} stepKey="success">
+        <HubSuccess product="My HUB" onDone={() => void signIn(entered.token)} />
+      </HubScreen>
     );
   } else if (step === 'register') {
     content = (

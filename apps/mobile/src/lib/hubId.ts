@@ -9,7 +9,7 @@ import type { SessionUser } from '@/lib/session';
  * Сессию HUB ID меняем на обычный токен кассы клуба — тот же профиль, роль и PIN.
  */
 type HubIdSession = { accessToken: string };
-export type HubIdTicket = { ticketId: string; pollSecret: string; botUrl: string };
+export type HubIdTicket = { ticketId: string; pollSecret: string; botUrl: string; expiresAt: string };
 export type HubIdPoll =
   | { status: 'pending' | 'rejected' | 'expired' | 'claimed' }
   | { status: 'confirmed'; session: HubIdSession };
