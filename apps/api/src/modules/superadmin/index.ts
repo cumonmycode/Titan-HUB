@@ -7,6 +7,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { Hono } from 'hono'
 import { superadminAuthRouter } from './auth.router.js'
+import { superadminHubIdRouter } from './hub-id-auth.js'
 import { superadminClubsRouter } from './clubs.router.js'
 import { requireSuperadmin } from './superadmin-token.js'
 import { createPanelRouter } from './panel.router.js'
@@ -15,6 +16,8 @@ import { panelDeps } from '../platform/runtime.js'
 export const superadminRouter = new Hono()
 
 // Авторизация суперадмина (публичные/частично-публичные эндпоинты внутри роутера).
+// Вход владельца по HUB ID — раньше старого входа (тот выключается после первого нового).
+superadminRouter.route('/auth/hub-id', superadminHubIdRouter)
 superadminRouter.route('/auth', superadminAuthRouter)
 
 // Управление клубами — строго под requireSuperadmin. Гейтим и точный /clubs

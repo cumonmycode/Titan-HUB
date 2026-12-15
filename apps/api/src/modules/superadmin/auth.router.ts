@@ -42,6 +42,7 @@ import { isoBase64URL, isoUint8Array } from '@simplewebauthn/server/helpers'
 import { clientIp } from '../../lib/clientIp.js'
 import { requireSuperadmin, signSuperadminToken } from './superadmin-token.js'
 import type { SuperadminEnv } from './superadmin-token.js'
+import { legacyLoginEnabled, requireLegacyLogin } from './hub-id-auth.js'
 // Control-БД: импорт по относительному пути к собранному dist (закрытый exports-
 // map пакета @titan/database не публикует subpath, а existing-файлы трогать нельзя;
 // относительный импорт резолвится и в tsx-dev, и в node-prod из общего workspace).
@@ -87,12 +88,18 @@ const NO_PASSKEY_TOKEN_TTL = '15m'
 
 export const superadminAuthRouter = new Hono<SuperadminEnv>()
 
+// Старый вход (bootstrap, пароль, passkey суперадмина) выключается, когда владелец
+// впервые вошёл по HUB ID (hub-id-auth.ts). Привязка HUB ID (/hub-id/bind) идёт через него.
+superadminAuthRouter.use('/bootstrap', requireLegacyLogin)
+superadminAuthRouter.use('/login/*', requireLegacyLogin)
+superadminAuthRouter.use('/passkey/*', requireLegacyLogin)
+
 // ── GET /bootstrap-status → { needsBootstrap } ───────────────────────────────
 // true, если в superadmins ещё 0 строк (можно создать первого суперадмина).
 superadminAuthRouter.get('/bootstrap-status', async (c) => {
   const cdb = getControlDb()
   const rows = await cdb.select({ id: superadmins.id }).from(superadmins).limit(1)
-  return c.json({ needsBootstrap: rows.length === 0 })
+  return c.json({ needsBootstrap: rows.length === 0 && (await legacyLoginEnabled()) })
 })
 
 // ── POST /bootstrap { login, password } ──────────────────────────────────────

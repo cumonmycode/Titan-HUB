@@ -64,13 +64,13 @@ export function readHubIdConfig(env: NodeJS.ProcessEnv = process.env): HubIdConf
         mafhub: {
           rpId: env['HUB_ID_MAFHUB_RP_ID']?.trim() || 'mafhub.pro',
           rpName: 'HUB ID',
-          origins: list(env['HUB_ID_MAFHUB_ORIGINS'], ['https://mafhub.pro']),
+          origins: list(env['HUB_ID_MAFHUB_ORIGINS'], ['https://mafhub.pro', 'https://*.mafhub.pro']),
           botUsername: bot(env['HUB_ID_MAFHUB_BOT']) ?? 'tigran_ai_bot',
         },
         mafboard: {
           rpId: env['HUB_ID_MAFBOARD_RP_ID']?.trim() || 'mafboard.com',
           rpName: 'MafBoard',
-          origins: list(env['HUB_ID_MAFBOARD_ORIGINS'], ['https://mafboard.com', 'https://api.mafboard.com']),
+          origins: list(env['HUB_ID_MAFBOARD_ORIGINS'], ['https://mafboard.com', 'https://*.mafboard.com']),
           botUsername: bot(env['HUB_ID_MAFBOARD_BOT']) ?? bot(env['MAFBOARD_BOT_USERNAME']),
         },
       },

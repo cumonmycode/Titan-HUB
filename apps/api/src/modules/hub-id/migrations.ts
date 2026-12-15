@@ -138,6 +138,23 @@ export const HUB_ID_MIGRATIONS: readonly { id: string; sql: string }[] = [
       CREATE INDEX IF NOT EXISTS hub_id_audit_account ON hub_id_audit (account_id, at DESC);
     `,
   },
+  {
+    id: '002_hub_id_platform_owner',
+    sql: `
+      -- Владелец платформы входит в панель admin.mafhub.pro своим HUB ID. Привязка к суперадмину
+      -- делается один раз, пока владелец вошёл старым способом; после первого входа по HUB ID
+      -- старый вход суперадмина (пароль и passkey) выключается.
+      CREATE TABLE IF NOT EXISTS hub_id_platform_owners (
+        account_id    uuid PRIMARY KEY REFERENCES hub_id_accounts(id) ON DELETE CASCADE,
+        superadmin_id uuid NOT NULL REFERENCES superadmins(id) ON DELETE CASCADE,
+        bound_at      timestamptz NOT NULL DEFAULT now(),
+        last_login_at timestamptz
+      );
+
+      -- Билет закрепляется за Telegram, открывшим ссылку: по нему бот находит билет, когда приходит номер.
+      CREATE INDEX IF NOT EXISTS hub_id_tickets_tg ON hub_id_tickets (tg_id, contour) WHERE status = 'pending';
+    `,
+  },
 ]
 
 function rows<T>(res: unknown): T[] {

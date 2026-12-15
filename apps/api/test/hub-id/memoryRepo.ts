@@ -7,6 +7,9 @@ import {
   type Account,
   type AccountPatch,
   type AuditEntry,
+  type LinkKind,
+  type PlatformOwner,
+  type StoredLink,
   type Session,
   type StoredAuditEntry,
   type StoredEntitlement,
@@ -33,6 +36,8 @@ export class MemoryHubIdRepo implements HubIdRepo {
   entitlements: StoredEntitlement[] = []
   clubs = new Map<string, ClubState>()
   auditLog: StoredAuditEntry[] = []
+  links: StoredLink[] = []
+  owners: PlatformOwner[] = []
 
   async accountById(id: string) {
     return this.accounts.get(id) ?? null
@@ -109,6 +114,53 @@ export class MemoryHubIdRepo implements HubIdRepo {
     const next = { ...current, ...clean }
     this.tickets.set(id, next)
     return next
+  }
+
+  async bindTicketTelegram(id: string, tgId: number) {
+    const current = this.tickets.get(id)
+    if (!current || current.status !== 'pending' || (current.tgId !== null && current.tgId !== tgId)) return null
+    const next = { ...current, tgId }
+    this.tickets.set(id, next)
+    return next
+  }
+
+  async pendingTicketForTelegram(tgId: number, contour: Contour, now: Date) {
+    return (
+      [...this.tickets.values()]
+        .filter((t) => t.tgId === tgId && t.contour === contour && t.status === 'pending' && t.expiresAt > now)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null
+    )
+  }
+
+  async linksFor(accountId: string) {
+    return this.links.filter((l) => l.accountId === accountId)
+  }
+
+  async linkByTarget(kind: LinkKind, clubId: string | null, externalId: string) {
+    return this.links.find((l) => l.kind === kind && l.clubId === clubId && l.externalId === externalId) ?? null
+  }
+
+  async addLink(input: Parameters<HubIdRepo['addLink']>[0]) {
+    if (await this.linkByTarget(input.kind, input.clubId, input.externalId)) return null
+    const link: StoredLink = { ...input, id: randomUUID(), createdAt: input.consentAt }
+    this.links.push(link)
+    return link
+  }
+
+  async platformOwners() {
+    return [...this.owners]
+  }
+
+  async bindPlatformOwner(accountId: string, superadminId: string, at: Date) {
+    const existing = this.owners.find((o) => o.accountId === accountId)
+    if (existing) return existing
+    const owner: PlatformOwner = { accountId, superadminId, boundAt: at, lastLoginAt: null }
+    this.owners.push(owner)
+    return owner
+  }
+
+  async touchPlatformOwner(accountId: string, at: Date) {
+    this.owners = this.owners.map((o) => (o.accountId === accountId ? { ...o, lastLoginAt: at } : o))
   }
 
   async createSession(input: Parameters<HubIdRepo['createSession']>[0]) {

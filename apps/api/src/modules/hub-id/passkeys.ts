@@ -44,6 +44,30 @@ export const simpleWebAuthn: WebAuthn = {
 const regKey = (contour: Contour, accountId: string) => `hid:pk:reg:${contour}:${accountId}`
 const authKey = (challengeId: string) => `hid:pk:auth:${challengeId}`
 
+/**
+ * Адреса, с которых принимаем ключ. В настройках можно указать «https://*.mafhub.pro» —
+ * тогда подходит любой поддомен (панель admin.mafhub.pro, HUB клубов). Подпись WebAuthn
+ * всё равно сверяет адрес из ответа браузера, а rpId (mafhub.pro) не даст чужому домену.
+ */
+export function expectedOrigins(response: unknown, origins: string[]): string[] {
+  const exact = origins.filter((o) => !o.includes('*'))
+  const wildcards = origins.filter((o) => o.includes('*'))
+  if (!wildcards.length) return exact
+  let origin = ''
+  try {
+    const clientData = (response as { response?: { clientDataJSON?: unknown } } | null)?.response?.clientDataJSON
+    if (typeof clientData === 'string') origin = String(JSON.parse(Buffer.from(clientData, 'base64url').toString('utf8'))['origin'] ?? '')
+  } catch {
+    return exact
+  }
+  const matches = wildcards.some((pattern) => {
+    const [scheme, host] = pattern.split('://*.')
+    if (!scheme || !host) return false
+    return origin.startsWith(`${scheme}://`) && origin.endsWith(`.${host}`) && /^[a-z0-9.-]+$/i.test(origin.slice(scheme.length + 3))
+  })
+  return matches ? [...exact, origin] : exact
+}
+
 export class HubIdPasskeys {
   constructor(
     private readonly service: HubIdService,
@@ -80,7 +104,7 @@ export class HubIdPasskeys {
       verification = await this.webauthn.verifyRegistrationResponse({
         response: response as Parameters<WebAuthn['verifyRegistrationResponse']>[0]['response'],
         expectedChallenge,
-        expectedOrigin: rp.origins,
+        expectedOrigin: expectedOrigins(response, rp.origins),
         expectedRPID: rp.rpId,
       })
     } catch {
@@ -131,7 +155,7 @@ export class HubIdPasskeys {
       verification = await this.webauthn.verifyAuthenticationResponse({
         response: input.response as Parameters<WebAuthn['verifyAuthenticationResponse']>[0]['response'],
         expectedChallenge: saved.challenge,
-        expectedOrigin: rp.origins,
+        expectedOrigin: expectedOrigins(input.response, rp.origins),
         expectedRPID: rp.rpId,
         credential: {
           id: passkey.credentialId,

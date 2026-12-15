@@ -5,6 +5,9 @@ import { z } from 'zod'
 import { clientIp } from '../../lib/clientIp.js'
 import type { TgUpdate } from '../tg/types.js'
 import { handleBotUpdate, type BotMessenger } from './bot.js'
+import type { HubIdBotDeps, HubIdBotPort } from '../hub-id/bot.js'
+import type { HubIdLinks } from '../hub-id/links.js'
+import { HubIdError, type HubIdService } from '../hub-id/service.js'
 import {
   DESKTOP_PLATFORMS, GOMAFIA_RESYNC_AFTER_MS, LOGIN_TICKET_TTL_MIN, QR_TICKET_TTL_MIN, REFRESH_TOKEN_TTL_DAYS, REVIEW_LOGIN, REVIEW_TG_ID, type MafboardConfig,
 } from './config.js'
@@ -50,6 +53,13 @@ export interface RateLimiter {
   hit(key: string, limit: number, windowSec: number, options?: { failClosed?: boolean }): Promise<boolean>
 }
 
+/** HUB ID для MafBoard: бот подтверждения и обмен токена HUB ID на сессию MafBoard. */
+export interface MafboardHubId {
+  bot(port: HubIdBotPort): HubIdBotDeps | null
+  service(): HubIdService | null
+  links(): HubIdLinks | null
+}
+
 export interface MafboardDeps {
   repo: MafboardRepo
   config: MafboardConfig
@@ -77,6 +87,8 @@ export interface MafboardDeps {
   tournaments: TournamentSource
   /** Telegram повторяет доставку — true только при первой встрече ключа. */
   firstDelivery(key: string, ttlSec: number): Promise<boolean>
+  /** HUB ID (контур mafboard): бот и вход приложений по токену HUB ID. Нет — только старые входы. */
+  hubId?: MafboardHubId | null
   now(): Date
   /** Фоновая задача (апдейт бота, обновление профиля GoMafia). */
   background(key: string, job: () => Promise<void>): void
@@ -191,6 +203,11 @@ const qrStartSchema = z.object({
 const scanCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/)
 const qrApproveSchema = z.object({ scan: scanCodeSchema, code: z.number().int().min(10).max(99) })
 const refreshSchema = z.object({ refreshToken: z.string().min(32).max(128) })
+const hubIdSchema = z.object({
+  accessToken: z.string().min(16).max(4096),
+  deviceName: z.string().max(200).transform(sanitizeDeviceName),
+  platform: z.enum(['ios', 'android', 'macos', 'windows']),
+})
 const reviewSchema = z.object({
   login: z.string().trim().max(100),
   password: z.string().max(200),
@@ -355,6 +372,10 @@ export function createMafboardRouter(resolveDeps: DepsResolver, options: Mafboar
         config: deps.config,
         now: () => deps.now(),
         club: { images: deps.images, limiter: deps.limiter, adminTgId: deps.config.adminTgId ?? null },
+        hubId: deps.hubId?.bot({
+          send: (chatId, text, markup) => messenger.send(chatId, text, markup),
+          answer: (callbackId, text) => messenger.answerCallback(callbackId, text),
+        }) ?? null,
       }),
     )
     return c.json({ ok: true })
@@ -415,6 +436,59 @@ export function createMafboardRouter(resolveDeps: DepsResolver, options: Mafboar
 
     const tokens = await issueSession(deps, user, { name: ticket.deviceName, platform: ticket.platform })
     return c.json({ tokens, account: await accountJSON(deps, user) })
+  })
+
+  // ─── Вход через HUB ID ──────────────────────────────────────────────────────
+
+  /**
+   * Обменять access-токен HUB ID (контур mafboard) на сессию MafBoard. Пользователь — из склейки
+   * (hub_id_links). Есть свой профиль MafBoard, но не связан — needs_link: согласие в боте.
+   * Профиля нет — заводим его по Telegram аккаунта HUB ID (номер подтверждён в боте).
+   */
+  router.post('/v1/auth/hub-id', body(hubIdSchema), async (c) => {
+    const deps = c.get('deps')
+    if (!(await deps.limiter.hit(`mb:hubid:${ipKey(clientIp(c))}`, COMPLETE_LIMIT.count, COMPLETE_LIMIT.windowSec))) {
+      return fail(c, 429, 'rate_limited', 'Слишком много попыток, подождите немного')
+    }
+    const service = deps.hubId?.service() ?? null
+    const links = deps.hubId?.links() ?? null
+    if (!service || !links) return fail(c, 503, 'not_configured', 'HUB ID сейчас недоступен')
+    const input = c.req.valid('json')
+    try {
+      const { account } = await service.accountForAccessToken(input.accessToken, 'mafboard')
+      const link = await links.linkFor(account.id, 'mafboard_user', null)
+      let user = link ? await deps.repo.userById(link.externalId) : null
+      if (link && !user) return fail(c, 404, 'not_found', 'Профиль MafBoard удалён — войдите заново')
+      if (!user) {
+        if ((await links.candidates(account)).some((p) => p.kind === 'mafboard_user')) {
+          const bot = deps.config.botUsername ?? (await deps.messenger?.username()) ?? null
+          return c.json(
+            {
+              error: 'needs_link',
+              message: 'Свяжите профиль MafBoard с HUB ID в Telegram — бот спросит согласие',
+              botUrl: bot ? `https://t.me/${bot}?start=hidlink` : null,
+            },
+            409,
+          )
+        }
+        if (account.tgId === null) return fail(c, 403, 'no_telegram', 'Подтвердите номер в боте MafBoard и войдите снова')
+        user = await deps.repo.upsertUserFromTelegram({
+          tgId: account.tgId,
+          tgUsername: account.tgUsername,
+          tgFirstName: account.displayName ?? '',
+          tgLastName: null,
+          phone: account.phone,
+          termsVersion: deps.config.termsVersion,
+        })
+        // Профиль заводит сам человек при входе — привязка без отдельного вопроса в боте.
+        await links.attach(account, { kind: 'mafboard_user', clubId: null, externalId: user.id, role: null }, account.id)
+      }
+      const tokens = await issueSession(deps, user, { name: input.deviceName, platform: input.platform })
+      return c.json({ tokens, account: await accountJSON(deps, user) })
+    } catch (error) {
+      if (error instanceof HubIdError) return fail(c, error.status as 401, error.code, error.message)
+      throw error
+    }
   })
 
   // ─── Вход в MBS по QR ───────────────────────────────────────────────────────

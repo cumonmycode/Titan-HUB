@@ -7,6 +7,11 @@ import { HubIdPasskeys, type ChallengeStore } from './passkeys.js'
 import { PgHubIdRepo } from './pgRepo.js'
 import { createHubIdRouter, type RateLimiter, type RuntimeResolver, type HubIdRuntime } from './router.js'
 import { HubIdService } from './service.js'
+import type { Contour } from './catalog.js'
+import { HubIdLinks } from './links.js'
+import { PgPeopleDirectory } from './people.js'
+import { HubIdOwners } from './owner.js'
+import type { HubIdBotDeps, HubIdBotPort } from './bot.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Сборка HUB ID для прода. Подключение:
@@ -46,6 +51,8 @@ const redisChallenges: ChallengeStore = {
 }
 
 let runtime: HubIdRuntime | null = null
+let links: HubIdLinks | null = null
+let owners: HubIdOwners | null = null
 
 const resolveRuntime: RuntimeResolver = () => {
   if (runtime) return runtime
@@ -77,6 +84,8 @@ const resolveRuntime: RuntimeResolver = () => {
         return (profile?.['permissions'] as Record<string, boolean> | null | undefined) ?? null
       },
     })
+    owners = new HubIdOwners(repo, service, now)
+    links = new HubIdLinks(repo, new PgPeopleDirectory(control, process.env['MAFBOARD_DATABASE_URL']?.trim() || null), now)
     runtime = {
       service,
       passkeys: new HubIdPasskeys(service, repo, config, redisChallenges, now),
@@ -95,6 +104,24 @@ export const hubIdRouter = createHubIdRouter(resolveRuntime)
 export function getHubIdService(): HubIdService | null {
   const rt = resolveRuntime()
   return 'error' in rt ? null : rt.service
+}
+
+/** Склейка профилей (боты, ручки обмена). null — модуль выключен. */
+export function getHubIdLinks(): HubIdLinks | null {
+  const rt = resolveRuntime()
+  return 'error' in rt ? null : links
+}
+
+/** Вход владельца платформы в панель по HUB ID. null — модуль выключен. */
+export function getHubIdOwners(): HubIdOwners | null {
+  const rt = resolveRuntime()
+  return 'error' in rt ? null : owners
+}
+
+/** Всё, что нужно боту контура для HUB ID. null — модуль выключен (бот работает как раньше). */
+export function hubIdBotDeps(contour: Contour, port: HubIdBotPort): HubIdBotDeps | null {
+  const service = getHubIdService()
+  return service ? { service, links: getHubIdLinks(), contour, port } : null
 }
 
 /** Старт: таблицы HUB ID в control-БД. Никогда не бросает — сбой HUB ID не мешает HUB. */

@@ -9,6 +9,9 @@ import {
   type AccountPatch,
   type AccountStatus,
   type AuditEntry,
+  type LinkKind,
+  type PlatformOwner,
+  type StoredLink,
   type LoginMethod,
   type Session,
   type StoredAuditEntry,
@@ -53,6 +56,27 @@ function rethrowTaken(error: unknown): never {
   if (constraint?.includes('phone')) throw new PhoneTakenError()
   if (constraint?.includes('tg_id')) throw new TelegramTakenError()
   throw error
+}
+
+function toLink(r: Row): StoredLink {
+  return {
+    id: String(r['id']),
+    accountId: String(r['account_id']),
+    kind: String(r['kind']) as LinkKind,
+    clubId: str(r['club_id']),
+    externalId: String(r['external_id']),
+    consentAt: date(r['consent_at']),
+    createdAt: date(r['created_at']),
+  }
+}
+
+function toOwner(r: Row): PlatformOwner {
+  return {
+    accountId: String(r['account_id']),
+    superadminId: String(r['superadmin_id']),
+    boundAt: date(r['bound_at']),
+    lastLoginAt: dateOrNull(r['last_login_at']),
+  }
 }
 
 function toAccount(r: Row): Account {
@@ -281,6 +305,25 @@ export class PgHubIdRepo implements HubIdRepo {
     return r ? toTicket(r) : null
   }
 
+  async bindTicketTelegram(id: string, tgId: number): Promise<Ticket | null> {
+    if (!UUID.test(id)) return null
+    const r = await this.one(sql`
+      UPDATE hub_id_tickets SET tg_id = ${tgId}::bigint
+      WHERE id = ${id}::uuid AND status = 'pending' AND (tg_id IS NULL OR tg_id = ${tgId}::bigint)
+      RETURNING *
+    `)
+    return r ? toTicket(r) : null
+  }
+
+  async pendingTicketForTelegram(tgId: number, contour: Contour, now: Date): Promise<Ticket | null> {
+    const r = await this.one(sql`
+      SELECT * FROM hub_id_tickets
+      WHERE tg_id = ${tgId}::bigint AND contour = ${contour} AND status = 'pending' AND expires_at > ${iso(now)}::timestamptz
+      ORDER BY created_at DESC LIMIT 1
+    `)
+    return r ? toTicket(r) : null
+  }
+
   async createSession(input: Parameters<HubIdRepo['createSession']>[0]): Promise<Session> {
     const r = await this.one(sql`
       INSERT INTO hub_id_sessions (account_id, contour, app, device_name, method, refresh_hash, created_at, last_used_at, expires_at)
@@ -439,6 +482,48 @@ export class PgHubIdRepo implements HubIdRepo {
       RETURNING *
     `)
     return r ? toEntitlement(r) : null
+  }
+
+  async linksFor(accountId: string): Promise<StoredLink[]> {
+    if (!UUID.test(accountId)) return []
+    return (await this.all(sql`SELECT * FROM hub_id_links WHERE account_id = ${accountId}::uuid ORDER BY created_at`)).map(toLink)
+  }
+
+  async linkByTarget(kind: LinkKind, clubId: string | null, externalId: string): Promise<StoredLink | null> {
+    const r = await this.one(sql`
+      SELECT * FROM hub_id_links
+      WHERE kind = ${kind} AND coalesce(club_id::text, '') = ${clubId ?? ''} AND external_id = ${externalId}
+    `)
+    return r ? toLink(r) : null
+  }
+
+  async addLink(input: { accountId: string; kind: LinkKind; clubId: string | null; externalId: string; consentAt: Date }): Promise<StoredLink | null> {
+    const r = await this.one(sql`
+      INSERT INTO hub_id_links (account_id, kind, club_id, external_id, consent_at)
+      VALUES (${input.accountId}::uuid, ${input.kind}, ${input.clubId}::uuid, ${input.externalId}, ${iso(input.consentAt)}::timestamptz)
+      ON CONFLICT DO NOTHING
+      RETURNING *
+    `)
+    return r ? toLink(r) : null
+  }
+
+  async platformOwners(): Promise<PlatformOwner[]> {
+    return (await this.all(sql`SELECT * FROM hub_id_platform_owners ORDER BY bound_at`)).map(toOwner)
+  }
+
+  async bindPlatformOwner(accountId: string, superadminId: string, at: Date): Promise<PlatformOwner> {
+    const r = await this.one(sql`
+      INSERT INTO hub_id_platform_owners (account_id, superadmin_id, bound_at)
+      VALUES (${accountId}::uuid, ${superadminId}::uuid, ${iso(at)}::timestamptz)
+      ON CONFLICT (account_id) DO UPDATE SET account_id = EXCLUDED.account_id
+      RETURNING *
+    `)
+    if (!r) throw new Error('[hub-id] владелец не привязан')
+    return toOwner(r)
+  }
+
+  async touchPlatformOwner(accountId: string, at: Date): Promise<void> {
+    await this.db.execute(sql`UPDATE hub_id_platform_owners SET last_login_at = ${iso(at)}::timestamptz WHERE account_id = ${accountId}::uuid`)
   }
 
   async clubState(clubId: string): Promise<ClubState | null> {

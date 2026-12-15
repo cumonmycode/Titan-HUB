@@ -22,6 +22,7 @@ const PRIVATE_COMMANDS = [
   { command: 'me', description: 'Мои бонусы, депозит и визиты' },
   { command: 'club', description: 'Адрес, часы и цены' },
   { command: 'shift', description: 'Смена и касса (для сотрудников)' },
+  { command: 'hubid', description: 'Связать профили с HUB ID' },
 ]
 
 /** Какие апдейты нужны Tai: сообщения, кнопки, опросы, вход/выход из групп. */

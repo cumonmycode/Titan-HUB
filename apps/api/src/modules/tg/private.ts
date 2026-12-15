@@ -24,6 +24,8 @@ import { holdForStaff, resumeTai } from './inbox.js'
 import { onSmmPrivate } from '../smm/tg-handlers.js'
 import { handleSantaPrivate } from './santa/index.js'
 import { handleCardCommand } from './widgets.js'
+import { onHubIdCommand, onHubIdContact, onHubIdStart, onHubIdText } from '../hub-id/bot.js'
+import { taiHubId } from './login/hubId.js'
 
 /** Номер в карточку клиента, если там пусто (номер мог занять другой профиль — не страшно). */
 async function saveProfilePhone(db: Database, profileId: string, phone: string): Promise<void> {
@@ -73,6 +75,9 @@ async function onPhoneForTai(club: TgClub, msg: TgMessage, from: TgUser, chatId:
 }
 
 async function onContact(club: TgClub, msg: TgMessage, from: TgUser, chatId: number, contact: NonNullable<TgMessage['contact']>): Promise<void> {
+  // Номер для билета HUB ID (регистрация, вход через Telegram) — раньше старых входов.
+  const hubId = taiHubId(club)
+  if (hubId && (await onHubIdContact(hubId, from, contact))) return
   // Нужен номер именно этого аккаунта, а не пересланный чужой контакт.
   const own = String(contact.user_id ?? '') === String(from.id)
   const row = await pendingRow(club.db, String(from.id))
@@ -91,6 +96,8 @@ async function onContact(club: TgClub, msg: TgMessage, from: TgUser, chatId: num
 
 /** /start с параметром: вход и привязка. true — обработано. */
 async function onStartPayload(club: TgClub, from: TgUser, chatId: number, payload: string): Promise<boolean> {
+  const hubId = taiHubId(club)
+  if (hubId && (await onHubIdStart(hubId, from, payload))) return true
   if (payload.startsWith('app_')) await handleAppStart(club, from, chatId, payload.slice(4))
   else if (payload.startsWith('hub_')) await handleHubStart(club, from, chatId, payload.slice(4))
   else if (payload.startsWith('login_')) await handleLegacyLogin(club, from, chatId, payload.slice(6))
@@ -123,6 +130,12 @@ export async function onPrivateMessage(club: TgClub, msg: TgMessage): Promise<vo
   }
   if (msg.contact) {
     await onContact(club, msg, from, chatId, msg.contact)
+    return
+  }
+  const hubId = taiHubId(club)
+  if (hubId && text && (await onHubIdText(hubId, from, text))) return
+  if (hubId && text === '/hubid') {
+    await onHubIdCommand(hubId, from)
     return
   }
   if (text === NO) {

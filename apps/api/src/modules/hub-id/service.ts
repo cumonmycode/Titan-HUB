@@ -29,7 +29,7 @@ import {
   type TicketKind,
   type HubIdRepo,
 } from './repo.js'
-import { issueAccessToken, newSecret, newTicketCode, sha256 } from './tokens.js'
+import { issueAccessToken, newSecret, newTicketCode, sha256, verifyAccessToken } from './tokens.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Сервис HUB ID — вся логика входа и прав без HTTP. Его зовут ручки (router.ts),
@@ -57,6 +57,7 @@ export type HubIdErrorCode =
   | 'wrong_password'
   | 'not_found'
   | 'invalid_entitlement'
+  | 'not_owner'
 
 const ERRORS: Record<HubIdErrorCode, { status: number; message: string }> = {
   invalid_phone: { status: 400, message: 'Проверьте номер телефона' },
@@ -78,6 +79,7 @@ const ERRORS: Record<HubIdErrorCode, { status: number; message: string }> = {
   wrong_password: { status: 403, message: 'Текущий пароль указан неверно' },
   not_found: { status: 404, message: 'Не найдено' },
   invalid_entitlement: { status: 400, message: 'Такого платного раздела нет' },
+  not_owner: { status: 403, message: 'Этот HUB ID не владелец платформы' },
 }
 
 export class HubIdError extends Error {
@@ -135,6 +137,18 @@ export type PollResult =
   | { status: 'pending' | 'rejected' | 'expired' | 'claimed' }
   | { status: 'confirmed'; kind: 'reset' }
   | { status: 'confirmed'; kind: 'register' | 'telegram'; session: IssuedSession }
+
+/** Что бот показывает, открыв ссылку ?start=hid_<код>. */
+export interface BotOpenedTicket {
+  kind: TicketKind
+  contour: Contour
+  app: AppKey
+  deviceName: string
+  /** Нужен номер кнопкой «Поделиться» (регистрация; вход через ещё не привязанный Telegram). */
+  needsContact: boolean
+  /** Номер аккаунта для сброса пароля — показать «Сбросить пароль для +7…?». */
+  phone: string | null
+}
 
 export interface BotConfirmResult {
   kind: TicketKind
@@ -425,16 +439,52 @@ export class HubIdService {
   }
 
   /**
+   * Бот открыл ссылку: билет закрепляется за этим Telegram (с другого им не подтвердить)
+   * и бот узнаёт, что показать. Билет чужого контура бот не видит.
+   */
+  async botOpen(code: string, tg: TelegramUser, contour: Contour): Promise<BotOpenedTicket> {
+    const ticket = await this.pendingTicketByCode(code)
+    if (ticket.contour !== contour) throw new HubIdError('ticket_not_found')
+    const bound = await this.repo.bindTicketTelegram(ticket.id, tg.id)
+    if (!bound) throw new HubIdError('ticket_used', 'Эту ссылку уже открыли в другом Telegram — начните заново')
+    const linked = ticket.kind === 'telegram' ? await this.repo.accountByTgId(tg.id) : null
+    const target = ticket.kind === 'reset' && ticket.accountId ? await this.repo.accountById(ticket.accountId) : null
+    return {
+      kind: ticket.kind,
+      contour: ticket.contour,
+      app: ticket.app,
+      deviceName: ticket.deviceName,
+      needsContact: ticket.kind === 'register' || (ticket.kind === 'telegram' && !linked),
+      phone: target?.phone ?? null,
+    }
+  }
+
+  /** Аккаунт, к которому привязан этот Telegram (для склейки в боте). */
+  async accountByTelegram(tgId: number): Promise<Account | null> {
+    return this.repo.accountByTgId(tgId)
+  }
+
+  /** Код билета, который этот Telegram открыл и ждёт номер (пришёл контакт — к какому билету он). */
+  async botPendingCode(tgId: number, contour: Contour): Promise<string | null> {
+    return (await this.repo.pendingTicketForTelegram(tgId, contour, this.now()))?.code ?? null
+  }
+
+  /**
    * Человек подтвердил в боте. `contactPhone` — номер из «Поделиться контактом» (бот обязан
    * проверить, что контакт свой: contact.user_id === from.id). Для сброса номер не нужен.
    */
   async botConfirm(code: string, tg: TelegramUser, contactPhone: string | null): Promise<BotConfirmResult> {
     const ticket = await this.pendingTicketByCode(code)
+    if (ticket.tgId !== null && ticket.tgId !== tg.id) throw new HubIdError('ticket_used', 'Эту ссылку уже открыли в другом Telegram — начните заново')
     const now = this.now()
     let account: Account
     let created = false
+    const linked = ticket.kind === 'telegram' ? await this.repo.accountByTgId(tg.id) : null
 
-    if (ticket.kind === 'reset') {
+    if (linked) {
+      // Вход через Telegram, который уже привязан: номер не нужен.
+      account = linked
+    } else if (ticket.kind === 'reset') {
       const target = ticket.accountId ? await this.repo.accountById(ticket.accountId) : null
       if (!target || target.tgId !== tg.id) throw new HubIdError('not_linked')
       account = target
@@ -457,6 +507,7 @@ export class HubIdService {
   /** «Это не я» в боте: страница увидит отказ. */
   async botReject(code: string, tg: TelegramUser): Promise<void> {
     const ticket = await this.pendingTicketByCode(code)
+    if (ticket.tgId !== null && ticket.tgId !== tg.id) throw new HubIdError('ticket_used')
     await this.repo.updateTicket(ticket.id, 'pending', { status: 'rejected', tgId: tg.id })
   }
 
@@ -520,6 +571,20 @@ export class HubIdService {
       if (error instanceof PhoneTakenError) throw new HubIdError('phone_taken')
       throw error
     }
+  }
+
+  // ── Токен HUB ID в чужом API (обмен на токен приложения) ────────────────────
+
+  /**
+   * Владелец access-токена HUB ID этого контура: ручки обмена в HUB, My Titan и MafBoard
+   * меняют его на свой обычный токен. Отзыв сессии и блокировка действуют сразу.
+   */
+  async accountForAccessToken(token: string, contour: Contour): Promise<{ account: Account; session: Session }> {
+    const claims = await verifyAccessToken(token, this.deps.config)
+    if (!claims || claims.contour !== contour) throw new HubIdError('session_expired')
+    const live = await this.liveSession(claims.sessionId, claims.accountId)
+    if (live.account.status !== 'active') throw new HubIdError(live.account.status === 'blocked' ? 'blocked' : 'not_confirmed')
+    return live
   }
 
   // ── Профиль ───────────────────────────────────────────────────────────────

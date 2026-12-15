@@ -101,6 +101,30 @@ export interface StoredEntitlement extends Entitlement {
   revokedBy: string | null
 }
 
+export type LinkKind = 'club_profile' | 'mafboard_user'
+
+/** Склейка: профиль человека в клубе или в MafBoard, привязанный к HUB ID с его согласия. */
+export interface StoredLink {
+  id: string
+  accountId: string
+  kind: LinkKind
+  /** Клуб профиля (для club_profile), у MafBoard — null. */
+  clubId: string | null
+  /** profiles.id клуба или mb_users.id. */
+  externalId: string
+  consentAt: Date
+  createdAt: Date
+}
+
+/** Владелец платформы: вход в панель admin.mafhub.pro по HUB ID. */
+export interface PlatformOwner {
+  accountId: string
+  /** Суперадмин (superadmins.id), от имени которого работает панель. */
+  superadminId: string
+  boundAt: Date
+  lastLoginAt: Date | null
+}
+
 export interface AuditEntry {
   accountId: string | null
   actor: string
@@ -154,6 +178,10 @@ export interface HubIdRepo {
   ticketByCode(code: string): Promise<Ticket | null>
   /** Меняет билет, только если его статус всё ещё `expected` — иначе null (гонка двух вкладок). */
   updateTicket(id: string, expected: TicketStatus, patch: TicketPatch): Promise<Ticket | null>
+  /** Закрепить ждущий билет за Telegram, открывшим ссылку первым. null — его уже открыл другой. */
+  bindTicketTelegram(id: string, tgId: number): Promise<Ticket | null>
+  /** Последний ждущий билет контура, открытый этим Telegram (ему бот шлёт кнопку номера). */
+  pendingTicketForTelegram(tgId: number, contour: Contour, now: Date): Promise<Ticket | null>
 
   createSession(input: Omit<Session, 'id' | 'lastUsedAt' | 'revokedAt'> & { refreshHash: string }): Promise<Session>
   sessionById(id: string): Promise<Session | null>
@@ -179,6 +207,17 @@ export interface HubIdRepo {
   entitlementsFor(accountId: string): Promise<StoredEntitlement[]>
   grantEntitlement(input: Omit<StoredEntitlement, 'id' | 'revokedAt' | 'revokedBy'>): Promise<StoredEntitlement>
   revokeEntitlement(id: string, by: string, at: Date): Promise<StoredEntitlement | null>
+
+  linksFor(accountId: string): Promise<StoredLink[]>
+  /** Кто уже привязал этот профиль. */
+  linkByTarget(kind: LinkKind, clubId: string | null, externalId: string): Promise<StoredLink | null>
+  /** Привязать профиль. null — его уже привязал кто-то (гонка). */
+  addLink(input: { accountId: string; kind: LinkKind; clubId: string | null; externalId: string; consentAt: Date }): Promise<StoredLink | null>
+
+  platformOwners(): Promise<PlatformOwner[]>
+  /** Привязать HUB ID к суперадмину. Повтор — без изменений. */
+  bindPlatformOwner(accountId: string, superadminId: string, at: Date): Promise<PlatformOwner>
+  touchPlatformOwner(accountId: string, at: Date): Promise<void>
 
   /** Клуб из реестра: статус, оплата, функции. null — нет такого клуба. */
   clubState(clubId: string): Promise<ClubState | null>

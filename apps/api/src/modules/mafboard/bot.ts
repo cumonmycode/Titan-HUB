@@ -8,6 +8,7 @@ import type { MafboardConfig } from './config.js'
 import type { MafboardRepo } from './repo.js'
 import { normalizePhone, returnLink } from './serialize.js'
 import { decoyCodes } from './tokens.js'
+import { HUB_ID_CALLBACK, onHubIdCallback, onHubIdCommand, onHubIdContact, onHubIdStart, onHubIdText, type HubIdBotDeps } from '../hub-id/bot.js'
 import type { LoginTicket, MafboardUser, TicketGuard } from './types.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -38,6 +39,8 @@ export interface BotDeps {
   now: () => Date
   /** Клубы в боте (clubBot.ts): заявки, ссылка игрока, фото. Нет — бот только входит. */
   club?: Pick<ClubBotDeps, 'images' | 'limiter' | 'adminTgId'>
+  /** HUB ID (контур mafboard): ссылки hid_, номер для билета, кнопки hid:. Нет — только старый вход. */
+  hubId?: HubIdBotDeps | null
 }
 
 const LOGIN_PREFIX = 'login_'
@@ -100,13 +103,29 @@ const ownedBy = (tgId: number): TicketGuard => ({ tgId, allowUnbound: false })
 export async function handleBotUpdate(update: TgUpdate, deps: BotDeps): Promise<void> {
   const message = update.message
   if (message?.chat.type === 'private' && message.from) {
-    await onMessage(message, message.from, deps)
+    if (!(deps.hubId && (await onHubIdMessage(message, message.from, deps.hubId)))) await onMessage(message, message.from, deps)
   }
   const query = update.callback_query
   if (!query) return
+  if (deps.hubId && query.data?.startsWith(HUB_ID_CALLBACK)) {
+    await onHubIdCallback(deps.hubId, query)
+    return
+  }
   const club = clubDeps(deps)
   if (isClubCallback(query.data)) return club ? onClubCallback(query, club) : deps.messenger.answerCallback(query.id)
   await onCallback(query, deps)
+}
+
+/** Сообщения для HUB ID. Старый вход (login_) и клубы идут дальше как раньше. */
+async function onHubIdMessage(message: TgMessage, from: TgUser, hubId: HubIdBotDeps): Promise<boolean> {
+  if (message.contact) return onHubIdContact(hubId, from, message.contact)
+  const text = message.text?.trim() ?? ''
+  if (text === '/hubid') {
+    await onHubIdCommand(hubId, from)
+    return true
+  }
+  if (text.startsWith('/start')) return onHubIdStart(hubId, from, text.split(/\s+/)[1] ?? '')
+  return text ? onHubIdText(hubId, from, text) : false
 }
 
 function clubDeps(deps: BotDeps): ClubBotDeps | null {

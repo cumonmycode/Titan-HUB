@@ -6,11 +6,13 @@ import { api, ApiError } from '@/lib/api'
 import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
 import { Icon } from '@/components/Icon'
 import { TelegramLogin } from './TelegramLogin'
+import { HubIdLogin } from './HubIdLogin'
 import { PasswordLogin } from './PasswordLogin'
 
 // ─── Screen types ─────────────────────────────────────────────────────────────
 
 type Screen =
+  | 'hubid'         // HUB ID: номер и пароль, ключ доступа или Telegram — основной вход
   | 'telegram'      // Первый вход на устройстве — подтверждение у Tai в Telegram
   | 'passkey'       // Повторный вход на устройстве с passkey (Face ID / Touch ID)
   | 'password'      // Логин и пароль — учётные записи без Telegram (проверяющие)
@@ -33,7 +35,7 @@ export default function LoginPage() {
   }, [token, user, _hasHydrated, router])
 
   const [webAuthnSupported] = useState(isWebAuthnSupported)
-  const [screen, setScreen] = useState<Screen>('telegram')
+  const [screen, setScreen] = useState<Screen>('hubid')
   const [pendingAuth, setPendingAuth] = useState<{ token: string; user: any } | null>(null)
 
   function afterLogin(token: string, user: any, opts?: { needsPinSetup?: boolean; hasPasskey?: boolean }) {
@@ -79,6 +81,12 @@ export default function LoginPage() {
   // Login screens
   return (
     <LoginLayout>
+      {screen === 'hubid' && (
+        <HubIdLogin
+          onSuccess={(token, user, hasPin) => afterLogin(token, user, { needsPinSetup: !hasPin, hasPasskey: false })}
+          onLegacy={() => setScreen('telegram')}
+        />
+      )}
       {screen === 'telegram' && (
         <TelegramLogin
           onSuccess={(token, user, hasPin) => afterLogin(token, user, { needsPinSetup: !hasPin, hasPasskey: false })}

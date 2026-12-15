@@ -18,6 +18,7 @@ import { attachStudioRelay } from './relay.js'
 import { ShelterHub } from './shelter/hub.js'
 import { SHELTER_PATH } from './shelter/protocol.js'
 import { RedisShelterStore } from './shelter/store.js'
+import { getHubIdLinks, getHubIdService, hubIdBotDeps } from '../hub-id/index.js'
 import { createMafboardRouter, type MafboardDeps, type RateLimiter } from './router.js'
 import { liveVkGateway } from './vk.js'
 import { liveDaGateway } from './donationalerts.js'
@@ -112,6 +113,11 @@ function resolveDeps(): MafboardDeps | { error: string } {
       gomafiaSessions: new GoMafiaSessions(repo, liveGoMafia, config.studioSecretsKey, aimAccounts, now, (userId) => sessionDelegate(repo, userId)),
       tournaments: liveTournaments,
       firstDelivery,
+      hubId: {
+        bot: (port) => hubIdBotDeps('mafboard', port),
+        service: getHubIdService,
+        links: getHubIdLinks,
+      },
       now,
       background,
     }

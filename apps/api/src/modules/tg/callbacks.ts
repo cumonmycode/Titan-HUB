@@ -20,6 +20,8 @@ import { onSmmCallback } from '../smm/tg-handlers.js'
 import { CARD_CALLBACK_PREFIX } from '../../lib/tgWidget.js'
 import { onSantaCallback } from './santa/index.js'
 import { onCardCallback } from './widgets.js'
+import { HUB_ID_CALLBACK, onHubIdCallback } from '../hub-id/bot.js'
+import { taiHubId } from './login/hubId.js'
 
 const REJECTED_TEXT = '🛡 Вход отклонён — доступ никому не выдан. Если это был не ты, ничего делать не нужно.'
 const UUID_RE = /^[0-9a-f-]{36}$/i
@@ -30,6 +32,14 @@ export async function onCallback(club: TgClub, cq: TgCallbackQuery): Promise<voi
   const msg = cq.message
   const edit = async (text: string, markup?: ReplyMarkup) => {
     if (msg) await club.bot.edit(msg.chat.id, msg.message_id, text, { html: true, markup })
+  }
+
+  // Кнопки HUB ID: подтверждение регистрации, входа и сброса пароля, склейка профилей.
+  if (data.startsWith(HUB_ID_CALLBACK)) {
+    const hubId = taiHubId(club)
+    if (hubId) await onHubIdCallback(hubId, cq)
+    else await club.bot.answerCallback(cq.id, 'HUB ID сейчас недоступен')
+    return
   }
 
   // Кнопки под текстовой карточкой (games/account/club/shift) — «w:<действие>».

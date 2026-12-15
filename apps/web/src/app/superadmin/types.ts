@@ -12,6 +12,14 @@ export interface BootstrapStatus {
   needsBootstrap: boolean
 }
 
+/** GET /auth/hub-id/status: вход владельца по HUB ID. */
+export interface HubIdOwnerStatus {
+  available: boolean
+  ownerBound: boolean
+  /** Старый вход ещё работает (владелец ни разу не вошёл по HUB ID). */
+  legacyEnabled: boolean
+}
+
 export interface BootstrapResult {
   token: string
   needsPasskey: true

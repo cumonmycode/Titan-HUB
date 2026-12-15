@@ -23,6 +23,7 @@ import { geoRouter } from './modules/geo/geo.router.js'
 import { authRouter } from './modules/auth/auth.router.js'
 import { appLoginRouter } from './modules/auth/app-login.js'
 import { hubLoginRouter } from './modules/auth/hub-login.js'
+import { hubIdLoginRouter } from './modules/auth/hub-id-login.js'
 import { taiRouter } from './modules/tg/tai.router.js'
 import { posRouter } from './modules/pos/pos.router.js'
 import { tabletRouter, tabletsRouter } from './modules/tablet/tablet.router.js'
@@ -230,6 +231,7 @@ app.use('/api/analytics/*', requireModule('analytics'))
 app.route('/api/auth/app', appLoginRouter)
 // Первый вход сотрудника в Titan HUB — через Tai в Telegram.
 app.route('/api/auth/hub', hubLoginRouter)
+app.route('/api/auth/hub-id', hubIdLoginRouter)
 app.route('/api/auth', authRouter)
 // Действия Tai с клиентами по просьбе персонала (опрос в личку).
 app.use('/api/tai/*', requireAiPaid())
