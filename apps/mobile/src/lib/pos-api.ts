@@ -93,16 +93,51 @@ export const SPACE_TYPE_LABEL: Record<Space['type'], string> = {
   zone: 'Зона',
 };
 
+/** Человек из другого клуба MafHUB: клиенты сквозные, по точному номеру видно ник, фото и домашний клуб. */
+export type HubPerson = {
+  accountId: string;
+  nickname: string;
+  photoUrl: string | null;
+  homeClubName: string | null;
+};
+
+export type PlayerSearchResult = { players: PlayerSearchItem[]; hubPerson: HubPerson | null };
+
 export function usePlayerSearch(query: string) {
   const club = useClubKey();
   const q = query.trim();
   return useQuery({
     queryKey: [club, 'pos', 'players', q],
     queryFn: ({ signal }) =>
-      api.get<{ players: PlayerSearchItem[] }>(`/pos/players/search?q=${encodeURIComponent(q)}`, { signal }).then((r) => r.players),
+      api
+        .get<{ players: PlayerSearchItem[]; hubPerson?: HubPerson | null }>(`/pos/players/search?q=${encodeURIComponent(q)}`, { signal })
+        .then((r): PlayerSearchResult => ({ players: r.players, hubPerson: r.hubPerson ?? null })),
     enabled: q.length > 0,
     staleTime: 15_000,
   });
+}
+
+/** Ник уже занят в этом клубе — сервер предлагает выбрать другой. */
+export class NicknameTakenError extends Error {
+  constructor(message: string, public readonly nickname: string) {
+    super(message);
+  }
+}
+
+/** Добавить человека из другого клуба в этот: профиль здесь связан с тем же HUB ID. */
+export async function attachHubPerson(phone: string, nickname?: string): Promise<PlayerSearchItem> {
+  try {
+    const { player } = await api.post<{ player: PlayerSearchItem | null }>('/clients/hub-id/attach', nickname ? { phone, nickname } : { phone });
+    if (!player) throw new Error('Не удалось добавить клиента');
+    const host = useSession.getState().club?.host ?? 'none';
+    void queryClient.invalidateQueries({ queryKey: [host, 'pos', 'players'] });
+    void queryClient.invalidateQueries({ queryKey: [host, 'clients'] });
+    return player;
+  } catch (error) {
+    const data = error instanceof ApiError ? (error.data as { code?: string; error?: string; nickname?: string } | undefined) : undefined;
+    if (data?.code === 'nickname_taken') throw new NicknameTakenError(data.error ?? 'Ник занят', data.nickname ?? '');
+    throw error;
+  }
 }
 
 export type ClientTier = 'guest' | 'newbie' | 'resident' | 'student';

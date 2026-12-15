@@ -1,5 +1,6 @@
 import { getClubDb, sql } from '@titan/database'
 import { buildClubConnString } from '../../lib/clubResolver.js'
+import { rootDomainOf } from '../../lib/rootDomains.js'
 import { getSharedRedis } from '../../lib/redis.js'
 import { readHubIdConfig } from './config.js'
 import { runHubIdMigrations } from './migrations.js'
@@ -206,4 +207,31 @@ export async function mainClubId(): Promise<string | null> {
   const [row] = rows(await getClubDb(result.config.controlDatabaseUrl).execute(sql`SELECT id FROM clubs WHERE db_name = ${dbName} LIMIT 1`))
   mainClub = { id: row ? String(row['id']) : null, at: Date.now() }
   return mainClub.id
+}
+
+/** Клубы, которые не показываем в приложении клиента (демо для показа HUB). */
+const HIDDEN_APP_CLUBS = new Set(['demo'])
+
+export interface AppClub {
+  id: string
+  name: string
+  /** Адрес API клуба для приложения: клуб основного домена — сам домен (mafhub.pro). */
+  host: string
+}
+
+/** Клубы для выбора при регистрации в приложении клиента. Пусто — HUB ID выключен. */
+export async function listAppClubs(): Promise<AppClub[]> {
+  const result = readHubIdConfig()
+  if (!result.ok) return []
+  const [found, main] = await Promise.all([
+    getClubDb(result.config.controlDatabaseUrl).execute(sql`SELECT id, name, slug, subdomain FROM clubs WHERE status = 'active' ORDER BY created_at`),
+    mainClubId(),
+  ])
+  return rows(found)
+    .filter((c) => !HIDDEN_APP_CLUBS.has(String(c['slug'])))
+    .map((c) => {
+      const sub = String(c['subdomain'] ?? '')
+      const host = sub.includes('.') ? sub : `${String(c['slug'])}.mafhub.pro`
+      return { id: String(c['id']), name: String(c['name']), host: String(c['id']) === main ? (rootDomainOf(host) ?? host) : host }
+    })
 }

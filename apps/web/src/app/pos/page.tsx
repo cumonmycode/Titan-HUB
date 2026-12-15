@@ -13,6 +13,7 @@ import { CheckDetailView } from '@/components/CheckDetailView'
 import { PullToRefreshContainer } from '@/components/PullToRefreshContainer'
 import { useToast } from '@/components/Toast'
 import { NotificationBell } from '@/components/NotificationBell'
+import { HubPersonCard, type HubPerson } from './HubPersonCard'
 import { TaiButton } from '@/components/tai/TaiPanel'
 import { useNotifications } from '@/components/NotificationsProvider'
 
@@ -333,6 +334,8 @@ function PosPageInner() {
   const [newCheckStep, setNewCheckStep] = useState<NewCheckStep>('search')
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<PlayerResult[]>([])
+  // Набран номер человека из другого клуба MafHUB — карточка «Добавить в клуб».
+  const [hubPerson, setHubPerson] = useState<HubPerson | null>(null)
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerResult | null>(null)
   const [newClientNick, setNewClientNick] = useState('')
   const [newClientTier, setNewClientTier] = useState('newbie')
@@ -420,14 +423,17 @@ function PosPageInner() {
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
     if (!searchQuery.trim()) {
       setSearchResults([])
+      setHubPerson(null)
       return
     }
     searchTimerRef.current = setTimeout(async () => {
       try {
-        const r = await api.get<{ players: PlayerResult[] }>(`/pos/players/search?q=${encodeURIComponent(searchQuery)}`)
+        const r = await api.get<{ players: PlayerResult[]; hubPerson?: HubPerson | null }>(`/pos/players/search?q=${encodeURIComponent(searchQuery)}`)
         setSearchResults(r.players ?? [])
+        setHubPerson(r.hubPerson ?? null)
       } catch {
         setSearchResults([])
+        setHubPerson(null)
       }
     }, 300)
     return () => {
@@ -467,6 +473,7 @@ function PosPageInner() {
     setNewCheckStep('search')
     setSearchQuery('')
     setSearchResults([])
+    setHubPerson(null)
     setSelectedPlayer(null)
     setNewClientNick('')
     setNewClientTier('guest')
@@ -962,7 +969,7 @@ function PosPageInner() {
                     autoFocus
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    placeholder="Имя игрока..."
+                    placeholder="Имя или номер телефона"
                     className="glass-l2"
                     style={{
                       width: '100%', padding: '14px 14px 14px 44px', borderRadius: 14,
@@ -1020,7 +1027,20 @@ function PosPageInner() {
                   </div>
                 )}
 
-                {searchQuery.trim() && searchResults.length === 0 && (
+                {hubPerson && (
+                  <HubPersonCard
+                    person={hubPerson}
+                    phone={searchQuery}
+                    onAttached={(player) => {
+                      setHubPerson(null)
+                      showToast(`${player.nickname} добавлен в клуб`, 'success')
+                      setSelectedPlayer(player)
+                      setNewCheckStep('tariff')
+                    }}
+                  />
+                )}
+
+                {searchQuery.trim() && searchResults.length === 0 && !hubPerson && (
                   <div style={{ textAlign: 'center', padding: '20px 0 8px', color: 'var(--on-surface-variant)', fontSize: 13 }}>
                     Игрок не найден
                   </div>

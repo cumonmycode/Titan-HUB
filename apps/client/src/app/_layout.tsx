@@ -13,6 +13,7 @@ import { sheetOptions } from '@/components/sheet';
 import { UpdateGate } from '@/components/update-gate';
 import { api } from '@/lib/api';
 import { useCardStyle } from '@/lib/card-style';
+import { useClub } from '@/lib/club';
 import { openFromNotificationData, registerForPush, setBadge } from '@/lib/push';
 import { queryClient, refreshMoney, useWallet } from '@/lib/queries';
 import { tokenRefreshDue, useSession } from '@/lib/session';
@@ -42,7 +43,8 @@ function Root() {
   const inside = status === 'signedIn' || status === 'demo';
 
   useEffect(() => {
-    void restore();
+    // Сначала клуб клиента (его сервер), затем сессия — первые запросы уйдут куда нужно.
+    void useClub.getState().restore().finally(() => void restore());
     void useCardStyle.getState().load();
   }, [restore]);
 

@@ -19,7 +19,7 @@ import { clientIp } from '../../lib/clientIp.js'
 import { getSharedRedis } from '../../lib/redis.js'
 import { appLoginBlockedUntil, reloginBanMessage } from '../../lib/app-account.js'
 import { notify } from '../notifications/push.js'
-import { getHubIdLinks, getHubIdService, mainClubId } from '../hub-id/index.js'
+import { getHubIdLinks, getHubIdService, listAppClubs, mainClubId } from '../hub-id/index.js'
 import { HUB_ID_LINK_START } from '../hub-id/bot.js'
 import { HubIdError } from '../hub-id/service.js'
 import { taiUsername } from '../tg/club.js'
@@ -67,6 +67,17 @@ async function nicknameTaken(c: Context<AppEnv>, nickname: string): Promise<bool
   const [hit] = await c.var.db.select({ id: profiles.id }).from(profiles).where(sql`lower(${profiles.nickname}) = lower(${nickname})`).limit(1)
   return !!hit
 }
+
+// Клубы для выбора в приложении клиента: регистрация уходит на сервер выбранного клуба,
+// и подтверждение приходит именно в его HUB.
+hubIdLoginRouter.get('/clubs', async (c) => {
+  try {
+    return c.json({ clubs: await listAppClubs() })
+  } catch (error) {
+    console.error('[hub-id] список клубов не прочитался:', error)
+    return c.json({ clubs: [] })
+  }
+})
 
 hubIdLoginRouter.post('/exchange', async (c) => {
   const parsed = ExchangeSchema.safeParse(await c.req.json().catch(() => null))

@@ -11,7 +11,18 @@ import { useAutoFocus } from '@/lib/auto-focus';
 import { formatMoney } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { newcomerToClient, useNewcomers, type Newcomer } from '@/lib/leads-api';
-import { preselectTariff, sortTariffs, TIER_LABEL, usePlayerSearch, useTariffs, type PlayerSearchItem, type Tariff } from '@/lib/pos-api';
+import {
+  attachHubPerson,
+  NicknameTakenError,
+  preselectTariff,
+  sortTariffs,
+  TIER_LABEL,
+  usePlayerSearch,
+  useTariffs,
+  type HubPerson,
+  type PlayerSearchItem,
+  type Tariff,
+} from '@/lib/pos-api';
 import { FONT_SCALE_MAX } from '@/lib/text-scale';
 import { colors, space, type } from '@/lib/theme';
 
@@ -63,7 +74,8 @@ export function PlayerSearch({
   const trimmed = query.trim();
   const debounced = useDebounced(trimmed, 250);
   const search = usePlayerSearch(debounced);
-  const players = (search.data ?? []).filter((p) => p.id !== excludeId && !excludeIds?.includes(p.id));
+  const players = (search.data?.players ?? []).filter((p) => p.id !== excludeId && !excludeIds?.includes(p.id));
+  const hubPerson = players.length === 0 ? (search.data?.hubPerson ?? null) : null;
   const typing = trimmed.length > 0;
   const waiting = typing && (debounced !== trimmed || search.isLoading);
   const focus = useAutoFocus();
@@ -97,6 +109,40 @@ export function PlayerSearch({
     ]);
   };
 
+  // Человек из другого клуба MafHUB: добавляем в этот клуб и сразу выбираем.
+  const addHubPerson = (person: HubPerson, nickname?: string) => {
+    setAdding(person.accountId);
+    attachHubPerson(debounced, nickname)
+      .then((player) => {
+        haptic.success();
+        onQuery('');
+        onPlayer(player);
+      })
+      .catch((error: unknown) => {
+        haptic.error();
+        if (error instanceof NicknameTakenError) {
+          const other = `${error.nickname || person.nickname} 2`;
+          Alert.alert('Ник занят', `${error.message}`, [
+            { text: 'Отмена', style: 'cancel' },
+            { text: `Добавить как «${other}»`, onPress: () => addHubPerson(person, other) },
+          ]);
+          return;
+        }
+        Alert.alert('Не добавлен', error instanceof Error ? error.message : String(error));
+      })
+      .finally(() => setAdding(null));
+  };
+
+  const pickHubPerson = (person: HubPerson) => {
+    if (adding) return;
+    haptic.selection();
+    const from = person.homeClubName ? `Играет в клубе «${person.homeClubName}». ` : '';
+    Alert.alert(`Добавить «${person.nickname}» в клуб?`, `${from}Одна учётка HUB ID: бонусы и баланс у каждого клуба свои.`, [
+      { text: 'Отмена', style: 'cancel' },
+      { text: 'Добавить', onPress: () => addHubPerson(person) },
+    ]);
+  };
+
   return (
     // column-reverse: поле поиска внизу блока, у клавиатуры, результаты растут вверх —
     // как системный поиск в нижнем тулбаре iOS 26.
@@ -107,7 +153,7 @@ export function PlayerSearch({
           {...focus}
           value={query}
           onChangeText={onQuery}
-          placeholder="Ник, имя или @telegram"
+          placeholder="Ник, имя, телефон или @telegram"
           placeholderTextColor={colors.tertiaryLabel}
           selectionColor={colors.accent}
           style={[type.body, styles.searchInput]}
@@ -152,7 +198,25 @@ export function PlayerSearch({
       {typing && (
         <Animated.View entering={FadeIn.duration(150)}>
           <GlassCard>
-          {players.length === 0 && found.length === 0 ? (
+          {hubPerson && !waiting ? (
+            <Pressable
+              style={({ pressed }) => [styles.resultRow, pressed && sheetStyles.pressedRow]}
+              onPress={() => pickHubPerson(hubPerson)}
+              disabled={!!adding}
+              accessibilityRole="button"
+              accessibilityLabel={`${hubPerson.nickname}, есть в MafHUB — добавить в клуб`}>
+              <Avatar name={hubPerson.nickname} photoUrl={hubPerson.photoUrl} size={40} />
+              <View style={styles.flex}>
+                <Text style={[type.body, styles.playerName]} numberOfLines={1}>
+                  {hubPerson.nickname}
+                </Text>
+                <Text style={[type.footnote, sheetStyles.secondary]} numberOfLines={1}>
+                  {hubPerson.homeClubName ? `Есть в MafHUB · ${hubPerson.homeClubName}` : 'Есть в MafHUB'}
+                </Text>
+              </View>
+              {adding === hubPerson.accountId ? <ActivityIndicator /> : <SymbolView name="person.badge.plus" size={18} tintColor={colors.accent} />}
+            </Pressable>
+          ) : players.length === 0 && found.length === 0 ? (
             waiting ? (
               <View style={styles.resultState}>
                 <ActivityIndicator />

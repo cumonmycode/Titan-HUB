@@ -12,7 +12,8 @@ import { CAMERA_PERMISSION, IntroStep, NOTIFICATIONS_PERMISSION, PermissionStep 
 import { HubIdStep } from '@/components/login/hub-id-step';
 import { PhoneStep } from '@/components/login/phone-step';
 import { RegisterStep, type RegistrationDraft } from '@/components/login/register-step';
-import { errorText } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
+import { useClub, type AppClub } from '@/lib/club';
 import { resetDemo } from '@/lib/demo';
 import { displayPhone, inputToBirthday, isFullNationalPhone } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
@@ -70,6 +71,20 @@ export default function LoginScreen() {
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
   // Вход в HUB ID прошёл, но профиля в клубе нет — анкета отправится с этим токеном.
   const [hubIdToken, setHubIdToken] = useState<string | null>(null);
+  // Клубы MafHUB для анкеты: регистрация уходит на сервер выбранного клуба.
+  const [clubs, setClubs] = useState<AppClub[]>([]);
+  const clubHost = useClub((s) => s.host);
+  const chooseClub = useClub((s) => s.choose);
+
+  useEffect(() => {
+    if (step !== 'register' || clubs.length > 0) return;
+    void api.get<{ clubs: AppClub[] }>('/auth/hub-id/clubs', { auth: false })
+      .then((r) => setClubs(Array.isArray(r.clubs) ? r.clubs : []))
+      .catch(() => {});
+  }, [step, clubs.length]);
+
+  // Выбранный клуб — тот, на чей сервер сейчас идут запросы (по умолчанию основной, первый в списке).
+  const selectedHost = clubs.find((c) => c.host === clubHost)?.host ?? clubs[0]?.host ?? null;
 
   // Вход не закончен (система выгрузила приложение, пока клиент был в Telegram) — продолжаем.
   useEffect(() => {
@@ -266,7 +281,8 @@ export default function LoginScreen() {
   } else if (step === 'register') {
     content = (
       <RegisterStep draft={draft} onChange={(d) => { setDraft(d); setError(null); }} onPickPhoto={() => void pickPhoto()}
-        busy={busy} error={error} onSubmit={() => void submitRegistration()} onBack={() => go(hubIdToken ? 'hubid' : 'phone')} />
+        busy={busy} error={error} onSubmit={() => void submitRegistration()} onBack={() => go(hubIdToken ? 'hubid' : 'phone')}
+        clubs={clubs} clubHost={selectedHost} onClub={(club) => { setError(null); void chooseClub(club.host); }} />
     );
   } else if (step === 'confirm' && pending) {
     content = (

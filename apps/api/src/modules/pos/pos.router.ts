@@ -1,4 +1,5 @@
 import type { AppEnv } from '../../types.js'
+import { phoneSearch } from '../clients/crossClub.router.js'
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
@@ -439,15 +440,22 @@ posRouter.get('/players/search', requireRole('owner', 'staff'), async (c) => {
     tagCond ? db.select(playerFields).from(profiles).where(and(baseWhere, tagCond)).limit(20) : Promise.resolve([] as any[]),
   ])
 
-  // Дедупликация: byNick приоритетнее, потом byTags без дублей
+  // Набран номер: свои с этим номером, а если в клубе человека нет — карточка из MafHUB
+  // (клиенты сквозные: человек мог прийти из другого клуба).
+  const byPhone = await phoneSearch(c, q)
+  const phoneHits = byPhone.localIds.length
+    ? await db.select(playerFields).from(profiles).where(and(baseWhere, inArray(profiles.id, byPhone.localIds)))
+    : []
+
+  // Дедупликация: номер и ник приоритетнее, потом byTags без дублей
   const seen = new Set<string>()
-  const players = [...byNick, ...byTags].filter(p => {
+  const players = [...phoneHits, ...byNick, ...byTags].filter(p => {
     if (seen.has(p.id)) return false
     seen.add(p.id)
     return true
   }).slice(0, 20)
 
-  return c.json({ players })
+  return c.json({ players, hubPerson: byPhone.hubPerson })
 })
 
 posRouter.get('/spaces', async (c) => {

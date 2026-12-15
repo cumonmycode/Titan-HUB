@@ -10,6 +10,9 @@ import { Divider, Surface } from '@/components/ui';
 import { maskBirthday } from '@/lib/format';
 import { colors, radius, space, type } from '@/lib/theme';
 
+import type { AppClub } from '@/lib/club';
+
+import { ClubPicker } from './club-picker';
 import { OnboardingLayout } from './onboarding-layout';
 
 export interface RegistrationDraft {
@@ -30,9 +33,13 @@ interface RegisterStepProps {
   error: string | null;
   onSubmit: () => void;
   onBack: () => void;
+  /** Клубы MafHUB: заявка уйдёт в выбранный. Один клуб — выбора нет. */
+  clubs?: AppClub[];
+  clubHost?: string | null;
+  onClub?: (club: AppClub) => void;
 }
 
-export function RegisterStep({ draft, onChange, onPickPhoto, busy, error, onSubmit, onBack }: RegisterStepProps) {
+export function RegisterStep({ draft, onChange, onPickPhoto, busy, error, onSubmit, onBack, clubs = [], clubHost = null, onClub }: RegisterStepProps) {
   const set = (patch: Partial<RegistrationDraft>) => onChange({ ...draft, ...patch });
   return (
     <OnboardingLayout
@@ -54,6 +61,8 @@ export function RegisterStep({ draft, onChange, onPickPhoto, busy, error, onSubm
         </Tap>
         <Text style={styles.photoHint}>{draft.photoUri ? 'Сменить фото' : 'Добавьте фото — по нему вас узнают в клубе'}</Text>
       </View>
+
+      {onClub ? <ClubPicker clubs={clubs} selected={clubHost} onSelect={onClub} /> : null}
 
       <Surface style={styles.group}>
         <FormRow label="Никнейм" value={draft.nickname} onChangeText={(t) => set({ nickname: t })}

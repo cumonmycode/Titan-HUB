@@ -2,11 +2,18 @@
 // Tai (@tigran_ai_bot). В демо-режиме запросы обслуживает lib/demo.ts без сети.
 import Constants from 'expo-constants';
 
+import { useClub } from './club';
 import { demoRequest } from './demo';
 import { useSession } from './session';
 
 export const API_URL: string =
   (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? 'https://mafhub.pro';
+
+/** Сервер клуба клиента: выбранный при регистрации или основной. */
+export function clubApiUrl(): string {
+  const host = useClub.getState().host;
+  return host ? `https://${host}` : API_URL;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -56,7 +63,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 20_000);
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/api${path}`, {
+    res = await fetch(`${clubApiUrl()}/api${path}`, {
       method,
       headers,
       body: opts.body === undefined ? undefined : isForm ? (opts.body as FormData) : JSON.stringify(opts.body),
