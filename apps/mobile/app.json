@@ -2,14 +2,14 @@
   "expo": {
     "name": "MafHUB",
     "slug": "titan-hub",
-    "version": "0.9.6",
+    "version": "0.10.0",
     "orientation": "default",
     "scheme": "titanhub",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/mafhub.icon",
       "bundleIdentifier": "ru.titan.hub",
-      "buildNumber": "72",
+      "buildNumber": "73",
       "appleTeamId": "G99YH9UK8C",
       "associatedDomains": ["webcredentials:mafhub.pro"],
       "supportsTablet": true,
@@ -42,7 +42,7 @@
     },
     "android": {
       "package": "ru.titanpos.hub",
-      "versionCode": 38,
+      "versionCode": 39,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/mafhub-android-foreground.png",
         "monochromeImage": "./assets/images/mafhub-android-monochrome.png",
