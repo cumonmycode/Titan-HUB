@@ -22,14 +22,15 @@ import {
   eq,
   desc,
 } from '../../../../packages/database/dist/control/index.js'
+import { rootDomainOf, subdomainOf } from './rootDomains.js'
 // Пул БД клуба по строке подключения (тот же helper, что использует middleware
 // tenantContext). Нужен для резолва БД клуба из внешнего вебхука по clubId, когда
 // поддомена нет (Platega бьёт в фиксированный URL основного домена).
 import { getClubDb } from '@titan/database'
 import type { Database } from '@titan/database'
 
-// Базовый домен платформы. На нём (и служебных поддоменах) — дефолтный синглтон.
-const ROOT_DOMAIN = (process.env['ROOT_DOMAIN'] || 'titanpos.ru').toLowerCase()
+// Базовые домены платформы (titanpos.ru и mafhub.pro на время переезда — lib/rootDomains.ts).
+// На них (и служебных поддоменах) — дефолтный синглтон.
 
 // Служебные поддомены первого уровня (НЕ клубы): admin → суперадмин-контур,
 // mafboard → сервер приложения MafBoard (docs/MAFBOARD.md).
@@ -110,12 +111,11 @@ export function isDefaultHost(host: string): boolean {
   if (!host) return true
   if (host === 'localhost') return true
   if (isIpAddress(host)) return true
-  if (host === ROOT_DOMAIN) return true
-  if (host === `www.${ROOT_DOMAIN}`) return true
-
-  // Поддомен базового домена: '<label>.<...>.titanpos.ru'.
-  if (host.endsWith(`.${ROOT_DOMAIN}`)) {
-    const label = host.slice(0, host.length - ROOT_DOMAIN.length - 1).split('.')[0] ?? ''
+  // Базовый домен, www.<base> и поддомены '<label>.<...>.<base>' любого из ROOT_DOMAINS.
+  if (rootDomainOf(host) !== null) {
+    const sub = subdomainOf(host)
+    if (sub === '' || sub === 'www') return true
+    const label = sub.split('.')[0] ?? ''
     if (RESERVED_LABELS.has(label)) return true
     return false // настоящий поддомен клуба → дефолтным НЕ считаем
   }
@@ -130,9 +130,7 @@ export function isDefaultHost(host: string): boolean {
  * Пусто, если host не является поддоменом базового домена.
  */
 function extractSlug(host: string): string {
-  if (!host.endsWith(`.${ROOT_DOMAIN}`)) return ''
-  const sub = host.slice(0, host.length - ROOT_DOMAIN.length - 1)
-  return sub.split('.')[0] ?? ''
+  return subdomainOf(host).split('.')[0] ?? ''
 }
 
 /**

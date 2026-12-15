@@ -26,6 +26,7 @@ import {
   DOMAIN_RE, REQUESTS_CHAT_KEY, SITE_CONTACTS_KEY, SITE_DOMAIN_KEY, SITE_DOMAIN_PRIMARY_KEY, SITE_LINKS_KEY, SiteContactsSchema, SiteLinksSchema,
   readRequestsChat, readSiteContacts, readSiteDomain, readSiteLinks,
 } from './settings.js'
+import { rootDomainOf } from '../../lib/rootDomains.js'
 
 const ROOT_DOMAIN = (process.env['ROOT_DOMAIN'] || 'titanpos.ru').toLowerCase()
 const SITE_MIRROR = process.env['SITE_MIRROR_URL'] || 'https://site.titanpos.ru'
@@ -169,8 +170,9 @@ siteAdminSettingsRouter.put('/site-domain', ...owner, zValidator('json', DomainS
   }
   const domain = normalizeDomain(raw)
   if (!DOMAIN_RE.test(domain)) return c.json({ error: 'Домен указан неверно — например, titanmafia.ru' }, 400)
-  if (domain === ROOT_DOMAIN || domain.endsWith(`.${ROOT_DOMAIN}`)) {
-    return c.json({ error: `Адреса ${ROOT_DOMAIN} заняты HUB — укажите домен клуба` }, 400)
+  const hubRoot = rootDomainOf(domain)
+  if (hubRoot !== null) {
+    return c.json({ error: `Адреса ${hubRoot} заняты HUB — укажите домен клуба` }, 400)
   }
   await upsert(db, SITE_DOMAIN_KEY, domain)
   await upsert(db, SITE_DOMAIN_PRIMARY_KEY, primary)
