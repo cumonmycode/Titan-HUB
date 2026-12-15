@@ -7,7 +7,7 @@
     "scheme": "titanhub",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/mafhub-icon.png",
+      "icon": "./assets/mafhub.icon",
       "bundleIdentifier": "ru.titan.hub",
       "buildNumber": "72",
       "appleTeamId": "G99YH9UK8C",
@@ -56,9 +56,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F2F2F7",
+          "backgroundColor": "#14081F",
+          "image": "./assets/images/mafhub-splash.png",
+          "imageWidth": 180,
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#14081F"
           },
           "android": {
             "image": "./assets/images/mafhub-splash.png",
@@ -120,6 +122,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/images/mafhub-notification.png",
           "color": "#8B5CF6"
         }
       ],

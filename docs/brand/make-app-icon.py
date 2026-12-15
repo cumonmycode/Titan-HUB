@@ -92,6 +92,19 @@ def background():
     img += rng.normal(0, 2.2, (S, S, 1)).astype(np.float32)
     return np.clip(img, 0, 255)
 
+def solid_mark(frac):
+    """Сплошной силуэт знака: полосы колец залиты, внутренность планеты пустая.
+    Для монохромных мест, где контур в две тонкие линии на малом размере сливается."""
+    m = (lines_mask(frac) > 0.3).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    contours, hierarchy = cv2.findContours(m, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    filled = m.copy()
+    for i, c in enumerate(contours):
+        # дыры (у них есть родитель) — внутренности полос; большую дыру (планету) оставляем пустой
+        if hierarchy[0][i][3] >= 0 and cv2.contourArea(c) < S * S * 0.03:
+            cv2.drawContours(filled, contours, i, 1, -1)
+    return cv2.GaussianBlur(filled.astype(np.float32), (0, 0), 1.0)
+
 def glow(mask, color, radius, strength):
     g = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius))
     return (np.asarray(g, np.float32) / 255.0)[..., None] * color * strength
@@ -118,13 +131,63 @@ def save_rgba(rgb, path):
     a = rgb.max(axis=2)
     Image.fromarray(np.dstack([rgb, a]).astype(np.uint8)).save(path)
 
-ios, _ = render(0.74, background())
+ios, _ = render(0.80, background())
 Image.fromarray(ios).save(f'{OUT}/mafhub-icon.png')
-fg, m = render(0.58, None)
+fg, m = render(0.50, None)
 save_rgba(fg, f'{OUT}/mafhub-android-foreground.png')
-mono = np.zeros((S, S, 4), np.uint8); mono[..., :3] = 255; mono[..., 3] = (np.clip(m * 1.6, 0, 1) * 255).astype(np.uint8)
+mono = np.zeros((S, S, 4), np.uint8); mono[..., :3] = 255; mono[..., 3] = (np.clip(solid_mark(0.50), 0, 1) * 255).astype(np.uint8)
 Image.fromarray(mono).save(f'{OUT}/mafhub-android-monochrome.png')
 sp, _ = render(0.9, None)
 save_rgba(sp, f'{OUT}/mafhub-splash.png')
 # Фон адаптивной иконки Android — тот же космос, без знака.
 Image.fromarray(background().astype(np.uint8)).save(f'{OUT}/mafhub-android-background.png')
+
+# ── iOS 26: документ Icon Composer (.icon) ─────────────────────────────────────
+# Система сама строит из слоёв светлую, тёмную, прозрачную (Liquid Glass) и тонированную иконки.
+# Слои: космос (фон, в тонированном и прозрачном режиме скрыт — там фон даёт система) и неоновый знак.
+import json, os
+ICON = os.path.join(OUT, '..', 'mafhub.icon')
+os.makedirs(os.path.join(ICON, 'Assets'), exist_ok=True)
+Image.fromarray(background().astype(np.uint8)).save(os.path.join(ICON, 'Assets', 'space.png'))
+mark, mark_mask = render(0.80, None)
+save_rgba(mark, os.path.join(ICON, 'Assets', 'mark.png'))
+doc = {
+    'fill': {'solid': 'extended-srgb:0.07843,0.03137,0.12157,1.00000'},
+    'groups': [
+        {
+            'layers': [{
+                'glass': False,
+                'hidden': False,
+                'image-name': 'mark.png',
+                'name': 'mark',
+                'position': {'scale': 1.0, 'translation-in-points': [0, 0]},
+            }],
+            'shadow': {'kind': 'neutral', 'opacity': 0.5},
+            'translucency': {'enabled': False, 'value': 0.5},
+        },
+        {
+            'layers': [{
+                'glass': False,
+                'hidden': False,
+                'hidden-specializations': [
+                    {'appearance': 'tinted', 'value': True},
+                ],
+                'image-name': 'space.png',
+                'name': 'space',
+                'position': {'scale': 1.0, 'translation-in-points': [0, 0]},
+            }],
+            'shadow': {'kind': 'none', 'opacity': 0.5},
+            'translucency': {'enabled': False, 'value': 0.5},
+        },
+    ],
+    'supported-platforms': {'circles': ['watchOS'], 'squares': 'shared'},
+}
+with open(os.path.join(ICON, 'icon.json'), 'w') as f:
+    json.dump(doc, f, indent=2)
+
+# ── Android: иконка уведомлений (строка состояния) ────────────────────────────
+# Только белый силуэт на прозрачном: цвет даёт система (color в expo-notifications).
+note_mask = solid_mark(0.92)
+note = np.zeros((S, S, 4), np.uint8); note[..., :3] = 255
+note[..., 3] = (np.clip(note_mask * 1.8, 0, 1) * 255).astype(np.uint8)
+Image.fromarray(note).resize((96, 96), Image.LANCZOS).save(f'{OUT}/mafhub-notification.png')
