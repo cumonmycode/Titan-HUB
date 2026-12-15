@@ -9,6 +9,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { api, errorText } from '@/data/api';
 import { normalizeClubHost, type Space, useSession } from '@/data/session';
+import { PairByCode } from '@/features/staff/pair-code';
 import { PinPad } from '@/features/staff/staff-ui';
 import { verifyStaffPin } from '@/features/staff/staff';
 import { forgetClubCompletely } from '@/lib/reset';
@@ -102,6 +103,7 @@ function ClubStep() {
       </View>
       {error ? <T variant="label" tone="red" style={{ marginTop: 8 }}>{error}</T> : null}
       <Button title="Подключить" iconRight={ArrowRight} variant="primary" size="lg" onPress={() => void connect()} loading={busy} disabled={!value.trim()} style={{ marginTop: 20 }} />
+      <PairByCode />
     </Animated.View>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { BillView, WaitingView } from '@/features/bill/BillView';
+import { BillView } from '@/features/bill/BillView';
 import { FinishView } from '@/features/finish/FinishView';
 import { MenuLayer } from '@/features/menu/MenuLayer';
 import { PayLayer } from '@/features/pay/PayLayer';
@@ -16,7 +16,10 @@ import { useScreen } from '@/ui/screen';
 import { GUTTER } from '@/ui/tokens';
 
 import { ActionBar } from './ActionBar';
+import { GuestStrip } from './GuestStrip';
 import { GuestHeader } from './Header';
+import { useTableGuests } from './table-guests';
+import { WhoAtTable } from './WhoAtTable';
 
 export function GuestScreen() {
   const phase = useVisit((s) => s.phase);
@@ -27,6 +30,7 @@ export function GuestScreen() {
   const portrait = width < height;
   // Язычок панели «Свет и климат» на главном экране — счёт под него не заходит.
   const reserve = useDockReserve();
+  const guests = useTableGuests();
 
   // «Назад» закрывает верхний слой и не выпускает гостя из киоска.
   useEffect(() => {
@@ -54,7 +58,8 @@ export function GuestScreen() {
         ) : (
           <>
             <GuestHeader portrait={portrait} />
-            {phase.kind === 'session' ? <BillView portrait={portrait} /> : <WaitingView portrait={portrait} />}
+            <GuestStrip guests={guests} />
+            {phase.kind === 'session' ? <BillView portrait={portrait} /> : <WhoAtTable portrait={portrait} guests={guests} />}
             <ActionBar compact={portrait} />
           </>
         )}

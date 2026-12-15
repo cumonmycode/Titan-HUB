@@ -1,3 +1,4 @@
+import QRCode from 'qrcode'
 import type { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
@@ -53,7 +54,10 @@ export function registerTabletGuestRoutes(router: Hono<AppEnv>, store: () => Gue
     const space = await spaceOfTablet(c.var.db, c.get('user').sub)
     if (!space) return c.json({ error: 'Планшет не привязан к кабинке' }, 409)
     const ticket = await startGuestTicket(store(), clubKey(c), space)
-    return c.json({ ...ticket, qr: guestQrUrl(requestOrigin(c), ticket.ticketId), space: space.name, club: c.var.club?.name ?? null })
+    const qr = guestQrUrl(requestOrigin(c), ticket.ticketId)
+    // Картинку рисует сервер (как QR оплаты): у планшета своей библиотеки QR нет.
+    const qrDataUrl = await QRCode.toDataURL(qr, { width: 480, margin: 1, errorCorrectionLevel: 'M' })
+    return c.json({ ...ticket, qr, qrDataUrl, space: space.name, club: c.var.club?.name ?? null })
   })
 
   router.get('/guest/ticket/:id', async (c) => {
