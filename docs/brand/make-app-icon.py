@@ -76,13 +76,17 @@ def render(frac, bg):
     color = color_field(frac)
     # Белый неон светит мягче цветного, иначе белые дуги засвечиваются в сплошное пятно.
     sat = (color.max(axis=2) - color.min(axis=2)) / 255.0
-    color = color * (0.42 + 0.58 * sat)[..., None]
+    color = color * (0.22 + 0.78 * sat)[..., None]
     img = np.zeros((S, S, 3), np.float32) if bg is None else bg.copy()
     img += glow(m, color, 38, 1.1)
     img += glow(m, color, 14, 1.4)
     img += glow(m, color, 4, 1.2)
-    tint = np.clip(color / (0.42 + 0.58 * sat)[..., None], 0, 255) * 0.45 + 255 * 0.55  # сердцевина почти белая, с оттенком
-    img = img * (1 - m[..., None]) + tint * m[..., None] + img * m[..., None] * 0.3
+    # Сердцевина: у цветных линий — почти белая, у белых — приглушённо-белая с лавандовым оттенком.
+    hue = np.clip(color / (0.22 + 0.78 * sat)[..., None], 0, 255)
+    white = (1 - sat)[..., None]
+    tint = hue * 0.45 + 255 * 0.55
+    tint = tint * (1 - white) + np.array([226, 214, 250], np.float32) * white  # сердцевина почти белая, с оттенком
+    img = img * (1 - m[..., None]) + tint * m[..., None] + img * m[..., None] * (0.3 * (1 - white))
     return np.clip(img, 0, 255).astype(np.uint8), m
 
 def save_rgba(rgb, path):
