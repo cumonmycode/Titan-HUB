@@ -1,0 +1,160 @@
+import { randomUUID } from 'node:crypto'
+import {
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
+} from '@simplewebauthn/server'
+import type { AuthenticatorTransportFuture } from '@simplewebauthn/server'
+import { isoBase64URL, isoUint8Array } from '@simplewebauthn/server/helpers'
+import type { AppKey, Contour } from './catalog.js'
+import { PASSKEY_CHALLENGE_TTL_SEC, type HubIdConfig } from './config.js'
+import type { Account, HubIdRepo } from './repo.js'
+import { HubIdError, type IssuedSession, type HubIdService } from './service.js'
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Passkey HUB ID. У каждого контура свой домен (rpId): mafhub.pro для HUB и
+// приложений клубов, mafboard.com для MafBoard и Studio — ключ одного контура в другом
+// не работает, так решил владелец. Вход — без номера: устройство само предлагает ключи
+// этого домена (discoverable credentials). Challenge одноразовый, живёт 5 минут.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Одноразовое хранилище challenge: прод — Redis, тесты — память. */
+export interface ChallengeStore {
+  put(key: string, value: string, ttlSec: number): Promise<void>
+  /** Прочитать и сразу удалить. */
+  take(key: string): Promise<string | null>
+}
+
+/** Библиотека WebAuthn — подменяется в тестах (настоящий ключ в тесте не сделать). */
+export interface WebAuthn {
+  generateRegistrationOptions: typeof generateRegistrationOptions
+  verifyRegistrationResponse: typeof verifyRegistrationResponse
+  generateAuthenticationOptions: typeof generateAuthenticationOptions
+  verifyAuthenticationResponse: typeof verifyAuthenticationResponse
+}
+
+export const simpleWebAuthn: WebAuthn = {
+  generateRegistrationOptions,
+  verifyRegistrationResponse,
+  generateAuthenticationOptions,
+  verifyAuthenticationResponse,
+}
+
+const regKey = (contour: Contour, accountId: string) => `hid:pk:reg:${contour}:${accountId}`
+const authKey = (challengeId: string) => `hid:pk:auth:${challengeId}`
+
+export class HubIdPasskeys {
+  constructor(
+    private readonly service: HubIdService,
+    private readonly repo: HubIdRepo,
+    private readonly config: HubIdConfig,
+    private readonly challenges: ChallengeStore,
+    private readonly now: () => Date,
+    private readonly webauthn: WebAuthn = simpleWebAuthn,
+  ) {}
+
+  async registrationOptions(account: Account, contour: Contour) {
+    const rp = this.config.contours[contour]
+    const existing = await this.repo.passkeysFor(account.id, contour)
+    const options = await this.webauthn.generateRegistrationOptions({
+      rpName: rp.rpName,
+      rpID: rp.rpId,
+      userID: isoUint8Array.fromUTF8String(account.id),
+      userName: account.phone,
+      userDisplayName: account.displayName ?? account.phone,
+      attestationType: 'none',
+      excludeCredentials: existing.map((p) => ({ id: p.credentialId, transports: p.transports as AuthenticatorTransportFuture[] })),
+      authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
+    })
+    await this.challenges.put(regKey(contour, account.id), options.challenge, PASSKEY_CHALLENGE_TTL_SEC)
+    return options
+  }
+
+  async verifyRegistration(account: Account, contour: Contour, response: unknown, name: string) {
+    const expectedChallenge = await this.challenges.take(regKey(contour, account.id))
+    if (!expectedChallenge) throw new HubIdError('ticket_expired', 'Время на добавление ключа вышло — попробуйте снова')
+    const rp = this.config.contours[contour]
+    let verification: Awaited<ReturnType<WebAuthn['verifyRegistrationResponse']>>
+    try {
+      verification = await this.webauthn.verifyRegistrationResponse({
+        response: response as Parameters<WebAuthn['verifyRegistrationResponse']>[0]['response'],
+        expectedChallenge,
+        expectedOrigin: rp.origins,
+        expectedRPID: rp.rpId,
+      })
+    } catch {
+      throw new HubIdError('invalid_credentials', 'Ключ не прошёл проверку')
+    }
+    if (!verification.verified || !verification.registrationInfo) {
+      throw new HubIdError('invalid_credentials', 'Ключ не прошёл проверку')
+    }
+    const { credential } = verification.registrationInfo
+    const now = this.now()
+    const stored = await this.repo.addPasskey({
+      accountId: account.id,
+      contour,
+      credentialId: credential.id,
+      publicKey: isoBase64URL.fromBuffer(credential.publicKey),
+      counter: credential.counter,
+      transports: (credential.transports as string[] | undefined) ?? [],
+      name: name.trim().slice(0, 60) || 'Ключ доступа',
+      createdAt: now,
+    })
+    await this.repo.audit({ accountId: account.id, actor: account.id, action: 'passkey_added', details: { contour } }, now)
+    return { id: stored.id, name: stored.name }
+  }
+
+  /** Начало входа: challenge без номера, устройство само выберет ключ этого контура. */
+  async loginOptions(contour: Contour) {
+    const rp = this.config.contours[contour]
+    const options = await this.webauthn.generateAuthenticationOptions({ rpID: rp.rpId, userVerification: 'preferred' })
+    const challengeId = randomUUID()
+    await this.challenges.put(authKey(challengeId), JSON.stringify({ challenge: options.challenge, contour }), PASSKEY_CHALLENGE_TTL_SEC)
+    return { challengeId, options }
+  }
+
+  async verifyLogin(input: { challengeId: string; response: unknown; contour: Contour; app: AppKey; deviceName: string }): Promise<IssuedSession> {
+    const raw = await this.challenges.take(authKey(input.challengeId))
+    if (!raw) throw new HubIdError('ticket_expired', 'Время на вход вышло — попробуйте снова')
+    const saved = JSON.parse(raw) as { challenge: string; contour: Contour }
+    // Challenge одного контура не годится для входа в другой.
+    if (saved.contour !== input.contour) throw new HubIdError('invalid_credentials', 'Ключ не подходит')
+
+    const credentialId = (input.response as { id?: unknown } | null)?.id
+    const passkey = typeof credentialId === 'string' ? await this.repo.passkeyByCredentialId(credentialId) : null
+    if (!passkey || passkey.contour !== input.contour) throw new HubIdError('invalid_credentials', 'Ключ не найден — войдите по паролю')
+
+    const rp = this.config.contours[input.contour]
+    let verification: Awaited<ReturnType<WebAuthn['verifyAuthenticationResponse']>>
+    try {
+      verification = await this.webauthn.verifyAuthenticationResponse({
+        response: input.response as Parameters<WebAuthn['verifyAuthenticationResponse']>[0]['response'],
+        expectedChallenge: saved.challenge,
+        expectedOrigin: rp.origins,
+        expectedRPID: rp.rpId,
+        credential: {
+          id: passkey.credentialId,
+          publicKey: isoBase64URL.toBuffer(passkey.publicKey),
+          counter: passkey.counter,
+          transports: passkey.transports as AuthenticatorTransportFuture[],
+        },
+      })
+    } catch {
+      throw new HubIdError('invalid_credentials', 'Ключ не прошёл проверку')
+    }
+    if (!verification.verified) throw new HubIdError('invalid_credentials', 'Ключ не прошёл проверку')
+
+    const account = await this.repo.accountById(passkey.accountId)
+    if (!account) throw new HubIdError('invalid_credentials', 'Ключ не найден — войдите по паролю')
+    if (account.status === 'blocked') throw new HubIdError('blocked')
+    if (account.status === 'pending') throw new HubIdError('not_confirmed')
+    await this.repo.touchPasskey(passkey.id, verification.authenticationInfo.newCounter, this.now())
+    return this.service.issueSession(account, input.contour, input.app, input.deviceName, 'passkey')
+  }
+
+  async remove(account: Account, passkeyId: string): Promise<void> {
+    if (!(await this.repo.deletePasskey(account.id, passkeyId))) throw new HubIdError('not_found')
+    await this.repo.audit({ accountId: account.id, actor: account.id, action: 'passkey_removed' }, this.now())
+  }
+}

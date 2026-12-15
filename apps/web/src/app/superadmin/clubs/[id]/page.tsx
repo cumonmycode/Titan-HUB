@@ -10,7 +10,7 @@ import { Icon } from '@/components/Icon'
 import { saApi, SaApiError } from '@/lib/superadminApi'
 import type { ClubDetailResponse, ClubProfileResponse, ClubOverview } from './../../types'
 import { SUB_PERIODS } from './../../types'
-import { useSaUnauthorized } from './../../layout'
+import { useSaUnauthorized } from '../../saAuth'
 import {
   GroupedModules,
   VenueProfileForm,
@@ -126,7 +126,7 @@ export default function ClubPage() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <SaErrorBanner message={error || 'Заведение не найдено'} />
-        <SaButton icon="chevron_left" onClick={() => router.push('/superadmin')} style={{ width: 'auto' }}>
+        <SaButton icon="chevron_left" onClick={() => router.push('/superadmin/clubs')} style={{ width: 'auto' }}>
           Назад
         </SaButton>
       </div>
@@ -139,7 +139,7 @@ export default function ClubPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <SaPageHeader
-        onBack={() => router.push('/superadmin')}
+        onBack={() => router.push('/superadmin/clubs')}
         title={club.name}
         subtitle={`${club.slug} · ${club.subdomain ?? '—'}`}
         right={<SaBadge tone={cStatus.tone}>{cStatus.label}</SaBadge>}
@@ -264,7 +264,7 @@ export default function ClubPage() {
       {/* ─── Опасная зона ─── */}
       {tab === 'danger' && (
         <Section title="Удаление">
-          <DeleteClub clubId={id} clubName={club.name} onDeleted={() => router.push('/superadmin')} />
+          <DeleteClub clubId={id} clubName={club.name} onDeleted={() => router.push('/superadmin/clubs')} />
         </Section>
       )}
     </div>

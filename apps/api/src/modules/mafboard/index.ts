@@ -127,6 +127,11 @@ const shelterHub = new ShelterHub(resolveDeps, new RedisShelterStore())
 
 export const mafboardRouter = createMafboardRouter(resolveDeps, { shelter: () => shelterHub })
 
+/** Зависимости MafBoard для панели владельца (заявки клубов, сводка); { error } — модуль выключен. */
+export function mafboardDepsForPanel(): MafboardDeps | { error: string } {
+  return resolveDeps()
+}
+
 /**
  * WebSocket MafBoard мимо Hono, прямо на сервер: облачный канал пульта MafBoard Studio
  * и игра «Убежище». Возвращает остановку обоих.

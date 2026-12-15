@@ -16,6 +16,7 @@ import { payRouter } from './modules/pay/pay.router.js'
 import { bookingsRouter } from './modules/bookings/bookings.router.js'
 import { siteRouter } from './modules/site/site.router.js'
 import { platformRouter } from './modules/platform/index.js'
+import { hubIdRouter } from './modules/hub-id/index.js'
 import { siteAdminRouter } from './modules/site/stories.js'
 import { geoRouter } from './modules/geo/geo.router.js'
 
@@ -62,6 +63,8 @@ import { superadminRouter } from './modules/superadmin/index.js'
 import { residentRouter } from './modules/resident/resident.router.js'
 import { broadcastRouter } from './modules/resident/broadcast.router.js'
 import { mafboardRouter } from './modules/mafboard/index.js'
+import { readPublicCatalog } from './modules/platform/catalogService.js'
+import { platformStore } from './modules/platform/runtime.js'
 import { connectPublicRouter } from './modules/connect/public.router.js'
 import { connectManageRouter } from './modules/connect/manage.router.js'
 
@@ -192,6 +195,17 @@ app.route('/api/alerts', alertsRouter)
 // MafBoard — сервер отдельного приложения для ведущих мафии из любых клубов GoMafia
 // (вход через своего бота, GoMafia, история игр). Не арендатор: своя БД и свои токены,
 // c.var.db/club не использует, подпиской клуба не гейтится. См. docs/MAFBOARD.md.
+// Каталог MafBoard (какие игры и уроки Академии включены) — публичный, его читает приложение
+// при запуске: api.mafboard.com/v1/catalog. Владелец меняет его в панели admin.mafhub.pro.
+app.get('/api/mafboard/v1/catalog', async (c) => {
+  try {
+    c.header('Cache-Control', 'public, max-age=30')
+    return c.json(await readPublicCatalog(platformStore()))
+  } catch (error) {
+    console.error('[mafboard] каталог недоступен', error)
+    return c.json({ error: 'Каталог временно недоступен' }, 503)
+  }
+})
 app.route('/api/mafboard', mafboardRouter)
 
 // Энфорсмент подписки на клуб-поддомене (грейс→блок). На основном домене (club=null)
@@ -282,6 +296,9 @@ app.route('/api/connect/v1', connectPublicRouter)
 app.route('/api/superadmin', superadminRouter)
 // Платформа MafHUB: заявки «Подключить клуб» с главной mafhub.pro → владельцу в Telegram.
 app.route('/api/platform', platformRouter)
+// HUB ID — единый вход и права для HUB, приложений клубов, MafBoard и Studio. Свои таблицы
+// в control-БД и свои токены; c.var.db/club не использует, подпиской клуба не гейтится.
+app.route('/api/hub-id', hubIdRouter)
 
 app.onError((err, c) => {
   // Полную ошибку логируем только на сервере; наружу — обобщённое сообщение,

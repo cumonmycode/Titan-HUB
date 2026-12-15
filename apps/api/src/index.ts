@@ -24,6 +24,7 @@ import { runMigrations, runMigrationsOn } from './migrations/runner.js'
 import { listActiveClubDbNames, buildClubConnString } from './lib/clubResolver.js'
 import { getSharedRedis } from './lib/redis.js'
 import { attachMafboardRelay, scheduleMafboardCron, startMafboard } from './modules/mafboard/index.js'
+import { startHubId } from './modules/hub-id/index.js'
 
 const port = Number(process.env['API_PORT'] ?? 3001)
 // CRON_DISABLED=1 — инстанс без фоновых задач: пробный запуск на копии БД при
@@ -115,6 +116,8 @@ runMigrations()
     // MafBoard — своя БД и свой бот; стартует ПОСЛЕ serve и в фоне: ни медленный шлюз
     // Telegram, ни недоступная БД MafBoard не задерживают Titan HUB (startMafboard не бросает).
     void startMafboard()
+    // HUB ID — таблицы в control-БД; тоже в фоне и без падения старта.
+    void startHubId()
   })
   .catch((err) => {
     console.error('[migrations] FATAL — server will not start:', err)

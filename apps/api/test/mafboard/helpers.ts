@@ -411,6 +411,21 @@ export class MemoryRepo implements MafboardRepo {
     return { application: decided, club }
   }
 
+  async pendingClubApplications(limit: number) {
+    return [...this.applications.values()].filter((row) => row.status === 'pending')
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, limit)
+  }
+
+  async panelCounts(dayStart: Date, weekStart: Date) {
+    const games = [...this.games.values()]
+    return {
+      users: this.users.size,
+      clubs: this.clubs.size,
+      gamesDay: games.filter((g) => g.finishedAt >= dayStart).length,
+      gamesWeek: games.filter((g) => g.finishedAt >= weekStart).length,
+    }
+  }
+
   async rejectClubApplication(id: string, at: Date) {
     const application = this.applications.get(id)
     if (!application || application.status !== 'pending') return null

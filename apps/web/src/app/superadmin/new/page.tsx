@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import { Icon } from '@/components/Icon'
 import { saApi, SaApiError } from '@/lib/superadminApi'
 import type { CreateClubResult } from '../types'
-import { useSaUnauthorized } from '../layout'
+import { useSaUnauthorized } from '../saAuth'
 import { VenueProfileForm, OwnerSection, SubscriptionForm } from '../clubParts'
 import {
   SaPageHeader,
@@ -87,7 +87,7 @@ export default function NewClubWizard() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-      <SaPageHeader onBack={() => router.push('/superadmin')} title="Новое заведение" />
+      <SaPageHeader onBack={() => router.push('/superadmin/clubs')} title="Новое заведение" />
 
       {/* Степпер */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -255,7 +255,7 @@ export default function NewClubWizard() {
               <SaButton variant="secondary" icon="store" onClick={() => router.push(`/superadmin/clubs/${clubId}`)}>
                 Открыть заведение
               </SaButton>
-              <SaButton variant="ghost" onClick={() => router.push('/superadmin')}>
+              <SaButton variant="ghost" onClick={() => router.push('/superadmin/clubs')}>
                 На дашборд
               </SaButton>
             </div>

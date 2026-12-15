@@ -613,6 +613,26 @@ export class PgMafboardRepo implements MafboardRepo {
     return row ? toClubApplication(row) : null
   }
 
+  async pendingClubApplications(limit: number): Promise<StoredClubApplication[]> {
+    const found = await this.query(sql`SELECT * FROM mb_club_applications WHERE status = 'pending' ORDER BY created_at LIMIT ${limit}`)
+    return found.map(toClubApplication)
+  }
+
+  async panelCounts(dayStart: Date, weekStart: Date): Promise<{ users: number; clubs: number; gamesDay: number; gamesWeek: number }> {
+    const row = await this.one(sql`
+      SELECT (SELECT count(*) FROM mb_users)::int AS users,
+             (SELECT count(*) FROM mb_clubs)::int AS clubs,
+             (SELECT count(*) FROM mb_games WHERE finished_at >= ${iso(dayStart)}::timestamptz)::int AS games_day,
+             (SELECT count(*) FROM mb_games WHERE finished_at >= ${iso(weekStart)}::timestamptz)::int AS games_week
+    `)
+    return {
+      users: Number(row?.['users'] ?? 0),
+      clubs: Number(row?.['clubs'] ?? 0),
+      gamesDay: Number(row?.['games_day'] ?? 0),
+      gamesWeek: Number(row?.['games_week'] ?? 0),
+    }
+  }
+
   // ─── Свои игроки клуба, фото, игрок в боте ─────────────────────────────────
 
   async clubPlayers(clubId: string, withArchived: boolean): Promise<StoredClubPlayer[]> {

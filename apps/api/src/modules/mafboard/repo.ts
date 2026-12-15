@@ -97,6 +97,10 @@ export interface MafboardRepo {
   approveClubApplication(id: string, at: Date): Promise<{ application: StoredClubApplication; club: StoredClub } | null>
   /** Отклонить заявку. null — уже решена или её нет. */
   rejectClubApplication(id: string, at: Date): Promise<StoredClubApplication | null>
+  /** Заявки, ждущие решения, — старые сверху (панель владельца платформы). */
+  pendingClubApplications(limit: number): Promise<StoredClubApplication[]>
+  /** Сводка MafBoard для обзора панели владельца: пользователи, клубы, партии за день и неделю. */
+  panelCounts(dayStart: Date, weekStart: Date): Promise<{ users: number; clubs: number; gamesDay: number; gamesWeek: number }>
 
   // ─── Свои игроки клуба, фото, игрок в боте ─────────────────────────────────
   /** Свои игроки клуба; `withArchived` — вместе с убранными (для проверки старых игр). */

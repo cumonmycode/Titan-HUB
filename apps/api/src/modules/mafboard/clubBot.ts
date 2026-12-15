@@ -31,6 +31,9 @@ export interface ClubBotDeps {
   now: () => Date
 }
 
+/** Для решения по заявке хватает хранилища и бота; без бота заявитель просто не получит сообщение. */
+export type DecisionDeps = { repo: MafboardRepo; messenger: BotMessenger | null; now: () => Date }
+
 const TEXT = {
   notAdmin: 'Заявки на клубы решает владелец MafBoard',
   decided: 'Заявка уже решена',
@@ -74,21 +77,35 @@ export async function onClubCallback(query: TgCallbackQuery, deps: ClubBotDeps):
   if (kind !== 'app' || !id || (decision !== 'approve' && decision !== 'reject')) return deps.messenger.answerCallback(query.id)
   if (deps.adminTgId == null || query.from.id !== deps.adminTgId) return deps.messenger.answerCallback(query.id, TEXT.notAdmin)
 
-  if (decision === 'approve') {
-    const result = await deps.repo.approveClubApplication(id, deps.now())
-    if (!result) return deps.messenger.answerCallback(query.id, TEXT.decided)
-    await deps.messenger.answerCallback(query.id, 'Клуб создан')
-    await deps.messenger.send(query.from.id, TEXT.approvedAdmin(result.club.name))
-    return notifyApplicant(deps, result.application, TEXT.approved(result.club.name))
-  }
-  const rejected = await deps.repo.rejectClubApplication(id, deps.now())
-  if (!rejected) return deps.messenger.answerCallback(query.id, TEXT.decided)
-  await deps.messenger.answerCallback(query.id, 'Отклонено')
-  await deps.messenger.send(query.from.id, TEXT.rejectedAdmin(rejected.name))
-  return notifyApplicant(deps, rejected, TEXT.rejected(rejected.name))
+  const result = await decideClubApplication(deps, id, decision)
+  if (!result) return deps.messenger.answerCallback(query.id, TEXT.decided)
+  await deps.messenger.answerCallback(query.id, decision === 'approve' ? 'Клуб создан' : 'Отклонено')
+  await deps.messenger.send(query.from.id, decision === 'approve' ? TEXT.approvedAdmin(result.name) : TEXT.rejectedAdmin(result.name))
 }
 
-async function notifyApplicant(deps: ClubBotDeps, application: StoredClubApplication, text: string): Promise<void> {
+/**
+ * Решение по заявке на клуб — из бота или из панели владельца. Заявитель узнаёт в боте.
+ * null — заявка уже решена или её нет.
+ */
+export async function decideClubApplication(
+  deps: DecisionDeps,
+  id: string,
+  decision: 'approve' | 'reject',
+): Promise<{ name: string; clubId: string | null } | null> {
+  if (decision === 'approve') {
+    const result = await deps.repo.approveClubApplication(id, deps.now())
+    if (!result) return null
+    await notifyApplicant(deps, result.application, TEXT.approved(result.club.name))
+    return { name: result.club.name, clubId: result.club.id }
+  }
+  const rejected = await deps.repo.rejectClubApplication(id, deps.now())
+  if (!rejected) return null
+  await notifyApplicant(deps, rejected, TEXT.rejected(rejected.name))
+  return { name: rejected.name, clubId: null }
+}
+
+async function notifyApplicant(deps: DecisionDeps, application: StoredClubApplication, text: string): Promise<void> {
+  if (!deps.messenger) return
   const user = await deps.repo.userById(application.userId)
   if (user && user.tgId > 0) await deps.messenger.send(user.tgId, text)
 }

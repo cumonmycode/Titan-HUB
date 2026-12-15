@@ -9,6 +9,8 @@ import { Hono } from 'hono'
 import { superadminAuthRouter } from './auth.router.js'
 import { superadminClubsRouter } from './clubs.router.js'
 import { requireSuperadmin } from './superadmin-token.js'
+import { createPanelRouter } from './panel.router.js'
+import { panelDeps } from '../platform/runtime.js'
 
 export const superadminRouter = new Hono()
 
@@ -21,4 +23,7 @@ superadminRouter.use('/clubs', requireSuperadmin)
 superadminRouter.use('/clubs/*', requireSuperadmin)
 // Сводка платформы для дашборда — тоже строго под requireSuperadmin.
 superadminRouter.use('/overview', requireSuperadmin)
+// Панель владельца (MafBoard, HUB ID, заявки, журнал) — тоже только суперадмин.
+superadminRouter.use('/panel/*', requireSuperadmin)
+superadminRouter.route('/', createPanelRouter(panelDeps))
 superadminRouter.route('/', superadminClubsRouter)

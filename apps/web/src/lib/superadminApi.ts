@@ -8,7 +8,10 @@
 //
 // Паттерн request/ApiError зеркалит apps/web/src/lib/api.ts.
 
-const BASE_URL = `${process.env.NEXT_PUBLIC_API_URL ?? '/api'}/superadmin`
+const API_ROOT = process.env.NEXT_PUBLIC_API_URL ?? '/api'
+const BASE_URL = `${API_ROOT}/superadmin`
+// Ручки владельца HUB ID: тот же токен суперадмина, другой префикс.
+const HUB_ID_ADMIN_URL = `${API_ROOT}/hub-id/v1/admin`
 
 const SA_TOKEN_KEY = 'titan_sa_token'
 
@@ -56,7 +59,7 @@ class SaApiError extends Error {
 
 // ─── request ──────────────────────────────────────────────────────────────────
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+async function request<T>(path: string, options?: RequestInit, base: string = BASE_URL): Promise<T> {
   const token = getSaToken()
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
@@ -64,7 +67,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     ...options?.headers,
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers })
+  const res = await fetch(`${base}${path}`, { ...options, headers })
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: res.statusText }))
@@ -80,8 +83,12 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       | string
       | { issues?: Array<{ message?: string }>; message?: string }
       | undefined
+    // HUB ID отвечает { error: код, message: текст } — показываем текст, а не код.
+    const plainMessage = (body as Record<string, unknown>)?.message
     const message: string =
-      typeof err === 'string'
+      typeof plainMessage === 'string' && plainMessage
+        ? plainMessage
+        : typeof err === 'string'
         ? err
         : err?.issues?.[0]?.message ??
           err?.message ??
@@ -104,5 +111,17 @@ export const saApi = {
     request<T>(path, { method: 'PATCH', body: body !== undefined ? JSON.stringify(body) : undefined }),
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 }
+
+// ─── hubIdAdminApi — люди, доступы и платные разделы HUB ID ───────────────────
+
+export const hubIdAdminApi = {
+  get: <T>(path: string) => request<T>(path, undefined, HUB_ID_ADMIN_URL),
+  post: <T>(path: string, body?: unknown) =>
+    request<T>(path, { method: 'POST', body: body !== undefined ? JSON.stringify(body) : undefined }, HUB_ID_ADMIN_URL),
+  delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }, HUB_ID_ADMIN_URL),
+}
+
+export const saPut = <T>(path: string, body: unknown) =>
+  request<T>(path, { method: 'PUT', body: JSON.stringify(body) })
 
 export { SaApiError }
