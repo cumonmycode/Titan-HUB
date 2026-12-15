@@ -45,6 +45,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/mafhub-android-foreground.png",
         "monochromeImage": "./assets/images/mafhub-android-monochrome.png",
+        "backgroundImage": "./assets/images/mafhub-android-background.png",
         "backgroundColor": "#14081F"
       },
       "softwareKeyboardLayoutMode": "resize",

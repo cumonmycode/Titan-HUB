@@ -60,12 +60,37 @@ def gradient():
     return violet * (1 - t) + magenta * t
 
 def background():
+    """Глубокий космос, а не заливка: диагональ индиго → слива, облака света за знаком,
+    редкие тусклые звёзды и лёгкое зерно (без него градиент на телефоне идёт полосами)."""
     y, x = np.mgrid[0:S, 0:S].astype(np.float32)
-    r = np.sqrt((x - S / 2) ** 2 + (y - S / 2) ** 2) / (S * 0.72)
-    r = np.clip(r, 0, 1)[..., None]
-    center = np.array([38, 16, 66], np.float32)
-    edge = np.array([8, 4, 14], np.float32)
-    return center * (1 - r) + edge * r
+    t = np.clip((x + y) / (2 * S), 0, 1)[..., None]
+    top = np.array([24, 10, 52], np.float32)
+    bottom = np.array([10, 4, 20], np.float32)
+    img = top * (1 - t) + bottom * t
+
+    def bloom(cx, cy, radius, color, strength):
+        d = ((x - cx) ** 2 + (y - cy) ** 2) / (radius ** 2)
+        return np.exp(-d)[..., None] * np.array(color, np.float32) * strength
+
+    img += bloom(S * 0.40, S * 0.38, S * 0.42, (110, 50, 220), 0.34)   # фиолетовое облако
+    img += bloom(S * 0.72, S * 0.70, S * 0.30, (200, 50, 170), 0.26)   # розовое снизу справа
+    img += bloom(S * 0.18, S * 0.85, S * 0.25, (60, 40, 180), 0.18)    # синеватое внизу слева
+    # Виньетка к углам.
+    r = np.sqrt((x - S / 2) ** 2 + (y - S / 2) ** 2) / (S * 0.75)
+    img *= (1 - 0.45 * np.clip(r, 0, 1) ** 2)[..., None]
+
+    rng = np.random.default_rng(7)
+    stars = np.zeros((S, S), np.float32)
+    for _ in range(70):
+        sx, sy = rng.integers(0, S, 2)
+        if abs(sx - S / 2) < S * 0.36 and abs(sy - S / 2) < S * 0.36:
+            continue  # за знаком звёзд нет
+        stars[sy, sx] = rng.uniform(0.35, 1.0)
+    stars = cv2.GaussianBlur(stars, (0, 0), 1.3) * 9
+    img += np.clip(stars, 0, 1)[..., None] * np.array([210, 200, 255], np.float32) * 0.55
+
+    img += rng.normal(0, 2.2, (S, S, 1)).astype(np.float32)
+    return np.clip(img, 0, 255)
 
 def glow(mask, color, radius, strength):
     g = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius))
@@ -101,3 +126,5 @@ mono = np.zeros((S, S, 4), np.uint8); mono[..., :3] = 255; mono[..., 3] = (np.cl
 Image.fromarray(mono).save(f'{OUT}/mafhub-android-monochrome.png')
 sp, _ = render(0.9, None)
 save_rgba(sp, f'{OUT}/mafhub-splash.png')
+# Фон адаптивной иконки Android — тот же космос, без знака.
+Image.fromarray(background().astype(np.uint8)).save(f'{OUT}/mafhub-android-background.png')
