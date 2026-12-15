@@ -49,7 +49,7 @@ DNS — Cloudflare (`grace`/`sage.ns.cloudflare.com`), записи без пр�
 
 | Сертификат | Имена | Как выпускать |
 |---|---|---|
-| один на всё | `mafhub.pro`, `*.mafhub.pro` (покрывает www, admin, клубы, site) | DNS-01: certbot-dns-cloudflare с API-токеном Cloudflare. Токен — только на сервере, в репозиторий не коммитить |
+| `hub` — один на всё | `titanpos.ru`, `*.titanpos.ru`, `mafhub.pro`, `*.mafhub.pro` (www, admin, клубы, site) | DNS-01: certbot-dns-cloudflare с API-токеном Cloudflare. Токен — только на сервере, в репозиторий не коммитить |
 
 Продление — штатный certbot.timer; `scripts/renew-ssl.sh` в репозитории устарел (копирует только titanpos.ru), на сервере работу делает deploy-хук.
 
@@ -66,7 +66,8 @@ DNS — Cloudflare (`grace`/`sage.ns.cloudflare.com`), записи без пр�
 ## Сделано
 
 - 2026-12-15: mafhub.pro делегирован в Cloudflare (`jen`/`wells`), зона активна; A-записи `@`, `www`, `admin`, `*`, `kbr`, `demo` → 95.170.111.169, CAA `letsencrypt.org`.
-- 2026-12-15: один сертификат на `mafhub.pro` и `*.mafhub.pro` (ECDSA, DNS-01) — `/etc/letsencrypt/live/mafhub.pro`; токен Cloudflare — `/root/.secrets/cloudflare-mafhub.ini` (старый `cloudflare.ini` остаётся для `*.titanpos.ru`). Хук `renewal-hooks/deploy/01-copy-certs.sh` копирует его в `nginx/ssl/mafhub-fullchain.pem` и `mafhub-privkey.pem`; пробное продление прошло. nginx его ещё не использует — это шаг 3.
+- 2026-12-15: сертификат `hub` (ECDSA, DNS-01) на `titanpos.ru`, `*.titanpos.ru`, `mafhub.pro`, `*.mafhub.pro` — `/etc/letsencrypt/live/hub`; токен Cloudflare — `/root/.secrets/cloudflare-mafhub.ini`, ему нужен доступ к ОБЕИМ зонам (старый `cloudflare.ini` — только titanpos.ru, для прежнего `wildcard-titanpos`). Хук `renewal-hooks/deploy/01-copy-certs.sh` копирует его в `nginx/ssl/hub-fullchain.pem` и `hub-privkey.pem`. Сертификат `mafhub.pro` (только новый домен) выпущен раньше и не используется.
+- 2026-12-15: nginx и API принимают оба домена (шаг 3). Грабли: путь к сертификату по переменной (`ssl_certificate $var`) уронил TLS на всех доменах — ключ тогда читает рабочий процесс nginx, а ключи доступны только root. Только статические пути.
 
 ## Порядок работ
 
