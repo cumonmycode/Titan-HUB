@@ -86,6 +86,23 @@ export interface StoredClub {
 export type ClubRole = 'owner' | 'judge'
 
 /** Запись членства в клубе: владелец клуба без GoMafia или судья, вступивший по приглашению. */
+/** Пользователь MafBoard в панели владельца платформы: кто он, где судит, как часто ведёт. */
+export interface PanelMafboardUser {
+  id: string
+  name: string
+  username: string | null
+  phone: string | null
+  gomafia: { id: number; nickname: string; club: string | null } | null
+  /** Роль в клубе GoMafia: президент или ведущий из пула судей. */
+  gomafiaRole: 'president' | 'host' | null
+  /** Клубы MafBoard, где он владелец или судья. */
+  clubs: Array<{ id: string; name: string; role: ClubRole }>
+  gamesHosted: number
+  lastGameAt: Date | null
+  lastSeenAt: Date | null
+  createdAt: Date
+}
+
 export interface StoredClubMember {
   clubId: string
   userId: string

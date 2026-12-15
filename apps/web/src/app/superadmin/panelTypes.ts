@@ -49,6 +49,80 @@ export interface CatalogResponse {
   }
 }
 
+// ── Люди клубов MafHUB ───────────────────────────────────────────────────────
+
+export type HubRole = 'owner' | 'staff' | 'client' | 'tablet'
+
+export interface HubPerson {
+  clubId: string
+  clubName: string
+  id: string
+  nickname: string
+  fullName: string | null
+  role: HubRole
+  phone: string | null
+  tgUsername: string | null
+  photoUrl: string | null
+  balance: number
+  bonusPoints: number
+  isResident: boolean
+  registrationStatus: string | null
+  createdAt: string
+}
+
+export interface HubPersonDetail extends HubPerson {
+  permissions: Record<string, boolean>
+  permissionsSet: Record<string, boolean>
+  lastCheckAt: string | null
+  checks: number
+}
+
+export interface HubPeopleResponse {
+  people: HubPerson[]
+  clubs: Array<{ id: string; name: string; available: boolean }>
+  truncated: boolean
+}
+
+export interface HubPersonResponse {
+  person: HubPersonDetail
+  permissions: Array<{ key: string; label: string; byDefault: boolean }>
+}
+
+// ── Пользователи MafBoard ────────────────────────────────────────────────────
+
+export interface MafboardPanelUser {
+  id: string
+  name: string
+  username: string | null
+  phone: string | null
+  gomafia: { id: number; nickname: string; club: string | null } | null
+  gomafiaRole: 'president' | 'host' | null
+  clubs: Array<{ id: string; name: string; role: 'owner' | 'judge' }>
+  gamesHosted: number
+  lastGameAt: string | null
+  lastSeenAt: string | null
+  createdAt: string
+  overrides?: number
+}
+
+export interface UserAccess {
+  games: Partial<Record<string, { enabled?: boolean; modes?: Partial<Record<GameModeId, boolean>> }>>
+  academy: { enabled?: boolean }
+  note?: string
+}
+
+export interface MafboardUserCard {
+  user: MafboardPanelUser
+  access: UserAccess
+  revision: number
+  updatedAt: string | null
+  updatedBy: string | null
+  catalog: MafboardCatalog
+  effective: { games: Array<{ id: string; modes: GameModeId[] }>; academy: { enabled: boolean } }
+  clubs: Array<{ id: string; name: string; city: string | null }>
+  meta: CatalogResponse['meta']
+}
+
 // ── HUB ID ────────────────────────────────────────────────────────────────────
 
 export interface HubIdPublicAccount {

@@ -426,6 +426,37 @@ export class MemoryRepo implements MafboardRepo {
     }
   }
 
+  async panelUsers(filter: { query?: string; id?: string }, limit: number) {
+    const q = (filter.query ?? '').trim().replace(/^@/, '').toLowerCase()
+    return [...this.users.values()]
+      .filter((u) => (filter.id === undefined || u.id === filter.id)
+        && (!q || [u.tgFirstName, u.tgLastName, u.tgUsername, u.gomafia?.player.nickname].some((v) => v?.toLowerCase().includes(q))))
+      .slice(0, limit)
+      .map((u) => {
+        const games = [...this.games.values()].filter((g) => g.hostUserId === u.id)
+        const seen = [...this.sessions.values()].filter((s) => s.userId === u.id).map((s) => s.lastUsedAt.getTime())
+        const club = u.gomafia?.club ?? null
+        const host = u.gomafia && club ? this.hosts.some((h) => h.clubId === club.id && h.gomafiaId === u.gomafia!.player.id) : false
+        return {
+          id: u.id,
+          name: [u.tgFirstName, u.tgLastName].filter(Boolean).join(' ') || 'Без имени',
+          username: u.tgUsername,
+          phone: u.phone,
+          gomafia: u.gomafia ? { id: u.gomafia.player.id, nickname: u.gomafia.player.nickname, club: club?.title ?? null } : null,
+          gomafiaRole: u.gomafia && club?.presidentID === u.gomafia.player.id ? 'president' as const : host ? 'host' as const : null,
+          clubs: this.members.filter((m) => m.userId === u.id).map((m) => ({ id: m.clubId, name: this.clubs.get(m.clubId)?.name ?? '', role: m.role })),
+          gamesHosted: games.length,
+          lastGameAt: games.length ? new Date(Math.max(...games.map((g) => g.finishedAt.getTime()))) : null,
+          lastSeenAt: seen.length ? new Date(Math.max(...seen)) : null,
+          createdAt: new Date(0),
+        }
+      })
+  }
+
+  async panelClubs() {
+    return [...this.clubs.values()].map((c) => ({ id: c.id, name: c.name, city: c.city })).sort((a, b) => a.name.localeCompare(b.name))
+  }
+
   async rejectClubApplication(id: string, at: Date) {
     const application = this.applications.get(id)
     if (!application || application.status !== 'pending') return null

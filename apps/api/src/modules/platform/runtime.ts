@@ -1,12 +1,12 @@
 import { getControlDb, sql } from '../../../../../packages/database/dist/control/index.js'
 import { mafboardDepsForPanel } from '../mafboard/index.js'
 import type { PanelDeps } from '../superadmin/panel.router.js'
-import { PgPlatformStore, type PlatformStore } from './store.js'
+import { platformStore } from './store.js'
+import { liveHubPeople } from './hubPeople.js'
 
 // Боевые зависимости панели владельца и публичного каталога MafBoard.
 
-let store: PlatformStore | null = null
-export const platformStore = (): PlatformStore => (store ??= new PgPlatformStore())
+export { platformStore }
 
 type Row = Record<string, unknown>
 const rows = (res: unknown): Row[] => (Array.isArray(res) ? res : ((res as { rows?: Row[] }).rows ?? [])) as Row[]
@@ -26,5 +26,6 @@ export const panelDeps: PanelDeps = {
   store: platformStore,
   mafboard: mafboardDepsForPanel,
   hubIdCounts,
+  hubPeople: liveHubPeople,
   now: () => new Date(),
 }

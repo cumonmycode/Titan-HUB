@@ -13,6 +13,8 @@ const ICONS: Record<string, string> = {
   clubs: 'M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6',
   people: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
   games: 'M6 12h4M8 10v4M15 13h.01M18 11h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.2 2.1L9 15h6l1.8 2.1A3 3 0 0 0 22 15l-.7-6.4a4 4 0 0 0-4-3.6',
+  team: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
+  judges: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',
   journal: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',
 }
 
@@ -22,6 +24,8 @@ function isActive(pathname: string, href: string): boolean {
   if (href === '/superadmin') return pathname === '/superadmin' || pathname === '/superadmin/'
   // «Новый клуб» и карточка клуба — тоже раздел «Клубы».
   if (href === '/superadmin/clubs') return pathname.startsWith('/superadmin/clubs') || pathname.startsWith('/superadmin/new')
+  // «Игры и Академия» — только сама страница: у «Пользователей MafBoard» свой пункт.
+  if (href === '/superadmin/mafboard') return pathname === href || pathname === `${href}/`
   return pathname.startsWith(href)
 }
 
@@ -47,10 +51,12 @@ export function PanelShell({ children, onLogout }: { children: React.ReactNode; 
     ] },
     { title: 'MafHUB', items: [
       { label: 'Клубы', href: '/superadmin/clubs', icon: ICONS.clubs! },
+      { label: 'Люди клубов', href: '/superadmin/club-people', icon: ICONS.team! },
       { label: 'Люди · HUB ID', href: '/superadmin/people', icon: ICONS.people! },
     ] },
     { title: 'MafBoard', items: [
       { label: 'Игры и Академия', href: '/superadmin/mafboard', icon: ICONS.games! },
+      { label: 'Пользователи', href: '/superadmin/mafboard/users', icon: ICONS.judges! },
     ] },
     { title: 'Учёт', items: [
       { label: 'Журнал', href: '/superadmin/journal', icon: ICONS.journal! },

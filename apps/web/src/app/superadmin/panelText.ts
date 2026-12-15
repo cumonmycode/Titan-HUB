@@ -12,6 +12,8 @@ export function countLabel(n: number, one: string, few: string, many: string): s
   return `${n.toLocaleString('ru')} ${plural(n, one, few, many)}`
 }
 
+const ROLE_TEXT: Record<string, string> = { owner: 'владелец', staff: 'сотрудник', client: 'клиент' }
+
 /** Строка журнала панели: что сделали, по-человечески. */
 export function auditLine(record: AuditRecord): string {
   const d = record.details
@@ -23,6 +25,17 @@ export function auditLine(record: AuditRecord): string {
     }
     case 'club_application_approved': return `Одобрен клуб MafBoard ${name}`
     case 'club_application_rejected': return `Отклонена заявка клуба MafBoard ${name}`
+    case 'user_access_changed': {
+      const n = Number(d['overrides'] ?? 0)
+      return n ? `Личный доступ MafBoard для ${name}: ${countLabel(n, 'решение', 'решения', 'решений')}` : `Личный доступ MafBoard для ${name} сброшен — как у всех`
+    }
+    case 'club_member_set': return `MafBoard: ${name} — ${String(d['role'] ?? '')} в клубе «${String(d['club'] ?? '')}»`
+    case 'club_member_removed': return `MafBoard: ${name} больше не в клубе «${String(d['club'] ?? '')}»`
+    case 'hub_person_changed': {
+      const role = typeof d['role'] === 'string' ? ROLE_TEXT[d['role']] ?? d['role'] : null
+      const what = [role ? `роль — ${role}` : '', d['permissions'] ? 'права' : ''].filter(Boolean).join(', ')
+      return `MafHUB, ${String(d['club'] ?? 'клуб')}: ${name} — ${what || 'изменения'}`
+    }
     default: return record.action
   }
 }

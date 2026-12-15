@@ -28,7 +28,7 @@ export default function JournalPage() {
     <>
       <div>
         <h1 className={s.h1}>Журнал</h1>
-        <div className={s.muted} style={{ marginTop: 6 }}>Изменения из панели. Действия с людьми — в карточке человека.</div>
+        <div className={s.muted} style={{ marginTop: 6 }}>Изменения из панели. Вход и платные разделы HUB ID — в карточке человека в «Люди · HUB ID».</div>
       </div>
       <section className={s.card}>
         {audit.length === 0 && <div className={s.muted} style={{ padding: '14px 0' }}>Пока пусто.</div>}

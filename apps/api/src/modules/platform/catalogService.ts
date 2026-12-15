@@ -1,5 +1,6 @@
 import { countCatalogChanges, normalizeCatalog, publicCatalog, type MafboardCatalog } from './mafboardCatalog.js'
 import type { PlatformStore } from './store.js'
+import { effectiveCatalog } from './userAccess.js'
 
 // Каталог MafBoard поверх хранилища: чтение для панели, публикация с журналом,
 // публичный вид для приложения (с коротким кэшем — его спрашивает каждый запуск).
@@ -38,7 +39,8 @@ let publicCache: { at: number; body: ReturnType<typeof publicCatalog> } | null =
 export async function readPublicCatalog(store: PlatformStore, now = Date.now()): Promise<ReturnType<typeof publicCatalog>> {
   if (publicCache && now - publicCache.at < PUBLIC_TTL_MS) return publicCache.body
   const state = await readCatalog(store)
-  publicCache = { at: now, body: publicCatalog(state.catalog, state.revision) }
+  // Гостю (без входа) платные игры не показываем: их открывают лично в панели.
+  publicCache = { at: now, body: publicCatalog(effectiveCatalog(state.catalog, null), state.revision) }
   return publicCache.body
 }
 

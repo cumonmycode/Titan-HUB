@@ -28,6 +28,8 @@ export interface PlatformStore {
   getSetting(key: string): Promise<StoredSetting>
   /** Сохранить поверх `expectedRevision`. 'conflict' — за это время сохранил кто-то другой. */
   putSetting(key: string, value: unknown, expectedRevision: number, actor: string): Promise<StoredSetting | 'conflict'>
+  /** Все ключи с префиксом — например, личные доступы всех пользователей MafBoard. */
+  listSettings(prefix: string): Promise<Array<{ key: string; value: unknown }>>
   audit(entry: Omit<AuditRecord, 'at'>): Promise<void>
   recentAudit(limit: number): Promise<AuditRecord[]>
 }
@@ -99,6 +101,13 @@ export class PgPlatformStore implements PlatformStore {
     return row ? toSetting(row) : 'conflict'
   }
 
+  async listSettings(prefix: string): Promise<Array<{ key: string; value: unknown }>> {
+    await this.ensure()
+    const like = `${prefix.replace(/[%_\\]/g, (m) => `\\${m}`)}%`
+    const found = rows(await this.db().execute(sql`SELECT key, value FROM platform_settings WHERE key LIKE ${like} ORDER BY key`))
+    return found.map((row) => ({ key: String(row['key']), value: row['value'] }))
+  }
+
   async audit(entry: Omit<AuditRecord, 'at'>): Promise<void> {
     await this.ensure()
     await this.db().execute(sql`
@@ -118,3 +127,7 @@ export class PgPlatformStore implements PlatformStore {
     }))
   }
 }
+
+let shared: PlatformStore | null = null
+/** Общее хранилище платформы процесса. */
+export const platformStore = (): PlatformStore => (shared ??= new PgPlatformStore())

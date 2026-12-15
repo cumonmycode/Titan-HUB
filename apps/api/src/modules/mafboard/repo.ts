@@ -1,5 +1,5 @@
 import type {
-  DeviceSession, GoMafiaClubJSON, GoMafiaLinkSource, GoMafiaPlayerJSON, LoginTicket, MafboardUser, QrTicket, RefreshTokenRow, StoredActiveGame, StoredClub, StoredClubApplication, StoredClubHost, StoredClubInvite, StoredClubMember, StoredClubPlayer, StoredClubRequest, StoredGame, StoredPlayerLink, StoredPlayerLinkToken, StoredPlayerPhoto, StoredProtocolSubmission, StoredShare, StoredStudioSettings, TelegramProfile,
+  DeviceSession, GoMafiaClubJSON, GoMafiaLinkSource, GoMafiaPlayerJSON, LoginTicket, MafboardUser, PanelMafboardUser, QrTicket, RefreshTokenRow, StoredActiveGame, StoredClub, StoredClubApplication, StoredClubHost, StoredClubInvite, StoredClubMember, StoredClubPlayer, StoredClubRequest, StoredGame, StoredPlayerLink, StoredPlayerLinkToken, StoredPlayerPhoto, StoredProtocolSubmission, StoredShare, StoredStudioSettings, TelegramProfile,
   TicketGuard, TicketPatch, TicketStep, TitanLinkState,
 } from './types.js'
 
@@ -101,6 +101,10 @@ export interface MafboardRepo {
   pendingClubApplications(limit: number): Promise<StoredClubApplication[]>
   /** Сводка MafBoard для обзора панели владельца: пользователи, клубы, партии за день и неделю. */
   panelCounts(dayStart: Date, weekStart: Date): Promise<{ users: number; clubs: number; gamesDay: number; gamesWeek: number }>
+  /** Пользователи для панели владельца: поиск по имени, @username, нику GoMafia, телефону; `id` — один. */
+  panelUsers(filter: { query?: string; id?: string }, limit: number): Promise<PanelMafboardUser[]>
+  /** Все клубы MafBoard — выбор клуба, где назначить судью. */
+  panelClubs(): Promise<Array<{ id: string; name: string; city: string | null }>>
 
   // ─── Свои игроки клуба, фото, игрок в боте ─────────────────────────────────
   /** Свои игроки клуба; `withArchived` — вместе с убранными (для проверки старых игр). */

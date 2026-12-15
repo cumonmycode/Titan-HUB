@@ -10,17 +10,10 @@ import type { CatalogResponse, GameModeId, MafboardCatalog } from '../panelTypes
 import { useSaUnauthorized } from '../saAuth'
 import { countLabel, fmtWhen } from '../panelText'
 import { SaSpinner } from '../ui'
+import { Switch } from '../panelControls'
 import s from '../panel.module.css'
 
 type Filter = 'all' | 'on' | 'off'
-
-function Switch({ on, label, onToggle, small }: { on: boolean; label: string; onToggle: () => void; small?: boolean }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle} className={`${s.switch} ${small ? s.switchSmall : ''}`}>
-      <span />
-    </button>
-  )
-}
 
 /** Сколько переключателей отличается — как countCatalogChanges на сервере. */
 function diffCount(a: MafboardCatalog, b: MafboardCatalog): number {

@@ -23,6 +23,8 @@ import { createMafboardRouter, type MafboardDeps, type RateLimiter } from './rou
 import { liveVkGateway } from './vk.js'
 import { liveDaGateway } from './donationalerts.js'
 import { webhookSecret } from './tokens.js'
+import { platformStore } from '../platform/store.js'
+import { readPersonalCatalog } from '../platform/userAccess.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Сборка модуля MafBoard для прода: Postgres (своя БД), Redis (лимиты, дедуп
@@ -120,6 +122,7 @@ function resolveDeps(): MafboardDeps | { error: string } {
       },
       now,
       background,
+      catalogFor: (userId) => readPersonalCatalog(platformStore(), userId),
     }
     return deps
   } catch (error) {

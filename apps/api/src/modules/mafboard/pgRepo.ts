@@ -2,7 +2,7 @@ import { sql, type Database } from '@titan/database'
 import type { SQL } from 'drizzle-orm'
 import { DELETED_HOST_ID } from './config.js'
 import { GomafiaTakenError, type GomafiaLinkInput, type MafboardRepo } from './repo.js'
-import type {
+import type { PanelMafboardUser,
   DeviceSession, GoMafiaClubJSON, GoMafiaPlayerJSON, LoginTicket, MafboardUser, QrTicket, QrTicketStatus, RefreshTokenRow, StoredActiveGame, StoredClub, StoredClubApplication, StoredClubHost, StoredClubInvite, StoredClubMember, StoredClubPlayer, StoredClubRequest, StoredGame, StoredPlayerLink, StoredPlayerLinkToken, StoredPlayerPhoto, StoredProtocolSubmission, StoredShare, StoredStudioSettings,
   TicketGuard, TicketPatch, TicketStatus, TicketStep, TitanLinkState,
 } from './types.js'
@@ -631,6 +631,50 @@ export class PgMafboardRepo implements MafboardRepo {
       gamesDay: Number(row?.['games_day'] ?? 0),
       gamesWeek: Number(row?.['games_week'] ?? 0),
     }
+  }
+
+  async panelUsers(filter: { query?: string; id?: string }, limit: number): Promise<PanelMafboardUser[]> {
+    if (filter.id !== undefined && !UUID.test(filter.id)) return []
+    const q = (filter.query ?? '').trim().replace(/^@/, '')
+    const like = `%${q.replace(/[%_\\]/g, (m) => `\\${m}`)}%`
+    const digits = q.replace(/\D/g, '')
+    const found = await this.query(sql`
+      SELECT u.id, u.tg_username, u.tg_first_name, u.tg_last_name, u.phone, u.created_at, u.gomafia_id,
+             u.gomafia_player->>'nickname' AS gm_nickname, u.gomafia_club->>'title' AS gm_club,
+             (u.gomafia_id IS NOT NULL AND (u.gomafia_club->>'presidentID')::bigint = u.gomafia_id) AS gm_president,
+             EXISTS (SELECT 1 FROM mb_club_hosts h WHERE h.gomafia_id = u.gomafia_id
+                       AND h.club_id = (u.gomafia_club->>'id')::int) AS gm_host,
+             (SELECT max(s.last_used_at) FROM mb_sessions s WHERE s.user_id = u.id) AS last_seen,
+             (SELECT count(*) FROM mb_games g WHERE g.host_user_id = u.id)::int AS games,
+             (SELECT max(g.finished_at) FROM mb_games g WHERE g.host_user_id = u.id) AS last_game,
+             coalesce((SELECT json_agg(json_build_object('id', c.id, 'name', c.name, 'role', m.role) ORDER BY c.name)
+                         FROM mb_club_members m JOIN mb_clubs c ON c.id = m.club_id WHERE m.user_id = u.id), '[]'::json) AS clubs
+      FROM mb_users u
+      WHERE (${filter.id ?? null}::uuid IS NULL OR u.id = ${filter.id ?? null}::uuid)
+        AND (${q} = '' OR u.tg_first_name ILIKE ${like} OR u.tg_last_name ILIKE ${like} OR u.tg_username ILIKE ${like}
+             OR u.gomafia_player->>'nickname' ILIKE ${like}
+             OR (${digits.length >= 3} AND regexp_replace(coalesce(u.phone, ''), '\\D', '', 'g') LIKE ${`%${digits}%`}))
+      ORDER BY coalesce((SELECT max(s.last_used_at) FROM mb_sessions s WHERE s.user_id = u.id), u.created_at) DESC
+      LIMIT ${limit}
+    `)
+    return found.map((r) => ({
+      id: String(r['id']),
+      name: [r['tg_first_name'], r['tg_last_name']].filter((v) => typeof v === 'string' && v.trim()).join(' ') || 'Без имени',
+      username: (r['tg_username'] as string | null) ?? null,
+      phone: (r['phone'] as string | null) ?? null,
+      gomafia: r['gomafia_id'] == null ? null : { id: Number(r['gomafia_id']), nickname: String(r['gm_nickname'] ?? ''), club: (r['gm_club'] as string | null) ?? null },
+      gomafiaRole: r['gm_president'] ? 'president' : r['gm_host'] ? 'host' : null,
+      clubs: json<PanelMafboardUser['clubs']>(r['clubs']) ?? [],
+      gamesHosted: Number(r['games'] ?? 0),
+      lastGameAt: r['last_game'] ? new Date(r['last_game'] as string) : null,
+      lastSeenAt: r['last_seen'] ? new Date(r['last_seen'] as string) : null,
+      createdAt: new Date(r['created_at'] as string),
+    }))
+  }
+
+  async panelClubs(): Promise<Array<{ id: string; name: string; city: string | null }>> {
+    const found = await this.query(sql`SELECT id, name, city FROM mb_clubs ORDER BY lower(name)`)
+    return found.map((r) => ({ id: String(r['id']), name: String(r['name']), city: (r['city'] as string | null) ?? null }))
   }
 
   // ─── Свои игроки клуба, фото, игрок в боте ─────────────────────────────────

@@ -17,6 +17,10 @@ export class MemoryPlatformStore implements PlatformStore {
     return next
   }
 
+  async listSettings(prefix: string) {
+    return [...this.settings].filter(([key]) => key.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b)).map(([key, setting]) => ({ key, value: setting.value }))
+  }
+
   async audit(entry: Omit<AuditRecord, 'at'>) {
     this.log.unshift({ ...entry, at: new Date() })
   }

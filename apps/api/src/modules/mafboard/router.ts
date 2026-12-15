@@ -92,6 +92,11 @@ export interface MafboardDeps {
   now(): Date
   /** Фоновая задача (апдейт бота, обновление профиля GoMafia). */
   background(key: string, job: () => Promise<void>): void
+  /**
+   * Игры, режимы и Академия для вошедшего: общий каталог из панели MafHUB + личный доступ владельца.
+   * Нет — панель не подключена (тесты), ручка отвечает 503.
+   */
+  catalogFor?(userId: string): Promise<unknown>
 }
 
 export type DepsResolver = () => MafboardDeps | { error: string }
@@ -671,6 +676,14 @@ export function createMafboardRouter(resolveDeps: DepsResolver, options: Mafboar
   // ─── Аккаунт и GoMafia ──────────────────────────────────────────────────────
 
   /** Текущий аккаунт. Профиль GoMafia старше суток обновляется в фоне. */
+  /** Что открыто этому пользователю: приложение берёт при запуске вместо общего /v1/catalog. */
+  router.get('/v1/me/catalog', requireUser, async (c) => {
+    const deps = c.get('deps')
+    if (!deps.catalogFor) return fail(c, 503, 'catalog_unavailable', 'Каталог временно недоступен')
+    c.header('Cache-Control', 'private, no-store')
+    return c.json(await deps.catalogFor(c.get('user').id))
+  })
+
   router.get('/v1/me', requireUser, async (c) => {
     const deps = c.get('deps')
     const user = c.get('user')
