@@ -752,7 +752,9 @@ export class HubIdService {
   async adminSetBlocked(actor: string, accountId: string, blocked: boolean): Promise<PublicAccount> {
     const account = await this.adminTarget(accountId)
     const now = this.now()
-    const status = blocked ? 'blocked' : account.phoneConfirmedAt ? 'active' : 'pending'
+    // Разблокированная учётка, которую завёл клуб и никто не трогал, снова ждёт хозяина номера.
+    const untouched = account.passwordHash === null && account.tgId === null
+    const status = blocked ? 'blocked' : account.phoneConfirmedAt ? 'active' : untouched ? 'unclaimed' : 'pending'
     const updated = await this.repo.updateAccount(accountId, { status }, now)
     if (blocked) await this.repo.revokeAllSessions(accountId, now)
     await this.repo.audit({ accountId, actor, action: blocked ? 'blocked' : 'unblocked' }, now)
