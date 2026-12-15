@@ -274,6 +274,12 @@ export async function demoRequest<T>(method: string, fullPath: string, body?: un
     return out(w.prefs);
   }
   if (path === '/resident/devices') return out({ ok: true });
+  // HUB ID: демо-профиль уже «связан», планшета кабинки в демо нет.
+  if (method === 'GET' && path === '/auth/hub-id/upgrade') return out({ available: false });
+  if (path.startsWith('/resident/tablet-login/')) {
+    if (method === 'GET') return out({ space: 'Кабинка 3', club: 'Демо-клуб', expiresAt: new Date(Date.now() + 300_000).toISOString() });
+    return out({ ok: true, status: 'approved', space: 'Кабинка 3' });
+  }
   if (method === 'GET' && path === '/resident/evenings') return out(demoEvenings());
   if (method === 'GET' && path === '/resident/stream') return out(demoStream());
   if (method === 'POST' && path === '/resident/session/refresh') return out({ token: 'demo' });

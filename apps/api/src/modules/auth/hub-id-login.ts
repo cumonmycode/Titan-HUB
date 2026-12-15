@@ -179,7 +179,14 @@ hubIdLoginRouter.get('/upgrade', requireAuth, async (c) => {
   if (!clubId) return c.json({ available: false })
   try {
     const status = await links.upgradeStatus('club_profile', clubId, c.get('user').sub, rpId)
-    return c.json({ available: true, linked: !!status, ...(status ?? {}) })
+    // «Связать всё» — в боте контура: он спросит согласие на каждый найденный профиль.
+    const bot = status?.unlinked.length ? await taiUsername(c.var.db) : null
+    return c.json({
+      available: true,
+      linked: !!status,
+      ...(status ?? {}),
+      linkBotUrl: bot ? `https://t.me/${bot}?start=${HUB_ID_LINK_START}` : null,
+    })
   } catch (error) {
     console.error('[hub-id] статус дозаполнения:', error)
     return c.json({ available: false })

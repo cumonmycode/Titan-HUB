@@ -2,7 +2,9 @@
 // MafHUB и My HUB: здесь SF Symbols (на Android их подменяет src/compat/android).
 import { SymbolView } from 'expo-symbols';
 
-export type HubIconName = 'tg' | 'face' | 'lock' | 'phone' | 'check' | 'link' | 'refresh' | 'shield' | 'back';
+export type HubIconName =
+  | 'tg' | 'face' | 'lock' | 'phone' | 'check' | 'link' | 'refresh' | 'shield' | 'back'
+  | 'user' | 'users' | 'delete' | 'tv' | 'tablet' | 'qr' | 'logout' | 'plus';
 
 const SF: Record<HubIconName, string> = {
   tg: 'paperplane.fill',
@@ -14,6 +16,14 @@ const SF: Record<HubIconName, string> = {
   refresh: 'arrow.clockwise',
   shield: 'checkmark.shield.fill',
   back: 'chevron.left',
+  user: 'person.fill',
+  users: 'person.2.fill',
+  delete: 'delete.left',
+  tv: 'tv',
+  tablet: 'ipad.landscape',
+  qr: 'qrcode',
+  logout: 'rectangle.portrait.and.arrow.right',
+  plus: 'plus',
 };
 
 interface HubIconProps {

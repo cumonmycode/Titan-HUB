@@ -18,6 +18,7 @@ import { CACHE_BUSTER, CACHE_MAX_AGE, queryClient, queryPersister, subscribeAppF
 import { NEEDS_WARMUP, SwiftUIWarmup } from '@/components/swiftui-warmup';
 import { useRealtime } from '@/lib/realtime';
 import { useStaffPush } from '@/lib/staff-push';
+import { useUpgradeOffer } from '@/lib/upgrade-offer';
 import { useDevicePrefs } from '@/lib/device-prefs';
 import { devLogin, localAutoLogin, useSession } from '@/lib/session';
 import { colors, accentHex } from '@/lib/theme';
@@ -30,6 +31,7 @@ SplashScreen.preventAutoHideAsync();
 function Realtime() {
   useRealtime();
   useStaffPush();
+  useUpgradeOffer();
   return null;
 }
 
@@ -140,6 +142,7 @@ export default function RootLayout() {
             <Stack.Screen name="tai-dialog" options={glassHeader({ headerShown: true, headerBackButtonDisplayMode: 'minimal', title: 'Диалог' })} />
             {/* Tai — на весь экран, как Gemini: своя шапка с историей чатов и поле ввода внизу. */}
             <Stack.Screen name="tai" options={{ presentation: 'fullScreenModal', headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
+            <Stack.Screen name="hub-id-upgrade" options={{ presentation: 'fullScreenModal', headerShown: false, contentStyle: { backgroundColor: '#07050C' } }} />
           </Stack.Protected>
         </Stack>
         </UpdateGate>

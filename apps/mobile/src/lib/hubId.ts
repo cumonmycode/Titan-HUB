@@ -32,3 +32,22 @@ export function linkBotUrl(data: unknown): string | null {
   const d = data as { code?: unknown; botUrl?: unknown } | null;
   return d?.code === 'needs_link' && typeof d.botUrl === 'string' ? d.botUrl : null;
 }
+
+/** «Один HUB ID»: связан ли профиль клуба и чего не хватает (доска Upgrade). */
+export type UpgradeStatus =
+  | { available: false }
+  | {
+      available: true;
+      linked: boolean;
+      phone?: boolean;
+      password?: boolean;
+      passkey?: boolean;
+      unlinked?: { place: string; name: string; kind: string }[];
+      linkBotUrl?: string | null;
+    };
+
+export const hubIdUpgrade = {
+  status: () => api.get<UpgradeStatus>('/auth/hub-id/upgrade'),
+  /** Вошли в HUB ID — связать с ним профиль, под которым работает касса. */
+  link: (session: HubIdSession) => api.post<{ ok: true }>('/auth/hub-id/link', { accessToken: session.accessToken }),
+};

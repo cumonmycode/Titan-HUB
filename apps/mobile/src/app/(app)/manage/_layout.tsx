@@ -146,6 +146,7 @@ export default function ManageLayout() {
       <Stack.Screen name="screens/index" options={formHeader({ title: 'Экраны' })} />
       <Stack.Screen name="screens/[screenId]" options={formHeader()} />
       <Stack.Screen name="screens/connect" options={formHeader({ title: 'Подключить ТВ' })} />
+      <Stack.Screen name="screens/pair" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
       <Stack.Screen name="screens/band" options={formHeader({ title: 'Реклама' })} />
       <Stack.Screen name="screens/theme" options={formHeader({ title: 'Оформление' })} />
       <Stack.Screen name="screens/slide" options={editorModal} />

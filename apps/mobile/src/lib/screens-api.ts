@@ -599,3 +599,26 @@ export const MESSAGE_PRESETS: { label: string; text: string }[] = [
 ];
 
 export const MESSAGE_SECONDS = 20;
+
+// ── Привязка по коду (HUB ID, доска Devices) ─────────────────────────────────
+// Экран сам берёт код из 4 цифр на mafhub.pro; сотрудник с правом «Устройства» вводит его
+// здесь (или открывает QR с экрана), выбирает, что это и где стоит, — экран подключается.
+
+export type PairType = 'menu' | 'ads' | 'booth_tv' | 'tablet';
+
+export interface PairLookup {
+  device: { app: 'menu' | 'launcher' | 'desktop' | 'tablet'; deviceId: string; model: string | null; suggestedType: PairType };
+  screens: { id: string; name: string; kind: string; paired: boolean }[];
+  spaces: { id: string; name: string }[];
+  types: Record<PairType, string>;
+}
+
+export function lookupPairCode(code: string): Promise<PairLookup> {
+  return api.post<PairLookup>('/devices/pairing/lookup', { code });
+}
+
+export async function confirmPairCode(input: { code: string; type: PairType; screenId?: string; name?: string; spaceId?: string }): Promise<{ label: string }> {
+  const res = await api.post<{ ok: true; label: string }>('/devices/pairing/confirm', input);
+  if (input.type !== 'tablet') refreshScreens();
+  return res;
+}

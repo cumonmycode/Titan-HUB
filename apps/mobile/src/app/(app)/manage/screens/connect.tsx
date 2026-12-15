@@ -178,6 +178,10 @@ export default function ConnectTvScreen() {
       <Stack.Title>Подключить ТВ</Stack.Title>
       <Host style={{ flex: 1 }} useViewportSizeMeasurement>
         <Form>
+          <Section footer={<Text>Экраны с новым MafHUB показывают код из 4 цифр и QR — подключение без поиска в сети.</Text>}>
+            <ActionRow title="Ввести код с экрана" icon="number.circle" onPress={() => router.push('/manage/screens/pair')} />
+          </Section>
+
           <Section
             title="Найдены в сети"
             footer={

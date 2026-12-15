@@ -1,24 +1,20 @@
 import { BlurView } from 'expo-blur';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router, useNavigationContainerRef } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Pressable, ScrollView, StyleSheet, View, Platform } from 'react-native';
+import { AppState, StyleSheet, View, Platform } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { Text } from '@/components/text';
-import { PinDots, PinPad, type PinKey } from '@/components/pin-pad';
-import { api, ApiError } from '@/lib/api';
+import { LockScreen } from '@/components/lock-screen';
+import { api } from '@/lib/api';
+import { effectiveMode, useDevice } from '@/lib/device';
 import { useBanner } from '@/lib/banner';
 import { useDialogStore } from '@/lib/dialog';
 import { haptic } from '@/lib/haptics';
 import { isScreenCaptured, subscribeScreenCapture } from '@/lib/screen-capture';
 import { useSession } from '@/lib/session';
-import { unregisterStaffDevice } from '@/lib/staff-push';
-import { colors, space, type } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 import type { LoginResponse } from '@/lib/types';
-
-const PIN_LENGTH = 4;
 
 /**
  * Продлить сессию устройства после разблокировки: первый вход был через Tai в
@@ -76,6 +72,12 @@ function useDismissPresentedWhenLocked(locked: boolean) {
 export function SessionLock() {
   const token = useSession((s) => s.token);
   const locked = useSession((s) => s.locked);
+  const host = useSession((s) => s.club?.host ?? null);
+  const faceOn = useDevice((s) => s.biometrics);
+  const work = useDevice((s) => effectiveMode(s.mode) === 'work');
+  useEffect(() => {
+    void useDevice.getState().hydrate(host);
+  }, [host]);
   const [obscured, setObscured] = useState(AppState.currentState !== 'active');
   const backgroundAt = useRef<number | null>(null);
   const prompting = useRef(false);
@@ -147,12 +149,13 @@ export function SessionLock() {
   };
 
   useEffect(() => {
-    if (locked && !obscured && !autoPrompted.current) {
+    // Face ID поднимается сам только на личном устройстве и если его не выключили.
+    if (locked && !obscured && !autoPrompted.current && faceOn && !work) {
       autoPrompted.current = true;
       void unlockWithBiometrics();
     }
     if (!locked) autoPrompted.current = false;
-  }, [locked, obscured]);
+  }, [locked, obscured, faceOn, work]);
 
   if (!token || (!locked && !obscured)) return null;
 
@@ -166,74 +169,8 @@ export function SessionLock() {
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.scrim]} />
       )}
-      {locked && <LockedContent biometrics={biometrics === true} onBiometrics={() => void unlockWithBiometrics()} />}
+      {locked && <LockScreen biometrics={biometrics === true} onBiometrics={() => void unlockWithBiometrics()} onUnlocked={() => void refreshSession()} />}
     </Animated.View>
-  );
-}
-
-/**
- * Экран блокировки: Face ID / отпечаток (если настроены) и PIN того же сотрудника прямо
- * здесь. Раньше «Войти по PIN» выходило из кассы целиком, и после каждого холодного старта
- * приходилось входить заново.
- */
-function LockedContent({ biometrics, onBiometrics }: { biometrics: boolean; onBiometrics: () => void }) {
-  const user = useSession((s) => s.user);
-  const [pin, setPin] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [shakeKey, setShakeKey] = useState(0);
-
-  const verify = async (code: string) => {
-    setBusy(true);
-    try {
-      // userId — проверяем PIN именно этого сотрудника, а не любого в клубе.
-      const res = await api.post<LoginResponse>('/auth/login/pin', { pin: code, userId: user?.id }, { auth: false });
-      haptic.success();
-      await useSession.getState().signIn(res.token, res.user);
-      void refreshSession();
-    } catch (error) {
-      haptic.error();
-      setPin('');
-      if (error instanceof ApiError && error.status === 401) setShakeKey((k) => k + 1);
-      else Alert.alert('Не удалось разблокировать', error instanceof Error ? error.message : String(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onKey = (key: PinKey) => {
-    if (busy) return;
-    if (key === 'delete') {
-      setPin((p) => p.slice(0, -1));
-      return;
-    }
-    if (pin.length >= PIN_LENGTH) return;
-    const next = pin + key;
-    setPin(next);
-    if (next.length === PIN_LENGTH) void verify(next);
-  };
-
-  // Прокрутка — на случай самого крупного текста на «Увеличенном» виде: иначе кнопки под
-  // клавиатурой уходили за край экрана. Пока всё влезает, содержимое по центру, как раньше.
-  return (
-    <ScrollView contentContainerStyle={styles.content} bounces={false} showsVerticalScrollIndicator={false}>
-      <SymbolView name="lock.fill" size={36} tintColor={colors.secondaryLabel} />
-      <Text style={[type.title3, styles.title]}>Касса заблокирована</Text>
-      <Text style={[type.subhead, styles.secondaryText]}>{user?.nickname ? `${user.nickname}, введите PIN` : 'Введите PIN'}</Text>
-      <PinDots length={PIN_LENGTH} filled={busy ? PIN_LENGTH : pin.length} shakeKey={shakeKey} />
-      <PinPad onKey={onKey} disabled={busy} canDelete={pin.length > 0} />
-      <View style={styles.links}>
-        {biometrics && (
-          <Pressable style={styles.primary} onPress={onBiometrics} accessibilityRole="button">
-            {/* На Android разблокировка — отпечатком: значок лица там вводит в заблуждение. */}
-            <SymbolView name={Platform.OS === 'ios' ? 'faceid' : 'touchid'} size={20} tintColor={colors.accent} />
-            <Text style={[type.headline, styles.primaryText]}>{Platform.OS === 'ios' ? 'Face ID' : 'Отпечаток'}</Text>
-          </Pressable>
-        )}
-        <Pressable onPress={() => void unregisterStaffDevice().finally(() => useSession.getState().signOut())} hitSlop={12} accessibilityRole="button">
-          <Text style={[type.body, styles.secondaryText]}>Другой сотрудник</Text>
-        </Pressable>
-      </View>
-    </ScrollView>
   );
 }
 
@@ -241,19 +178,4 @@ const styles = StyleSheet.create({
   // Выше баннера уведомлений (components/notification-banner.tsx, zIndex 1000).
   overlay: { zIndex: 2000 },
   scrim: { backgroundColor: colors.background },
-  content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl },
-  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: space.xl, rowGap: space.sm, marginTop: space.sm },
-  title: { color: colors.label },
-  primary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.xl,
-    paddingVertical: space.md,
-    borderRadius: 999,
-    backgroundColor: colors.fill,
-    marginTop: space.sm,
-  },
-  primaryText: { color: colors.accent },
-  secondaryText: { color: colors.secondaryLabel },
 });

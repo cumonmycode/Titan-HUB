@@ -17,6 +17,7 @@ import { useClub } from '@/lib/club';
 import { openFromNotificationData, registerForPush, setBadge } from '@/lib/push';
 import { queryClient, refreshMoney, useWallet } from '@/lib/queries';
 import { tokenRefreshDue, useSession } from '@/lib/session';
+import { useUpgradeOffer } from '@/lib/upgrade-offer';
 import { colors, IS_IOS } from '@/lib/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -82,6 +83,8 @@ function Root() {
           <Stack.Screen name="app-icon" options={sheetOptions('fitToContents', theme)} />
           <Stack.Screen name="evenings" options={sheetOptions([0.75, 1], theme)} />
           <Stack.Screen name="stream" options={sheetOptions('fitToContents', theme)} />
+          <Stack.Screen name="hub-id-upgrade" options={{ presentation: 'fullScreenModal', contentStyle: { backgroundColor: '#07050C' } }} />
+          <Stack.Screen name="tablet-login" options={{ presentation: 'fullScreenModal', contentStyle: { backgroundColor: '#07050C' } }} />
         </Stack.Protected>
         <Stack.Protected guard={!inside}>
           <Stack.Screen name="login" options={{ animation: 'fade' }} />
@@ -93,6 +96,7 @@ function Root() {
 
 /** Фоновые обязанности вошедшего клиента: push, бейдж, свежесть данных, продление сессии. */
 function SignedInEffects() {
+  useUpgradeOffer();
   const { data: wallet } = useWallet();
   const unread = wallet?.unreadNotifications;
 

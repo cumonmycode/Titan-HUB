@@ -67,6 +67,9 @@ const ICONS = {
   evenings: { sf: 'theatermasks.fill', ion: 'dice' },
   calendar: { sf: 'calendar', ion: 'calendar' },
   appIcon: { sf: 'app.badge.fill', ion: 'apps' },
+  tv: { sf: 'tv', ion: 'tv-outline' },
+  tablet: { sf: 'ipad.landscape', ion: 'tablet-landscape-outline' },
+  qr: { sf: 'qrcode', ion: 'qr-code-outline' },
 } as const satisfies Record<string, { sf: SFSymbol; ion: IonName }>;
 
 export type IconName = keyof typeof ICONS;

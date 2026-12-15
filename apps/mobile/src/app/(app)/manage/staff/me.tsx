@@ -11,6 +11,7 @@ import { setMyPin, updateMe } from '@/lib/admin-api';
 import { PERMISSIONS, permissionOn } from '@/lib/staff-api';
 import { clearClubCalendar, ensureCalendarAccess, syncEventsToCalendar } from '@/lib/calendar-sync';
 import { markCalendarSynced, useDevicePrefs } from '@/lib/device-prefs';
+import { isTablet, useDevice } from '@/lib/device';
 import { useEvents } from '@/lib/events-api';
 import { haptic } from '@/lib/haptics';
 import { pickAndUploadPhoto } from '@/lib/photo';
@@ -35,6 +36,8 @@ export default function MyProfileScreen() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const calendarSync = useDevicePrefs((state) => state.calendarSync);
   const setCalendarSync = useDevicePrefs((state) => state.setCalendarSync);
+  const deviceMode = useDevice((state) => state.mode);
+  const faceUnlock = useDevice((state) => state.biometrics);
   const events = useEvents();
 
   const profile = me.data;
@@ -175,6 +178,29 @@ export default function MyProfileScreen() {
             <LinkRow icon="number.circle" color="#FF9500" title="Изменить PIN" chevron={false} onPress={changePin} />
             <LinkRow icon="bell.badge" color="#FF3B30" title="Уведомления" onPress={() => router.push('/manage/staff/notifications')} />
             <Toggle label="Мероприятия в календаре" isOn={calendarSync} onIsOnChange={toggleCalendar} />
+          </Section>
+
+          <Section
+            title="Это устройство"
+            footer={<Text>{isTablet() ? 'Рабочий iPad общий для смены: на блокировке «Кто за кассой?» и свой PIN у каждого. Личный открывается только вами.' : 'Касса на этом устройстве открывается по лицу или PIN.'}</Text>}>
+            {isTablet() ? (
+              <Toggle
+                label="Рабочий iPad"
+                isOn={deviceMode === 'work'}
+                onIsOnChange={(on) => {
+                  haptic.selection();
+                  void useDevice.getState().setMode(on ? 'work' : 'personal');
+                }}
+              />
+            ) : null}
+            <Toggle
+              label="Открывать по Face ID"
+              isOn={faceUnlock}
+              onIsOnChange={(on) => {
+                haptic.selection();
+                void useDevice.getState().setBiometrics(on);
+              }}
+            />
           </Section>
 
           {!isOwner && (

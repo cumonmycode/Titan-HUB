@@ -11,6 +11,7 @@
       "bundleIdentifier": "ru.titan.hub",
       "buildNumber": "72",
       "appleTeamId": "G99YH9UK8C",
+      "associatedDomains": ["webcredentials:mafhub.pro"],
       "supportsTablet": true,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "ru",

@@ -44,3 +44,31 @@ export function hubIdOutcome(e: unknown): { code: 'no_profile' } | { code: 'need
   if (d?.code === 'needs_link') return { code: 'needs_link', botUrl: typeof d.botUrl === 'string' ? d.botUrl : null };
   return null;
 }
+
+/** «Один HUB ID»: связан ли профиль клуба и чего не хватает (доска Upgrade). */
+export type UpgradeStatus =
+  | { available: false }
+  | {
+      available: true;
+      linked: boolean;
+      phone?: boolean;
+      password?: boolean;
+      passkey?: boolean;
+      unlinked?: { place: string; name: string; kind: string }[];
+      linkBotUrl?: string | null;
+    };
+
+export const hubIdUpgrade = {
+  status: () => api.get<UpgradeStatus>('/auth/hub-id/upgrade'),
+  /** Вошли в HUB ID — связать с ним профиль клуба, под которым работает приложение. */
+  link: (session: HubIdSession) => api.post<{ ok: true }>('/auth/hub-id/link', { accessToken: session.accessToken }),
+};
+
+/** Вход на планшете кабинки по QR (titanresident://tablet-login?t=…&h=…). */
+export interface TabletTicket { space: string; club: string | null; expiresAt: string }
+
+export const tabletLogin = {
+  get: (ticket: string) => api.get<TabletTicket>(`/resident/tablet-login/${encodeURIComponent(ticket)}`),
+  answer: (ticket: string, approve: boolean) =>
+    api.post<{ ok: true; status: string; space: string }>(`/resident/tablet-login/${encodeURIComponent(ticket)}`, { approve }),
+};

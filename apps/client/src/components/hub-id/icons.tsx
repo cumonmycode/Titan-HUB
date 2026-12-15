@@ -2,7 +2,9 @@
 // от MafHUB: здесь всё идёт через реестр иконок приложения (components/icon.tsx).
 import { Icon, type IconName } from '@/components/icon';
 
-export type HubIconName = 'tg' | 'face' | 'lock' | 'phone' | 'check' | 'link' | 'refresh' | 'shield' | 'back';
+export type HubIconName =
+  | 'tg' | 'face' | 'lock' | 'phone' | 'check' | 'link' | 'refresh' | 'shield' | 'back'
+  | 'user' | 'users' | 'delete' | 'tv' | 'tablet' | 'qr' | 'logout' | 'plus';
 
 const NAMES: Record<HubIconName, IconName> = {
   tg: 'telegram',
@@ -14,6 +16,14 @@ const NAMES: Record<HubIconName, IconName> = {
   refresh: 'refresh',
   shield: 'shield',
   back: 'back',
+  user: 'person',
+  users: 'fund',
+  delete: 'backspace',
+  tv: 'tv',
+  tablet: 'tablet',
+  qr: 'qr',
+  logout: 'logout',
+  plus: 'add',
 };
 
 interface HubIconProps {
