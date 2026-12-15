@@ -3,6 +3,7 @@
 import { Children, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { useCardTheme } from '@/lib/card-style';
 import { haptic } from '@/lib/haptics';
 import { colors, radius, space, type } from '@/lib/theme';
 
@@ -42,7 +43,9 @@ export interface ListRowProps {
   destructive?: boolean;
 }
 
-export function ListRow({ icon, color = colors.violetLight, title, subtitle, value, onPress, external, destructive }: ListRowProps) {
+export function ListRow({ icon, color: own, title, subtitle, value, onPress, external, destructive }: ListRowProps) {
+  const soft = useCardTheme().soft;
+  const color = own ?? soft;
   const body = (
     <>
       {icon ? <IconTile name={icon} color={destructive ? colors.red : color} size={ICON_SIZE} /> : null}
@@ -77,8 +80,9 @@ export interface ToggleRowProps {
   disabled?: boolean;
 }
 
-/** Строка с системным переключателем (на iOS 26 — стеклянный UISwitch) в violet. */
+/** Строка с системным переключателем (на iOS 26 — стеклянный UISwitch) в цвет карты. */
 export function ToggleRow({ icon, color, title, subtitle, value, onChange, disabled }: ToggleRowProps) {
+  const accent = useCardTheme().accent;
   return (
     <View style={[styles.row, disabled && styles.disabled]}>
       <IconTile name={icon} color={color} size={ICON_SIZE} />
@@ -90,7 +94,7 @@ export function ToggleRow({ icon, color, title, subtitle, value, onChange, disab
         value={value}
         disabled={disabled}
         onValueChange={(v) => { haptic.select(); onChange(v); }}
-        trackColor={{ false: 'rgba(255,255,255,0.16)', true: colors.violet }}
+        trackColor={{ false: 'rgba(255,255,255,0.16)', true: accent }}
         thumbColor="#fff"
         ios_backgroundColor="rgba(255,255,255,0.16)"
         accessibilityLabel={title}

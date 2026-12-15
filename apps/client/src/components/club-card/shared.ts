@@ -5,16 +5,14 @@ import type { DerivedValue, SharedValue } from 'react-native-reanimated';
 export const CARD_RATIO = 1.586;
 
 export interface ClubCardData {
+  /** Название клуба — крупно в углу карты. */
+  club: string;
   nickname: string;
   tierLabel: string;
-  tierColor: string;
   bonus: number;
   bonusHidden: boolean;
   /** «120 сгорят через 3 дня». */
   expiring?: string | null;
-  /** Для пасса Wallet: депозит и визиты на карте. */
-  deposit?: number;
-  visits?: number;
 }
 
 /** Что получает вид карты: данные и наклон (−1…1) с шириной для бликов. */

@@ -17,12 +17,10 @@ import { colors, GUTTER, MAX_WIDTH, radius, space, type } from '@/lib/theme';
 
 import { OnboardingLayout } from './onboarding-layout';
 
-const SAMPLE_CARD = {
-  nickname: 'titan', tierLabel: 'Резидент', tierColor: colors.violet, bonus: 1240, bonusHidden: false, deposit: 3500, visits: 27,
-};
+const SAMPLE_CARD = { club: 'Мой клуб', nickname: 'гость', tierLabel: 'Резидент', bonus: 1240, bonusHidden: false };
 
 const PAGES: { key: string; icon?: IconName; color?: string; title: string; text: string }[] = [
-  { key: 'card', title: 'My Titan', text: 'Карта клуба Titan — всегда в вашем телефоне.' },
+  { key: 'card', title: 'My HUB', text: 'Карта вашего клуба — всегда в телефоне.' },
   { key: 'bonus', icon: 'bonus', color: colors.gold, title: 'Бонусы и депозит', text: 'Начисления, сгорание и баланс видно сразу после каждой игры.' },
   { key: 'pay', icon: 'bolt', color: colors.cyan, title: 'Оплата за секунды', text: 'Пополняйте депозит, гасите долг и вносите взносы через СБП.' },
 ];
@@ -58,7 +56,7 @@ export function IntroStep({ onStart, onDemo }: { onStart: () => void; onDemo: ()
                 </Surface>
               ) : (
                 <View style={{ width: cardWidth }}>
-                  <ClubCard data={SAMPLE_CARD} interactive={false} motion={i === page} />
+                  <ClubCard data={SAMPLE_CARD} variant="neon" interactive={false} motion={i === page} />
                 </View>
               )}
             </View>
@@ -87,7 +85,7 @@ export const NOTIFICATIONS_PERMISSION: PermissionInfo = {
   icon: 'inbox',
   color: colors.violetLight,
   title: 'Уведомления',
-  text: 'My Titan присылает уведомления о вашей карте клуба. Дальше телефон спросит, разрешить ли их.',
+  text: 'My HUB присылает уведомления о вашей карте клуба. Дальше телефон спросит, разрешить ли их.',
   points: [
     { icon: 'bonus', text: 'Начисление и сгорание бонусов' },
     { icon: 'deposit', text: 'Пополнения депозита и долг' },

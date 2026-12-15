@@ -12,12 +12,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { sheetOptions } from '@/components/sheet';
 import { UpdateGate } from '@/components/update-gate';
 import { api } from '@/lib/api';
-import { useCardStyle } from '@/lib/card-style';
+import { backdropFor, useCardStyle, useCardTheme } from '@/lib/card-style';
 import { useClub } from '@/lib/club';
 import { openFromNotificationData, registerForPush, setBadge } from '@/lib/push';
 import { queryClient, refreshMoney, useWallet } from '@/lib/queries';
 import { tokenRefreshDue, useSession } from '@/lib/session';
-import { backdrop, colors, IS_IOS } from '@/lib/theme';
+import { colors, IS_IOS } from '@/lib/theme';
 
 void SplashScreen.preventAutoHideAsync();
 void SystemUI.setBackgroundColorAsync(colors.background);
@@ -41,6 +41,8 @@ function Root() {
   const status = useSession((s) => s.status);
   const restore = useSession((s) => s.restore);
   const inside = status === 'signedIn' || status === 'demo';
+  const theme = useCardTheme();
+  const backdrop = backdropFor(theme);
 
   useEffect(() => {
     // Сначала клуб клиента (его сервер), затем сессия — первые запросы уйдут куда нужно.
@@ -52,10 +54,15 @@ function Root() {
     if (status !== 'loading') void SplashScreen.hideAsync();
   }, [status]);
 
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(theme.bg);
+  }, [theme.bg]);
+
   return (
     <>
       {status === 'signedIn' ? <SignedInEffects /> : null}
       {inside ? <NotificationRouting /> : null}
+      {inside ? <TierSync /> : null}
       <Stack
         screenOptions={{
           headerShown: false,
@@ -65,14 +72,16 @@ function Root() {
       >
         <Stack.Protected guard={inside}>
           <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-          <Stack.Screen name="pay" options={sheetOptions([1])} />
-          <Stack.Screen name="check/[id]" options={sheetOptions([0.7, 1])} />
-          <Stack.Screen name="profile-edit" options={sheetOptions('fitToContents')} />
-          <Stack.Screen name="bonus-rules" options={sheetOptions('fitToContents')} />
-          <Stack.Screen name="notifications" options={sheetOptions([0.7, 1])} />
-          <Stack.Screen name="card-style" options={sheetOptions([1])} />
-          <Stack.Screen name="evenings" options={sheetOptions([0.75, 1])} />
-          <Stack.Screen name="stream" options={sheetOptions('fitToContents')} />
+          <Stack.Screen name="pay" options={sheetOptions([1], theme)} />
+          <Stack.Screen name="check/[id]" options={sheetOptions([0.8, 1], theme)} />
+          <Stack.Screen name="news/[id]" options={sheetOptions([0.7, 1], theme)} />
+          <Stack.Screen name="operation/[id]" options={sheetOptions('fitToContents', theme)} />
+          <Stack.Screen name="profile-edit" options={sheetOptions('fitToContents', theme)} />
+          <Stack.Screen name="bonus-rules" options={sheetOptions('fitToContents', theme)} />
+          <Stack.Screen name="card-style" options={sheetOptions([1], theme)} />
+          <Stack.Screen name="app-icon" options={sheetOptions('fitToContents', theme)} />
+          <Stack.Screen name="evenings" options={sheetOptions([0.75, 1], theme)} />
+          <Stack.Screen name="stream" options={sheetOptions('fitToContents', theme)} />
         </Stack.Protected>
         <Stack.Protected guard={!inside}>
           <Stack.Screen name="login" options={{ animation: 'fade' }} />
@@ -120,6 +129,15 @@ function SignedInEffects() {
     return () => sub.remove();
   }, []);
 
+  return null;
+}
+
+/** Статус клиента задаёт карту и цвета приложения — запоминаем его на телефоне. */
+function TierSync() {
+  const tier = useWallet().data?.tier.key;
+  useEffect(() => {
+    if (tier) useCardStyle.getState().setTier(tier);
+  }, [tier]);
   return null;
 }
 

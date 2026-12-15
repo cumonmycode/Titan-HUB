@@ -1,4 +1,4 @@
-// Стеклянные примитивы My Titan: поверхность, кнопки, круглые кнопки, чипы.
+// Стеклянные примитивы My HUB: поверхность, кнопки, круглые кнопки, чипы.
 //
 // iOS 26 — настоящий Liquid Glass (UIGlassEffect через expo-glass-effect): преломляет
 // фирменный фон экрана, подкрашен в violet, «живой» на касание (isInteractive).
@@ -10,8 +10,9 @@ import {
   ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, View, type ViewProps, type ViewStyle,
 } from 'react-native';
 
+import { alpha, type CardTheme, useCardTheme } from '@/lib/card-style';
 import { haptic } from '@/lib/haptics';
-import { colors, glassTint, IS_IOS, radius, space, violetGradient } from '@/lib/theme';
+import { colors, glassTint, IS_IOS, radius, space } from '@/lib/theme';
 
 import { Icon, type IconName } from './icon';
 import { Tap } from './tap';
@@ -58,9 +59,12 @@ export interface GlassProps extends ViewProps {
 }
 
 export function Glass({
-  tint = glassTint.card, interactive = false, variant = 'regular', fallback, refreshKey, style, children, ...rest
+  tint: own, interactive = false, variant = 'regular', fallback, refreshKey, style, children, ...rest
 }: GlassProps) {
   const settled = useSettled(refreshKey);
+  // Стекло по умолчанию подкрашено акцентом карты клиента.
+  const accent = useCardTheme().accent;
+  const tint = own ?? alpha(accent, 0.1);
   if (!LIQUID_GLASS) {
     return <View {...rest} style={[styles.surface, fallback, style]}>{children}</View>;
   }
@@ -80,12 +84,22 @@ export function Glass({
 
 type ButtonVariant = 'primary' | 'secondary' | 'telegram' | 'danger' | 'ghost';
 
-const BUTTON_LOOK: Record<Exclude<ButtonVariant, 'ghost'>, { tint: string; fg: string; fallback: ViewStyle }> = {
-  primary: {
-    tint: glassTint.prominent,
-    fg: '#fff',
-    fallback: { experimental_backgroundImage: violetGradient, borderWidth: 0, boxShadow: '0 10px 28px rgba(109,40,217,0.35)' },
-  },
+interface ButtonLook { tint: string; fg: string; fallback: ViewStyle }
+
+/** Главная кнопка — насыщенное стекло в цвет карты клиента (glassProminent). */
+function primaryLook(t: CardTheme): ButtonLook {
+  return {
+    tint: alpha(t.accent, 0.82),
+    fg: t.onAccent,
+    fallback: {
+      experimental_backgroundImage: `linear-gradient(135deg, ${t.accent} 0%, ${t.accent2} 100%)`,
+      borderWidth: 0,
+      boxShadow: `0 10px 28px ${alpha(t.accent, 0.35)}`,
+    },
+  };
+}
+
+const BUTTON_LOOK: Record<Exclude<ButtonVariant, 'ghost' | 'primary'>, ButtonLook> = {
   telegram: {
     tint: glassTint.telegram,
     fg: '#fff',
@@ -115,15 +129,17 @@ export interface GlassButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Кнопка-капсула из стекла. primary — насыщенное violet-стекло (glassProminent бренда). */
+/** Кнопка-капсула из стекла. primary — насыщенное стекло в цвет карты (glassProminent). */
 export function GlassButton({
   title, onPress, variant = 'primary', icon, loading, disabled, size = 'lg', style,
 }: GlassButtonProps) {
+  const theme = useCardTheme();
   const inactive = disabled || loading;
+  const look = variant === 'ghost' ? null : variant === 'primary' ? primaryLook(theme) : BUTTON_LOOK[variant];
   const sizeStyle = size === 'sm' ? styles.buttonSm : size === 'md' ? styles.buttonMd : styles.buttonLg;
   const textSize = size === 'sm' ? styles.buttonTextSm : size === 'md' ? styles.buttonTextMd : null;
   const iconSize = size === 'sm' ? 13 : size === 'md' ? 16 : 18;
-  const fg = variant === 'ghost' ? colors.violetLight : BUTTON_LOOK[variant].fg;
+  const fg = look ? look.fg : theme.soft;
   const content = loading ? (
     <ActivityIndicator color={fg} />
   ) : (
@@ -133,7 +149,7 @@ export function GlassButton({
     </>
   );
 
-  if (variant === 'ghost') {
+  if (!look) {
     return (
       <Tap onPress={onPress} disabled={inactive} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={title}
         style={[styles.button, sizeStyle, style]}>
@@ -141,7 +157,6 @@ export function GlassButton({
       </Tap>
     );
   }
-  const look = BUTTON_LOOK[variant];
   return (
     <Tap onPress={onPress} disabled={inactive} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={title}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }} style={style}>
@@ -166,7 +181,7 @@ export interface GlassIconButtonProps {
 
 /** Круглая стеклянная кнопка с иконкой — «закрыть», колокольчик, действия в шапке. */
 export function GlassIconButton({
-  icon, label, onPress, size = 44, color = colors.textBody, tint = glassTint.card, dot, style,
+  icon, label, onPress, size = 44, color = colors.textBody, tint, dot, style,
 }: GlassIconButtonProps) {
   return (
     <Tap onPress={onPress} scaleTo={0.9} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} style={style}>
@@ -189,7 +204,9 @@ export interface GlassChipProps {
 }
 
 /** Чип выбора (назначение платежа, быстрые суммы): выбранный — насыщенное стекло своего цвета. */
-export function GlassChip({ label, icon, color = colors.violetLight, selected, flat, onPress }: GlassChipProps) {
+export function GlassChip({ label, icon, color: own, selected, flat, onPress }: GlassChipProps) {
+  const soft = useCardTheme().soft;
+  const color = own ?? soft;
   const content = (
     <>
       {icon ? <Icon name={icon} size={15} color={selected ? color : colors.textSecondary} /> : null}
@@ -208,7 +225,7 @@ export function GlassChip({ label, icon, color = colors.violetLight, selected, f
       ) : (
         <Glass
           interactive
-          tint={selected ? `${color}55` : glassTint.card}
+          tint={selected ? `${color}55` : undefined}
           fallback={selected ? { backgroundColor: `${color}26`, borderColor: `${color}80` } : null}
           style={styles.chip}
         >

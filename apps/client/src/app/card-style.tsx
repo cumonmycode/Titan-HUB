@@ -1,5 +1,6 @@
-// Выбор вида карты: горизонтальная лента с «живой» картой в центре (наклон по гироскопу),
-// соседние карты меньше, приглушены и развёрнуты в 3D. «Выбрать» — под лентой.
+// Карта и цвета: шесть карт резидента в горизонтальной ленте с «живой» картой в центре
+// (наклон по гироскопу), соседние меньше, приглушены и развёрнуты в 3D. Выбранная карта
+// красит всё приложение. У гостя, новичка и студента карта своя — лента как витрина.
 import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -11,10 +12,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { ClubCard, type ClubCardData } from '@/components/club-card';
 import { GlassButton } from '@/components/glass';
 import { SheetHeader, useCloseSheet } from '@/components/sheet';
-import { CARD_STYLES, useCardStyle } from '@/lib/card-style';
+import { canChooseCard, CARD_THEMES, RESIDENT_DESIGNS, useCardStyle } from '@/lib/card-style';
 import { haptic } from '@/lib/haptics';
 import { useWallet } from '@/lib/queries';
 import { colors, space, type } from '@/lib/theme';
+
+const CARDS = RESIDENT_DESIGNS.map((key) => CARD_THEMES[key]);
 
 const GAP = 14;
 const SIDE_PEEK = 44;
@@ -29,16 +32,17 @@ export default function CardStyleScreen() {
   const close = useCloseSheet('/profile');
   const { width: screen } = useWindowDimensions();
   const { data: w } = useWallet();
-  const current = useCardStyle((s) => s.style);
-  const setStyle = useCardStyle((s) => s.setStyle);
-  const [initial] = useState(() => Math.max(0, CARD_STYLES.findIndex((c) => c.key === current)));
+  const current = useCardStyle((s) => s.design);
+  const setDesign = useCardStyle((s) => s.setDesign);
+  const allowed = canChooseCard(useCardStyle((s) => s.tier));
+  const [initial] = useState(() => Math.max(0, CARDS.findIndex((c) => c.key === current)));
   const [index, setIndex] = useState(initial);
   const item = Math.min(screen - SIDE_PEEK * 2, MAX_ITEM);
   const step = item + GAP;
   const scrollX = useSharedValue(initial * step);
 
   const onScroll = useAnimatedScrollHandler((e) => { scrollX.set(e.contentOffset.x); });
-  const last = CARD_STYLES.length - 1;
+  const last = CARDS.length - 1;
   const onIndex = (next: number) => { haptic.select(); setIndex(next); };
   // Название и кнопка меняются прямо по ходу прокрутки — как щелчки колеса выбора.
   useAnimatedReaction(
@@ -47,18 +51,18 @@ export default function CardStyleScreen() {
   );
 
   const data: ClubCardData = {
-    nickname: w?.profile.nickname ?? 'titan',
-    tierLabel: w?.tier.label ?? 'Резидент',
-    tierColor: w?.tier.color ?? colors.violet,
+    club: w?.club.name ?? 'Клуб',
+    nickname: w?.profile.nickname ?? 'гость',
+    tierLabel: allowed ? (w?.tier.label ?? 'Резидент') : 'Резидент',
     bonus: w?.bonus ?? 1240,
     bonusHidden: w?.bonusHidden ?? false,
   };
-  const option = CARD_STYLES[index] ?? CARD_STYLES[0]!;
-  const selected = option.key === current;
+  const option = CARDS[index] ?? CARDS[0]!;
+  const selected = allowed && option.key === current;
 
   return (
     <View style={styles.root}>
-      <SheetHeader title="Вид карты" onClose={close} />
+      <SheetHeader title="Карта и цвета" onClose={close} />
       {/* Несплющиваемая обёртка: шторка iOS иначе растянула бы горизонтальную ленту. */}
       <View collapsable={false} style={[styles.body, { paddingBottom: insets.bottom + space.lg }]}>
         <Animated.ScrollView
@@ -72,7 +76,7 @@ export default function CardStyleScreen() {
           scrollEventThrottle={16}
           style={styles.carousel}
         >
-          {CARD_STYLES.map((c, i) => (
+          {CARDS.map((c, i) => (
             <CarouselItem key={c.key} i={i} step={step} width={item} scrollX={scrollX}>
               <ClubCard data={data} variant={c.key} interactive={false} motion={i === index} />
             </CarouselItem>
@@ -80,23 +84,29 @@ export default function CardStyleScreen() {
         </Animated.ScrollView>
 
         <View style={styles.dots}>
-          {CARD_STYLES.map((c, i) => <View key={c.key} style={[styles.dot, i === index && styles.dotOn]} />)}
+          {CARDS.map((c, i) => <View key={c.key} style={[styles.dot, i === index && [styles.dotOn, { backgroundColor: option.soft }]]} />)}
         </View>
         <Text style={styles.title}>{option.title}</Text>
         <Text style={styles.text}>{option.text}</Text>
-        <Text style={styles.hint}>Наклоните телефон — карта поймает свет</Text>
+        <Text style={styles.hint}>
+          {allowed ? 'Под карту перекрасится всё приложение' : 'Карты на выбор открываются со статусом «Резидент»'}
+        </Text>
 
         <View style={styles.action}>
-          <GlassButton
-            title={selected ? 'Выбрана' : `Выбрать «${option.title}»`}
-            icon={selected ? 'check' : undefined}
-            variant={selected ? 'secondary' : 'primary'}
-            onPress={() => {
-              if (selected) { close(); return; }
-              haptic.success();
-              setStyle(option.key);
-            }}
-          />
+          {allowed ? (
+            <GlassButton
+              title={selected ? 'Выбрана' : `Выбрать «${option.title}»`}
+              icon={selected ? 'check' : undefined}
+              variant={selected ? 'secondary' : 'primary'}
+              onPress={() => {
+                if (selected) { close(); return; }
+                haptic.success();
+                setDesign(RESIDENT_DESIGNS[index] ?? 'neon');
+              }}
+            />
+          ) : (
+            <GlassButton title="Понятно" variant="secondary" onPress={close} />
+          )}
         </View>
       </View>
     </View>
@@ -129,7 +139,7 @@ const styles = StyleSheet.create({
   carousel: { flexGrow: 0, paddingTop: space.xl, paddingBottom: SHADOW_ROOM, marginBottom: space.xl - SHADOW_ROOM },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: space.sm },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)' },
-  dotOn: { width: 18, backgroundColor: colors.violetLight },
+  dotOn: { width: 18 },
   title: { ...StyleSheet.flatten(type.title), textAlign: 'center', marginTop: space.xl },
   text: { ...StyleSheet.flatten(type.callout), color: colors.textSecondary, textAlign: 'center', marginTop: space.xs, paddingHorizontal: space.xl },
   hint: { ...StyleSheet.flatten(type.caption), color: colors.textMuted, textAlign: 'center', marginTop: space.sm },

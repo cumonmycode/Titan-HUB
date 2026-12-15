@@ -7,7 +7,8 @@
 // края iOS ищет ScrollView строго первым ребёнком экрана.
 import { Stack } from 'expo-router';
 
-import { backdrop, colors, IS_IOS } from '@/lib/theme';
+import { backdropFor, useCardTheme } from '@/lib/card-style';
+import { colors, IS_IOS } from '@/lib/theme';
 
 const iosHeader = {
   headerTransparent: true,
@@ -17,17 +18,19 @@ const iosHeader = {
   headerLargeStyle: { backgroundColor: 'transparent' },
   headerTitleStyle: { color: colors.text, fontWeight: '700' as const },
   headerLargeTitleStyle: { color: colors.text, fontWeight: '800' as const },
-  headerTintColor: colors.lavender,
   headerBackButtonDisplayMode: 'minimal' as const,
   scrollEdgeEffects: { top: 'automatic' as const, bottom: 'automatic' as const },
-  contentStyle: backdrop,
 };
 
-const androidHeader = { headerShown: false, contentStyle: backdrop };
 
 export function TabStack({ title }: { title: string }) {
+  const theme = useCardTheme();
+  const contentStyle = backdropFor(theme);
+  const options = IS_IOS
+    ? { ...iosHeader, headerTintColor: theme.soft, contentStyle }
+    : { headerShown: false, contentStyle };
   return (
-    <Stack screenOptions={IS_IOS ? iosHeader : androidHeader}>
+    <Stack screenOptions={options}>
       <Stack.Screen name="index" options={{ title }} />
     </Stack>
   );

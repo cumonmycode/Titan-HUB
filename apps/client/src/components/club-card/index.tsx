@@ -1,9 +1,9 @@
-// Карта клуба в духе Apple Wallet на настоящих текстурах (виды — faces.tsx).
+// Карта клуба в духе Apple Wallet: фон с линиями шляпы в цветах статуса (faces.tsx).
 // • Наклон: датчик гравитации на UI-потоке (Reanimated), «ноль» медленно догоняет
 //   положение телефона — держите телефон спокойно, и карта выравнивается, как в Wallet.
 // • Вращение (на главной): горизонтальный свайп крутит карту за пальцем, быстрый —
 //   раскручивает с инерцией; карта ложится лицом или обратной стороной.
-// Вид выбирается в «Профиль → Вид карты».
+// Дизайн — от статуса клиента, резидент выбирает его в «Профиль → Карта и цвета».
 import { useIsFocused } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -13,12 +13,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { type CardStyle, useCardStyle } from '@/lib/card-style';
+import { type CardDesign, CARD_THEMES, useCardTheme } from '@/lib/card-style';
 import { bonus as fmtBonus } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 
 import { CardBack } from './back';
-import { CardFace, LOOKS } from './faces';
+import { CardFace } from './faces';
 import { CARD_RATIO, type ClubCardData } from './shared';
 
 export type { ClubCardData } from './shared';
@@ -53,8 +53,8 @@ function onSettled(done?: boolean) {
 
 interface ClubCardProps {
   data: ClubCardData;
-  /** Вид; по умолчанию — выбранный в профиле. */
-  variant?: CardStyle;
+  /** Дизайн; по умолчанию — карта клиента (по статусу и выбору в профиле). */
+  variant?: CardDesign;
   onPress?: () => void;
   /** false — без датчика (неактивные превью). */
   motion?: boolean;
@@ -63,8 +63,8 @@ interface ClubCardProps {
 }
 
 export function ClubCard({ data, variant, onPress, motion = true, interactive = true }: ClubCardProps) {
-  const chosen = useCardStyle((s) => s.style);
-  const look = LOOKS[variant ?? chosen];
+  const own = useCardTheme();
+  const theme = variant ? CARD_THEMES[variant] : own;
   const reduceMotion = useReducedMotion();
   const focused = useIsFocused();
   const tx = useSharedValue(0);
@@ -118,8 +118,8 @@ export function ClubCard({ data, variant, onPress, motion = true, interactive = 
   }));
 
   const label = data.bonusHidden
-    ? `Карта клуба, статус ${data.tierLabel}`
-    : `Карта клуба, статус ${data.tierLabel}, ${fmtBonus(data.bonus)} бонусов${data.expiring ? `, ${data.expiring}` : ''}`;
+    ? `Карта клуба ${data.club}, статус ${data.tierLabel}`
+    : `Карта клуба ${data.club}, статус ${data.tierLabel}, ${fmtBonus(data.bonus)} бонусов${data.expiring ? `, ${data.expiring}` : ''}`;
 
   const card = (
     <View
@@ -133,13 +133,13 @@ export function ClubCard({ data, variant, onPress, motion = true, interactive = 
       {motion && focused && !reduceMotion ? <GravityTilt x={tx} y={ty} /> : null}
       <Animated.View style={[styles.side, front]}>
         <View style={styles.clip} pointerEvents="none">
-          <CardFace look={look} data={data} tx={tx} ty={ty} width={width} />
+          <CardFace theme={theme} data={data} tx={tx} ty={ty} width={width} />
         </View>
       </Animated.View>
       {interactive ? (
         <Animated.View style={[styles.side, back]}>
           <View style={styles.clip} pointerEvents="none">
-            <CardBack look={look} data={data} />
+            <CardBack theme={theme} data={data} />
           </View>
         </Animated.View>
       ) : null}

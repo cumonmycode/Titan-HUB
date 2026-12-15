@@ -1,4 +1,4 @@
-// Вход в My Titan через HUB ID: номер и пароль HUB ID → обычный токен приложения клуба.
+// Вход в My HUB через HUB ID: номер и пароль HUB ID → обычный токен приложения клуба.
 // Профиль клуба берётся из склейки; гостя без профиля регистрирует анкета (ждёт подтверждения
 // персонала, как при старом входе). Старый вход по номеру через бота работает как раньше.
 import * as Device from 'expo-device';
@@ -12,7 +12,7 @@ export const HUB_ID_PAGE_URL = `${API_URL}/api/hub-id?contour=mafhub`;
 interface HubIdSession { accessToken: string }
 interface Exchanged { token: string }
 
-const deviceName = () => `My Titan · ${Device.modelName ?? (Platform.OS === 'ios' ? 'iPhone' : 'Android')}`;
+const deviceName = () => `My HUB · ${Device.modelName ?? (Platform.OS === 'ios' ? 'iPhone' : 'Android')}`;
 
 export function hubIdLogin(phone: string, password: string): Promise<HubIdSession> {
   return api.post<HubIdSession>('/hub-id/v1/login', { phone, password, contour: 'mafhub', app: 'club_app', deviceName: deviceName() }, { auth: false });

@@ -11,6 +11,7 @@ import { GlassButton } from '@/components/glass';
 import { SheetHeader, useCloseSheet } from '@/components/sheet';
 import { Tap } from '@/components/tap';
 import { Divider, EmptyState, IconTile, Surface } from '@/components/ui';
+import { useCardTheme } from '@/lib/card-style';
 import { errorText } from '@/lib/api';
 import { EVENING_COLORS, summarize, type EveningShare, type GameKey } from '@/lib/evenings';
 import { calendarDate, plural } from '@/lib/format';
@@ -22,6 +23,7 @@ const ROW_INSET = space.lg + 12 + space.md;
 const times = (n: number) => `${n} ${plural(n, 'раз', 'раза', 'раз')}`;
 
 export default function EveningsScreen() {
+  const soft = useCardTheme().soft;
   const insets = useSafeAreaInsets();
   const close = useCloseSheet();
   const query = useEvenings();
@@ -36,7 +38,7 @@ export default function EveningsScreen() {
             <EmptyState icon="offline" title="Не удалось загрузить" text={errorText(query.error)}>
               <GlassButton title="Повторить" variant="secondary" onPress={() => void query.refetch()} />
             </EmptyState>
-          ) : <ActivityIndicator color={colors.lavender} style={styles.loading} />}
+          ) : <ActivityIndicator color={soft} style={styles.loading} />}
         </View>
       </ScrollView>
     </View>
@@ -44,6 +46,7 @@ export default function EveningsScreen() {
 }
 
 function Stats({ data }: { data: Evenings }) {
+  const soft = useCardTheme().soft;
   const [selected, setSelected] = useState<GameKey | null>(null);
   const s = summarize(data);
   if (s.games === 0) {
@@ -64,7 +67,7 @@ function Stats({ data }: { data: Evenings }) {
 
       <View style={styles.tiles}>
         <Tile title="Любимый" value={s.favorite?.label ?? '—'} color={s.favorite ? EVENING_COLORS[s.favorite.key] : colors.textMuted} />
-        <Tile title="В этом месяце" value={`${s.thisMonth}`} color={colors.violetLight} />
+        <Tile title="В этом месяце" value={`${s.thisMonth}`} color={soft} />
         <Tile title="Последний" value={s.lastGameAt ? calendarDate(s.lastGameAt) : '—'} color={colors.cyan} />
       </View>
 

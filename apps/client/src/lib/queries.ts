@@ -1,9 +1,9 @@
 // Данные приложения через react-query: ключи и хуки в одном месте.
-import { QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type InfiniteData, QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from './api';
 import type {
-  CheckDetail, CreatedPayment, Evenings, FeedPage, NotificationsPage, PaymentStatus, PayPurpose, Prefs, StreamView, Wallet,
+  CheckDetail, CreatedPayment, Evenings, FeedItem, FeedPage, NotificationsPage, PaymentStatus, PayPurpose, Prefs, StreamView, Wallet,
 } from './types';
 
 export const queryClient = new QueryClient({
@@ -73,6 +73,18 @@ export function useNotifications() {
   });
 }
 
+/**
+ * Операции, которые уже загружены лентами (главная, история с любым фильтром), новые
+ * сверху. Шторка операции открывается из ленты — значит, операция уже есть в кэше.
+ */
+export function cachedFeedItems(qc: QueryClient = queryClient): FeedItem[] {
+  const byId = new Map<string, FeedItem>();
+  for (const [, data] of qc.getQueriesData<InfiniteData<FeedPage>>({ queryKey: ['feed'] })) {
+    for (const page of data?.pages ?? []) for (const item of page.items) byId.set(item.id, item);
+  }
+  return [...byId.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
 export function useCheck(id: string) {
   return useQuery({
     queryKey: keys.check(id),
@@ -94,8 +106,17 @@ export function useMarkRead() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (ids?: string[]) => api.post<{ unread: number }>('/resident/notifications/read', ids ? { ids } : {}),
-    onSuccess: (r) => {
+    onSuccess: (r, ids) => {
       qc.setQueryData<Wallet>(keys.wallet, (w) => (w ? { ...w, unreadNotifications: r.unread } : w));
+      // Точка «новое» в ленте главной гаснет сразу, без перезагрузки.
+      qc.setQueryData<InfiniteData<NotificationsPage>>(keys.notifications, (data) => data && {
+        ...data,
+        pages: data.pages.map((p) => ({
+          ...p,
+          unread: r.unread,
+          items: p.items.map((n) => (!ids || ids.includes(n.id) ? { ...n, isRead: true } : n)),
+        })),
+      });
     },
   });
 }

@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { alpha, useCardTheme } from '@/lib/card-style';
 import { haptic } from '@/lib/haptics';
 import { colors, IS_IOS, springs } from '@/lib/theme';
 
@@ -29,6 +30,7 @@ const SLOTS: { key: string; label: string; icon: IconName }[] = [
 
 export function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const theme = useCardTheme();
   const [width, setWidth] = useState(0);
 
   const focusedName = state.routes[state.index]?.name ?? '(home)';
@@ -44,7 +46,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View style={styles.bar} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {slotWidth > 0 ? <Animated.View style={[styles.pill, { width: slotWidth }, pill]} /> : null}
+        {slotWidth > 0 ? <Animated.View style={[styles.pill, { width: slotWidth, backgroundColor: alpha(theme.accent, 0.16), borderColor: alpha(theme.accent, 0.3) }, pill]} /> : null}
         {SLOTS.map((slot) => {
           const route = state.routes.find((r) => r.name === slot.key);
           const focused = focusedName === slot.key;
@@ -65,8 +67,8 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
               accessibilityState={{ selected: focused }}
               accessibilityLabel={slot.label}
             >
-              <Icon name={slot.icon} size={23} color={focused ? colors.lavender : colors.textSecondary} />
-              <Text style={[styles.label, focused && styles.labelOn]}>{slot.label}</Text>
+              <Icon name={slot.icon} size={23} color={focused ? theme.soft : colors.textSecondary} />
+              <Text style={[styles.label, focused && [styles.labelOn, { color: theme.soft }]]}>{slot.label}</Text>
             </Pressable>
           );
         })}
@@ -80,14 +82,14 @@ const styles = StyleSheet.create({
   bar: {
     width: '100%', maxWidth: 420, height: TAB_BAR_HEIGHT, borderRadius: 32,
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD,
-    backgroundColor: 'rgba(29,26,36,0.96)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)',
+    backgroundColor: 'rgba(16,14,20,0.94)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)',
     boxShadow: '0 12px 32px rgba(0,0,0,0.45)',
   },
   pill: {
     position: 'absolute', left: 0, top: PAD, bottom: PAD, borderRadius: 26,
-    backgroundColor: 'rgba(139,92,246,0.16)', borderWidth: 1, borderColor: 'rgba(139,92,246,0.25)',
+    borderWidth: 1,
   },
   slot: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 10.5, fontWeight: '600', color: colors.textSecondary },
-  labelOn: { color: colors.lavender, fontWeight: '700' },
+  labelOn: { fontWeight: '700' },
 });

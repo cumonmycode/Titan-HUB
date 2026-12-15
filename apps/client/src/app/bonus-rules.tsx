@@ -8,6 +8,7 @@ import { Icon } from '@/components/icon';
 import { RollingNumber } from '@/components/rolling-number';
 import { SheetHeader, useCloseSheet } from '@/components/sheet';
 import { Divider, IconTile, Surface } from '@/components/ui';
+import { alpha, useCardTheme } from '@/lib/card-style';
 import { bonus, calendarDate, inDays, money, plural } from '@/lib/format';
 import { useWallet } from '@/lib/queries';
 import { colors, GUTTER, MAX_WIDTH, radius, space, type } from '@/lib/theme';
@@ -76,6 +77,7 @@ export default function BonusRulesScreen() {
 }
 
 function Balance({ wallet: w }: { wallet: Wallet }) {
+  const theme = useCardTheme();
   if (w.bonusHidden) {
     return (
       <View style={styles.hero}>
@@ -91,8 +93,8 @@ function Balance({ wallet: w }: { wallet: Wallet }) {
       <RollingNumber value={w.bonus} format={(n) => bonus(Math.round(n))} style={styles.big} maxFontSizeMultiplier={1.2} />
       <Text style={styles.heroNote}>{plural(w.bonus, 'бонус', 'бонуса', 'бонусов')} · 1 бонус = 1 ₽</Text>
       {w.registration === 'pending' ? (
-        <View style={[styles.pill, styles.pillViolet]}>
-          <Icon name="pending" size={14} color={colors.violetLight} />
+        <View style={[styles.pill, { backgroundColor: alpha(theme.accent, 0.14), borderColor: alpha(theme.accent, 0.3) }]}>
+          <Icon name="pending" size={14} color={theme.soft} />
           <Text style={styles.pillText}>Начисления — после подтверждения регистрации</Text>
         </View>
       ) : exp ? (
@@ -109,11 +111,12 @@ function Balance({ wallet: w }: { wallet: Wallet }) {
 }
 
 function RuleRow({ rule }: { rule: Rule }) {
+  const soft = useCardTheme().soft;
   return (
     <View style={styles.rule}>
       <View style={styles.figureBox}>
-        <Text style={styles.figure} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{rule.figure}</Text>
-        {rule.unit ? <Text style={styles.unit}>{rule.unit}</Text> : null}
+        <Text style={[styles.figure, { color: soft }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>{rule.figure}</Text>
+        {rule.unit ? <Text style={[styles.unit, { color: soft }]}>{rule.unit}</Text> : null}
       </View>
       <View style={styles.flex}>
         <Text style={type.headline}>{rule.title}</Text>
@@ -125,11 +128,12 @@ function RuleRow({ rule }: { rule: Rule }) {
 
 /** Статус «Резидент» одной строкой; подробный прогресс — на главной. */
 function Status({ wallet: w }: { wallet: Wallet }) {
+  const soft = useCardTheme().soft;
   const vp = w.visitProgress;
   const visits = `${vp.visits} ${plural(vp.visits, 'посещение', 'посещения', 'посещений')}`;
   return (
     <Surface style={[styles.group, styles.status]}>
-      <IconTile name="trophy" color={colors.violetLight} size={38} />
+      <IconTile name="trophy" color={soft} size={38} />
       <View style={styles.flex}>
         <Text style={type.headline}>{vp.isResident ? `Вы — ${w.tier.label}` : 'Статус «Резидент»'}</Text>
         <Text style={styles.ruleText}>
@@ -138,7 +142,7 @@ function Status({ wallet: w }: { wallet: Wallet }) {
             : `После ${vp.threshold} ${plural(vp.threshold, 'посещения', 'посещений', 'посещений')} — привилегии и фонд клуба`}
         </Text>
       </View>
-      {vp.isResident ? null : <Text style={styles.count}>{vp.visits}/{vp.threshold}</Text>}
+      {vp.isResident ? null : <Text style={[styles.count, { color: soft }]}>{vp.visits}/{vp.threshold}</Text>}
     </Surface>
   );
 }
@@ -158,16 +162,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md, paddingVertical: 7, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth,
   },
   pillAmber: { backgroundColor: colors.amberTint, borderColor: 'rgba(251,191,36,0.24)' },
-  pillViolet: { backgroundColor: colors.violetTint, borderColor: colors.borderViolet },
   pillText: { ...StyleSheet.flatten(type.callout), color: colors.textBody, fontWeight: '600', flexShrink: 1 },
   pillMuted: { color: colors.textSecondary, fontWeight: '400' },
   section: { ...StyleSheet.flatten(type.overline), marginBottom: space.sm, marginLeft: space.lg },
   group: { borderRadius: radius.card, overflow: 'hidden' },
   rule: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.lg, paddingHorizontal: space.lg },
   figureBox: { width: FIGURE_WIDTH },
-  figure: { color: colors.violetLight, fontSize: 30, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
-  unit: { ...StyleSheet.flatten(type.caption), color: colors.violetLight, opacity: 0.75, marginTop: -2 },
+  figure: { fontSize: 30, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  unit: { ...StyleSheet.flatten(type.caption), opacity: 0.75, marginTop: -2 },
   ruleText: { ...StyleSheet.flatten(type.callout), color: colors.textSecondary, marginTop: 2 },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, marginTop: space.lg },
-  count: { ...StyleSheet.flatten(type.headline), color: colors.violetLight, fontVariant: ['tabular-nums'] },
+  count: { ...StyleSheet.flatten(type.headline), fontVariant: ['tabular-nums'] },
 });

@@ -58,7 +58,7 @@ if [ "${1:-}" != "--keep" ]; then
 fi
 
 # Нативный проект генерируется из app.json и плагинов (ios/ не хранится в git).
-# Имя Xcode-проекта Expo берёт из expo.name без пробелов и знаков: «My Titan» → MyTitan.
+# Имя Xcode-проекта Expo берёт из expo.name без пробелов и знаков: «My HUB» → MyHUB.
 PROJECT=$(node -p "require('./app.json').expo.name.replace(/[\\W_]+/g, '')")
 if [ ! -f "ios/$PROJECT/Info.plist" ]; then
   # Проекта под текущее имя нет (первая сборка или приложение переименовали) —

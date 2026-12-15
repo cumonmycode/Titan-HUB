@@ -41,7 +41,7 @@ export async function pickSquarePhoto(): Promise<ImagePicker.ImagePickerAsset | 
   if (source === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      explainSettings('Нет доступа к камере', 'Разрешите My Titan доступ к камере в настройках телефона.');
+      explainSettings('Нет доступа к камере', 'Разрешите My HUB доступ к камере в настройках телефона.');
       return null;
     }
     const shot = await ImagePicker.launchCameraAsync({ ...PICK_OPTIONS, cameraType: ImagePicker.CameraType.front });

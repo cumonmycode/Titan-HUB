@@ -1,34 +1,36 @@
 // Главная. У каждого действия — ровно одно место:
-// • голо-карта — бонусы и срок их сгорания; нажатие открывает бонусную программу;
-// • «Депозит» — баланс и единственная кнопка «Пополнить»;
-// • «К оплате» — долг и взносы, у каждого своя кнопка оплаты;
-// • «В эфире» — плашка появляется, только пока идёт трансляция клуба, ведёт в «Трансляции»;
-// • «Игровые вечера» — сколько и каких вечеров сыграно, ведёт в шторку со статистикой;
-// • «Последние операции» — три свежие, «Все» ведёт во вкладку «История»;
-// • колокольчик в шапке — уведомления.
+// • карта клуба — клуб, статус и бонусы; нажатие открывает бонусную программу;
+// • плитка «Депозит» — баланс и единственная кнопка пополнения;
+// • вторая плитка — то, что нужно оплатить (долг, взнос), а если долгов нет — игровые вечера;
+// • «В эфире» — плашка, только пока идёт трансляция клуба;
+// • «Лента» — вечера с чеками, операции и новости клуба вместе, по дням; каждая запись
+//   открывается шторкой. Отдельной ленты уведомлений нет — новости живут здесь.
 import { Stack, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { ClubCard } from '@/components/club-card';
-import { gamesWord, ShareBar } from '@/components/evenings';
-import { FEED_ROW_INSET, FeedRow } from '@/components/feed-row';
+import { gamesWord } from '@/components/evenings';
 import { GlassButton, GlassIconButton } from '@/components/glass';
-import { Icon, type IconName } from '@/components/icon';
+import { Icon } from '@/components/icon';
 import { LiveBadge } from '@/components/live-badge';
-import { Tap } from '@/components/tap';
 import { RollingNumber } from '@/components/rolling-number';
 import { TabScroll } from '@/components/screen';
-import { Divider, EmptyState, IconTile, SectionHeader, Skeleton, Surface } from '@/components/ui';
+import { Tap } from '@/components/tap';
+import { TimelineDayBlock } from '@/components/timeline';
+import { EmptyState, IconTile, SectionHeader, Skeleton, Surface } from '@/components/ui';
 import { errorText } from '@/lib/api';
+import { alpha, useCardTheme } from '@/lib/card-style';
+import { summarize } from '@/lib/evenings';
 import { bonus, inDays, money, plural } from '@/lib/format';
-import { EVENING_COLORS, summarize } from '@/lib/evenings';
-import { refreshMoney, useEvenings, useFeed, useStream, useWallet } from '@/lib/queries';
+import { refreshMoney, useEvenings, useFeed, useNotifications, useStream, useWallet } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { colors, IS_IOS, radius, space, type } from '@/lib/theme';
-import type { Collection, Wallet } from '@/lib/types';
+import { colors, radius, space, type } from '@/lib/theme';
+import { buildTimeline, groupTimeline } from '@/lib/timeline';
+import type { Wallet } from '@/lib/types';
 
-const RECENT_COUNT = 3;
+/** Сколько записей ленты на главной; остальное — во вкладке «История». */
+const TIMELINE_LIMIT = 14;
 
 function greeting(demo: boolean): string {
   const hour = new Date().getHours();
@@ -40,112 +42,184 @@ export default function HomeScreen() {
   const router = useRouter();
   const demo = useSession((s) => s.status === 'demo');
   const wallet = useWallet();
-  const recent = useFeed('all', 6);
+  const feed = useFeed('all', 30);
+  const notices = useNotifications();
   const w = wallet.data;
   const title = greeting(demo);
-  const unread = w?.unreadNotifications ?? 0;
-  const openNotifications = () => router.push('/notifications');
 
   const refresh = async () => {
     refreshMoney();
-    await Promise.all([wallet.refetch(), recent.refetch()]);
+    await Promise.all([wallet.refetch(), feed.refetch(), notices.refetch()]);
   };
-
-  const header = (
-    <>
-      <Stack.Screen options={{ title }} />
-      {IS_IOS ? (
-        <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Button onPress={openNotifications}
-            accessibilityLabel={unread ? `Уведомления, непрочитанных ${unread}` : 'Уведомления'}>
-            <Stack.Toolbar.Icon sf={unread ? 'bell.badge' : 'bell'} />
-            {unread > 0 ? <Stack.Toolbar.Badge>{unread > 99 ? '99+' : String(unread)}</Stack.Toolbar.Badge> : null}
-          </Stack.Toolbar.Button>
-        </Stack.Toolbar>
-      ) : null}
-    </>
-  );
-  const androidBell = <GlassIconButton icon="bell" label="Уведомления" dot={unread > 0} onPress={openNotifications} />;
 
   if (!w) {
     return (
-      <TabScroll title={title} right={androidBell} onRefresh={refresh}>
-        {header}
+      <TabScroll title={title} onRefresh={refresh}>
+        <Stack.Screen options={{ title }} />
         {wallet.isError ? (
           <EmptyState icon="offline" title="Не удалось загрузить данные" text={errorText(wallet.error)}>
             <GlassButton title="Повторить" variant="secondary" onPress={() => void wallet.refetch()} />
           </EmptyState>
         ) : (
           <View style={styles.skeletons}>
-            <Skeleton height={212} rounded={radius.card} />
-            <Skeleton height={96} rounded={radius.tile} />
-            <Skeleton height={150} rounded={radius.card} />
-            <Skeleton height={200} rounded={radius.card} />
+            <Skeleton height={212} rounded={20} />
+            <View style={styles.tiles}>
+              <Skeleton height={128} rounded={radius.card} style={styles.flex} />
+              <Skeleton height={128} rounded={radius.card} style={styles.flex} />
+            </View>
+            <Skeleton height={86} rounded={radius.tile} />
+            <Skeleton height={140} rounded={radius.tile} />
           </View>
         )}
       </TabScroll>
     );
   }
 
-  const items = recent.data?.pages[0]?.items.slice(0, RECENT_COUNT) ?? [];
   const expiring = w.bonusExpiring && !w.bonusHidden
     ? `${bonus(w.bonusExpiring.amount)} ${plural(w.bonusExpiring.amount, 'сгорит', 'сгорят', 'сгорят')} ${inDays(w.bonusExpiring.date)}`
     : null;
+  const feedPage = feed.data?.pages[0];
+  const days = groupTimeline(buildTimeline(
+    feedPage?.items ?? [], notices.data?.pages[0]?.items ?? [], !feedPage?.nextCursor, TIMELINE_LIMIT,
+  ));
 
   return (
-    <TabScroll title={title} right={androidBell} onRefresh={refresh}>
-      {header}
+    <TabScroll title={title} subtitle={w.club.name} onRefresh={refresh}>
+      <Stack.Screen options={{ title }} />
 
-      <Animated.View entering={FadeInDown.duration(500).springify().damping(18)}>
+      <Animated.View entering={FadeInDown.duration(380)}>
         <ClubCard
           data={{
+            club: w.club.name,
             nickname: w.profile.nickname,
             tierLabel: w.tier.label,
-            tierColor: w.tier.color,
             bonus: w.bonus,
             bonusHidden: w.bonusHidden,
             expiring,
-            deposit: w.deposit,
-            visits: w.visitProgress.visits,
           }}
           onPress={() => router.push('/bonus-rules')}
         />
       </Animated.View>
 
-      <LiveBanner />
       {w.registration === 'pending' ? <RegistrationPending /> : null}
-      <DepositCard wallet={w} />
-      <Dues wallet={w} />
+      <View style={styles.tiles}>
+        <DepositTile wallet={w} />
+        <SecondTile wallet={w} />
+      </View>
       {w.visitProgress.tier === 'newbie' && w.visitProgress.remaining >= 0 ? <ResidentProgress wallet={w} /> : null}
-      <EveningsCard />
+      <LiveBanner />
 
       <View style={styles.section}>
-        <SectionHeader title="Последние операции" action={items.length ? 'Все' : undefined} onAction={() => router.navigate('/history')} />
-        <Surface style={styles.group}>
-          {recent.isLoading ? (
-            <View style={styles.listLoading}><Skeleton height={40} /><Skeleton height={40} /><Skeleton height={40} /></View>
-          ) : items.length === 0 ? (
-            <EmptyState icon="receipt" title="Операций пока нет" text="Здесь появятся оплаты, пополнения и бонусы" />
-          ) : items.map((it, i) => (
-            <View key={it.id}>
-              {i > 0 ? <Divider inset={FEED_ROW_INSET} /> : null}
-              <FeedRow item={it} dated onOpenCheck={(id) => router.push({ pathname: '/check/[id]', params: { id } })} />
-            </View>
-          ))}
-        </Surface>
+        <SectionHeader title="Лента" action="Вся история" onAction={() => router.navigate('/history')} />
+        {feed.isLoading ? (
+          <View style={styles.skeletons}>
+            <Skeleton height={86} rounded={radius.tile} />
+            <Skeleton height={124} rounded={radius.tile} />
+          </View>
+        ) : feed.isError ? (
+          <EmptyState icon="offline" title="Лента не загрузилась" text={errorText(feed.error)}>
+            <GlassButton title="Повторить" variant="secondary" onPress={() => void feed.refetch()} />
+          </EmptyState>
+        ) : days.length === 0 ? (
+          <EmptyState icon="receipt" title="Пока пусто" text="Здесь появятся вечера в клубе, оплаты, бонусы и новости клуба" />
+        ) : days.map((d) => <TimelineDayBlock key={d.key} day={d} />)}
       </View>
     </TabScroll>
   );
 }
 
-/** Идёт трансляция клуба — плашка над депозитом; эфира нет — плашки нет. */
+/** Плитка «Депозит»: баланс и пополнение. */
+function DepositTile({ wallet }: { wallet: Wallet }) {
+  const router = useRouter();
+  const theme = useCardTheme();
+  const active = wallet.deposit > 0;
+  return (
+    <Surface style={styles.tile}>
+      <Text style={styles.tileLabel}>Депозит</Text>
+      <RollingNumber value={wallet.deposit} format={(n) => money(n)}
+        style={[styles.tileValue, { color: active ? colors.text : colors.textMuted }]} />
+      <View style={styles.tileFoot}>
+        <Text style={[styles.tileHint, styles.flex]} numberOfLines={2}>
+          {wallet.pay.online ? 'Пополнить через СБП' : 'Пополнить на кассе клуба'}
+        </Text>
+        {wallet.pay.online ? (
+          <GlassIconButton icon="add" label="Пополнить депозит" size={38} color={theme.onAccent} tint={alpha(theme.accent, 0.85)}
+            onPress={() => router.push({ pathname: '/pay', params: { purpose: 'deposit' } })} />
+        ) : null}
+      </View>
+    </Surface>
+  );
+}
+
+interface Owed { key: string; title: string; hint: string; amount: number; color: string; params: Record<string, string> }
+
+function owedFor(w: Wallet): Owed[] {
+  const list: Owed[] = [];
+  if (w.debt > 0) list.push({ key: 'debt', title: 'Долг', hint: 'Погасить онлайн', amount: w.debt, color: colors.red, params: { purpose: 'debt' } });
+  for (const c of w.collections) {
+    if (c.excluded || c.topUp <= 0) continue;
+    const kind = c.kind === 'recurring' ? c.period.label : c.isMandatory ? 'Разовый сбор' : 'Добровольный сбор';
+    list.push({ key: c.id, title: c.name, hint: kind, amount: c.topUp, color: colors.amber, params: { purpose: 'fund', collectionId: c.id } });
+  }
+  return list;
+}
+
+/** Вторая плитка: что оплатить, а если всё оплачено — игровые вечера. */
+function SecondTile({ wallet }: { wallet: Wallet }) {
+  const router = useRouter();
+  const owed = owedFor(wallet);
+  const first = owed[0];
+  if (!first) return <EveningsTile />;
+  const total = owed.reduce((s, o) => s + o.amount, 0);
+  const many = owed.length > 1;
+  const label = many ? `К оплате · ${owed.length}` : first.title;
+  return (
+    <Surface style={[styles.tile, { borderColor: `${first.color}4d`, backgroundColor: `${first.color}14` }]}>
+      <Text style={styles.tileLabel} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.tileValue, { color: first.color }]} numberOfLines={1} adjustsFontSizeToFit>{money(total)}</Text>
+      <View style={styles.tileFoot}>
+        <Text style={[styles.tileHint, styles.flex]} numberOfLines={2}>
+          {wallet.pay.online ? (many ? owed.map((o) => o.title).join(', ') : first.hint) : 'Оплатить на кассе клуба'}
+        </Text>
+        {wallet.pay.online ? (
+          <GlassIconButton icon="chevron" label={`Оплатить: ${label}, ${money(total)}`} size={38} color={first.color}
+            tint={`${first.color}33`} onPress={() => router.push({ pathname: '/pay', params: first.params })} />
+        ) : null}
+      </View>
+    </Surface>
+  );
+}
+
+function EveningsTile() {
+  const router = useRouter();
+  const theme = useCardTheme();
+  const { data } = useEvenings();
+  const s = data ? summarize(data) : null;
+  return (
+    <Tap onPress={() => router.push('/evenings')} scaleTo={0.97} style={styles.flex} accessibilityRole="button"
+      accessibilityLabel={s ? `Игровые вечера: ${s.games}` : 'Игровые вечера'}>
+      <Surface style={[styles.tile, styles.tileFill]}>
+        <Text style={styles.tileLabel}>Игровые вечера</Text>
+        <Text style={[styles.tileValue, { color: theme.soft }]}>{s ? s.games : '—'}</Text>
+        <View style={styles.tileFoot}>
+          <Text style={[styles.tileHint, styles.flex]} numberOfLines={2}>
+            {s?.thisMonth ? `+${s.thisMonth} в этом месяце` : s?.games ? `${gamesWord(s.games)} в клубе` : 'Статистика игр'}
+          </Text>
+          <Icon name="chevron" size={13} color={colors.textMuted} weight="bold" />
+        </View>
+      </Surface>
+    </Tap>
+  );
+}
+
+/** Идёт трансляция клуба — плашка; эфира нет — плашки нет. */
 function LiveBanner() {
   const router = useRouter();
   const live = useStream().data?.live;
   if (!live) return null;
   return (
     <Tap onPress={() => router.push('/stream')} scaleTo={0.98} accessibilityRole="button"
-      accessibilityLabel={`Сейчас в эфире: ${live.title}. Смотреть`} style={styles.pending}>
+      accessibilityLabel={`Сейчас в эфире: ${live.title}. Смотреть`} style={styles.block}>
       <Surface tone={colors.red} style={[styles.card, styles.row]}>
         <IconTile name="live" color={colors.red} />
         <View style={styles.flex}>
@@ -158,52 +232,10 @@ function LiveBanner() {
   );
 }
 
-/** «Игровые вечера»: число сыгранных вечеров, полоса видов и любимый — вход в статистику. */
-function EveningsCard() {
-  const router = useRouter();
-  const { data } = useEvenings();
-  if (!data) return null;
-  const s = summarize(data);
-  const open = () => router.push('/evenings');
-  return (
-    <View style={styles.section}>
-      <SectionHeader title="Игровые вечера" />
-      <Tap onPress={open} scaleTo={0.98} accessibilityRole="button"
-        accessibilityLabel={`Игровые вечера: ${s.games}${s.favorite ? `, любимый — ${s.favorite.label}` : ''}`}>
-        <Surface style={styles.card}>
-          {s.games ? (
-            <>
-              <View style={styles.eveningsHead}>
-                <Text style={styles.eveningsCount}>{s.games}</Text>
-                <Text style={[type.callout, styles.flex]}>{gamesWord(s.games)} в клубе</Text>
-                {s.thisMonth ? <Text style={type.caption}>+{s.thisMonth} в этом месяце</Text> : null}
-              </View>
-              <ShareBar shares={s.shares} />
-              <View style={styles.legend}>
-                {s.shares.map((sh) => (
-                  <View key={sh.key} style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: EVENING_COLORS[sh.key] }]} />
-                    <Text style={type.caption} numberOfLines={1}>{sh.label} · {sh.count}</Text>
-                  </View>
-                ))}
-              </View>
-            </>
-          ) : (
-            <View style={styles.row}>
-              <IconTile name="evenings" color={colors.violetLight} />
-              <Text style={[type.callout, styles.flex]}>Сыграйте первый вечер — здесь появится ваша статистика игр</Text>
-            </View>
-          )}
-        </Surface>
-      </Tap>
-    </View>
-  );
-}
-
 /** Регистрация ждёт подтверждения клуба: до него без бонусов и оплаты в приложении (кнопки скрыты — pay.online). */
 function RegistrationPending() {
   return (
-    <Surface tone={colors.amber} style={[styles.card, styles.pending]}>
+    <Surface tone={colors.amber} style={[styles.card, styles.block]}>
       <View style={styles.row}>
         <IconTile name="pending" color={colors.amber} />
         <View style={styles.flex}>
@@ -217,124 +249,25 @@ function RegistrationPending() {
   );
 }
 
-/** Депозит — баланс и единственная кнопка пополнения в приложении. */
-function DepositCard({ wallet }: { wallet: Wallet }) {
-  const router = useRouter();
-  const active = wallet.deposit > 0;
-  return (
-    <Surface tone={active ? colors.green : undefined} style={styles.deposit}>
-      <View style={styles.flex}>
-        <Text style={type.overline}>Депозит</Text>
-        <RollingNumber value={wallet.deposit} format={(n) => money(n)}
-          style={[styles.depositValue, { color: active ? colors.green : colors.textMuted }]} />
-      </View>
-      {wallet.pay.online ? (
-        <GlassButton title="Пополнить" icon="pay" size="md"
-          onPress={() => router.push({ pathname: '/pay', params: { purpose: 'deposit' } })} />
-      ) : (
-        <Text style={styles.offlineNote}>Пополнить можно{'\n'}на кассе клуба</Text>
-      )}
-    </Surface>
-  );
-}
-
-interface Due {
-  key: string;
-  icon: IconName;
-  color: string;
-  title: string;
-  subtitle: string;
-  amount: number | null;
-  /** Кнопка оплаты: «Оплатить» — есть что платить, «Вперёд» — взнос оплачен, можно вперёд. */
-  action: { label: string; params: Record<string, string>; primary: boolean } | null;
-}
-
-function duesFor(w: Wallet): Due[] {
-  const dues: Due[] = [];
-  if (w.debt > 0) {
-    dues.push({
-      key: 'debt', icon: 'debt', color: colors.red, title: 'Долг', subtitle: 'Погасить онлайн через СБП',
-      amount: w.debt, action: { label: 'Оплатить', params: { purpose: 'debt' }, primary: true },
-    });
-  }
-  for (const c of w.collections.filter((x) => !x.excluded)) dues.push(collectionDue(c));
-  // Сначала то, что нужно оплатить.
-  return [...dues].sort((a, b) => Number(!!b.amount) - Number(!!a.amount));
-}
-
-function collectionDue(c: Collection): Due {
-  const owes = c.topUp > 0;
-  const kind = c.kind === 'recurring' ? c.period.label : c.isMandatory ? 'Разовый сбор' : 'Добровольный сбор';
-  const ahead = c.prepaidMonths > 0 ? ` · вперёд на ${c.prepaidMonths} ${plural(c.prepaidMonths, 'месяц', 'месяца', 'месяцев')}` : '';
-  const params = { purpose: 'fund', collectionId: c.id };
-  if (owes) {
-    return {
-      key: c.id, icon: 'pending', color: colors.amber, title: c.name, subtitle: kind,
-      amount: c.topUp, action: { label: 'Оплатить', params, primary: true },
-    };
-  }
-  return {
-    key: c.id, icon: 'paid', color: colors.green, title: c.name, subtitle: `Оплачено · ${kind}${ahead}`,
-    amount: null, action: c.kind === 'recurring' ? { label: 'Вперёд', params, primary: false } : null,
-  };
-}
-
-/** «К оплате»: долг и взносы одним списком, у каждого своя кнопка. */
-function Dues({ wallet }: { wallet: Wallet }) {
-  const router = useRouter();
-  const dues = duesFor(wallet);
-  if (!dues.length) return null;
-  const owes = dues.some((d) => d.amount);
-  const online = wallet.pay.online;
-  return (
-    <View style={styles.section}>
-      <SectionHeader title={owes ? 'К оплате' : 'Взносы'} />
-      <Surface style={styles.group}>
-        {dues.map((d, i) => (
-          <View key={d.key}>
-            {i > 0 ? <Divider inset={DUE_INSET} /> : null}
-            <View style={styles.due}>
-              <IconTile name={d.icon} color={d.color} size={38} />
-              <View style={styles.flex}>
-                <View style={styles.dueLine}>
-                  <Text style={[type.headline, styles.flex]} numberOfLines={1}>{d.title}</Text>
-                  {d.amount ? <Text style={[styles.dueAmount, { color: d.color }]}>{money(d.amount)}</Text> : null}
-                </View>
-                <View style={styles.dueLine}>
-                  <Text style={[type.caption, styles.flex]} numberOfLines={2}>{d.subtitle}</Text>
-                  {online && d.action ? (
-                    <GlassButton title={d.action.label} size="sm" variant={d.action.primary ? 'primary' : 'secondary'}
-                      onPress={() => router.push({ pathname: '/pay', params: d.action!.params })} />
-                  ) : null}
-                </View>
-              </View>
-            </View>
-          </View>
-        ))}
-      </Surface>
-      {!online && owes ? <Text style={styles.footer}>Онлайн-оплата временно недоступна — оплатить можно на кассе клуба.</Text> : null}
-    </View>
-  );
-}
-
-const DUE_INSET = space.lg + 38 + space.md;
-
 function ResidentProgress({ wallet }: { wallet: Wallet }) {
+  const theme = useCardTheme();
   const vp = wallet.visitProgress;
   const pct = Math.min(1, vp.visits / Math.max(1, vp.threshold));
   return (
-    <Surface tone={colors.cyan} style={[styles.card, styles.section]}>
+    <Surface style={[styles.card, styles.block]}>
       <View style={styles.row}>
-        <IconTile name="trophy" color={colors.cyan} />
+        <IconTile name="trophy" color={theme.soft} />
         <Text style={[type.headline, styles.flex]}>До статуса «Резидент»</Text>
-        <Text style={styles.progressCount}>{vp.visits}/{vp.threshold}</Text>
+        <Text style={[styles.progressCount, { color: theme.soft }]}>{vp.visits}/{vp.threshold}</Text>
       </View>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: `${pct * 100}%` }]} />
+        <View style={[styles.fill, {
+          width: `${pct * 100}%`, experimental_backgroundImage: `linear-gradient(90deg, ${theme.accent}, ${theme.accent2})`,
+        }]} />
       </View>
       <Text style={[type.caption, styles.note]}>
         {vp.remaining > 0
-          ? `Ещё ${vp.remaining} ${plural(vp.remaining, 'посещение', 'посещения', 'посещений')} — и вы Резидент`
+          ? `Ещё ${vp.remaining} ${plural(vp.remaining, 'посещение', 'посещения', 'посещений')} — и вы Резидент: шесть карт на выбор`
           : 'Порог достигнут — статус повысится после следующего визита'}
       </Text>
     </Surface>
@@ -345,30 +278,20 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   skeletons: { gap: space.lg },
-  deposit: {
-    flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.lg,
-    paddingVertical: space.lg, paddingLeft: space.xl, paddingRight: space.lg, borderRadius: radius.tile,
-  },
-  depositValue: { fontSize: 28, fontWeight: '800', fontStyle: 'italic', marginTop: 2 },
-  offlineNote: { ...StyleSheet.flatten(type.caption), textAlign: 'right' },
+  tiles: { flexDirection: 'row', gap: space.md, marginTop: space.lg },
+  tile: { flex: 1, borderRadius: radius.card, padding: space.lg, gap: 6 },
+  tileFill: { flex: 1 },
+  tileLabel: { color: colors.textSecondary, fontSize: 12.5, fontWeight: '700' },
+  tileValue: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+  tileFoot: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 'auto', minHeight: 38 },
+  tileHint: { color: colors.textMuted, fontSize: 12, lineHeight: 15 },
   section: { marginTop: space.xxl + space.xs },
-  group: { borderRadius: radius.card, overflow: 'hidden' },
-  due: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
-  dueLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 24 },
-  dueAmount: { fontSize: 17, fontWeight: '800', fontStyle: 'italic', fontVariant: ['tabular-nums'] },
-  footer: { ...StyleSheet.flatten(type.caption), marginTop: space.sm, marginHorizontal: space.lg },
   card: { borderRadius: radius.tile, padding: space.lg },
+  block: { marginTop: space.lg },
   note: { marginTop: space.sm },
-  progressCount: { color: colors.cyan, fontWeight: '800', fontSize: 14, fontVariant: ['tabular-nums'] },
+  progressCount: { fontWeight: '800', fontSize: 14, fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden', marginTop: space.md },
-  fill: { height: '100%', borderRadius: 4, experimental_backgroundImage: 'linear-gradient(90deg, #8B5CF6, #4cd7f6)' },
+  fill: { height: '100%', borderRadius: 4 },
   promptText: { marginTop: 2 },
-  pending: { marginTop: space.lg },
-  listLoading: { padding: space.lg, gap: space.md },
   liveTitle: { marginTop: space.xs },
-  eveningsHead: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginBottom: space.md },
-  eveningsCount: { color: colors.text, fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: space.xs, marginTop: space.md },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
 });

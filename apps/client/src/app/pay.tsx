@@ -17,6 +17,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { amountToInput, Keypad, parseAmount } from '@/components/keypad';
 import { SheetHeader, useCloseSheet } from '@/components/sheet';
 import { EmptyState, Surface } from '@/components/ui';
+import { useCardTheme } from '@/lib/card-style';
 import { errorText } from '@/lib/api';
 import { money } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
@@ -58,6 +59,7 @@ function suggested(t: Target, w: Wallet): number {
 const groupDigits = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 export default function PayScreen() {
+  const theme = useCardTheme();
   const insets = useSafeAreaInsets();
   const close = useCloseSheet();
   const params = useLocalSearchParams<{ purpose?: string; collectionId?: string }>();
@@ -94,7 +96,7 @@ export default function PayScreen() {
     if (demo) return;
     await WebBrowser.openBrowserAsync(url, {
       toolbarColor: colors.background,
-      controlsColor: colors.violetLight,
+      controlsColor: theme.soft,
       presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
       showTitle: true,
     }).catch(() => {});
@@ -159,7 +161,7 @@ export default function PayScreen() {
       <SheetHeader title={target?.title ?? 'Оплата'} onClose={close} />
 
       {!w ? (
-        <ActivityIndicator color={colors.lavender} style={styles.loader} />
+        <ActivityIndicator color={theme.soft} style={styles.loader} />
       ) : !w.pay.online ? (
         <EmptyState icon="wallet" title="Онлайн-оплата временно недоступна"
           text="Пополнить депозит, погасить долг или внести взнос можно на кассе клуба.">
@@ -216,6 +218,7 @@ export default function PayScreen() {
 }
 
 function Breakdown({ target, amount, charged, surcharge, wallet }: { target: Target | null | undefined; amount: number; charged: number; surcharge: number; wallet: Wallet }) {
+  const soft = useCardTheme().soft;
   if (!target || amount < 1) return <View style={styles.breakdown} />;
   let note: string | null = null;
   if (target.purpose === 'debt' && amount > wallet.debt && wallet.debt > 0) note = `Сверх долга ${money(amount - wallet.debt)} уйдёт на депозит`;
@@ -231,7 +234,7 @@ function Breakdown({ target, amount, charged, surcharge, wallet }: { target: Tar
     <View style={styles.breakdown}>
       <Text style={styles.breakdownText}>
         Зачислим <Text style={styles.strong}>{money(amount)}</Text> · банк +{surcharge}% · к оплате{' '}
-        <Text style={styles.total}>{money(charged)}</Text>
+        <Text style={[styles.total, { color: soft }]}>{money(charged)}</Text>
       </Text>
       {note ? <Text style={[styles.breakdownText, styles.note]}>{note}</Text> : null}
     </View>
@@ -249,6 +252,7 @@ function StatusLens({ icon, color, spinning }: { icon?: IconName; color: string;
 function Waiting({
   phase, payment, demo, onReopen, onRetry, onClose,
 }: { phase: Phase; payment: CreatedPayment; demo: boolean; onReopen: () => void; onRetry: () => void; onClose: () => void }) {
+  const soft = useCardTheme().soft;
   if (phase === 'failed') {
     return (
       <Animated.View entering={FadeInDown.duration(300)} style={[styles.column, styles.center]}>
@@ -262,7 +266,7 @@ function Waiting({
   }
   return (
     <Animated.View entering={FadeInDown.duration(300)} style={[styles.column, styles.center]}>
-      <StatusLens icon={phase === 'timeout' ? 'pending' : undefined} spinning={phase !== 'timeout'} color={colors.lavender} />
+      <StatusLens icon={phase === 'timeout' ? 'pending' : undefined} spinning={phase !== 'timeout'} color={soft} />
       <Text style={styles.statusTitle}>{phase === 'timeout' ? 'Ждём подтверждение банка' : 'Ожидаем оплату'}</Text>
       <Text style={styles.centerText}>
         {demo
@@ -312,7 +316,7 @@ const styles = StyleSheet.create({
   breakdown: { minHeight: 48, justifyContent: 'center', marginTop: space.sm },
   breakdownText: { color: colors.textSecondary, fontSize: 13, textAlign: 'center', lineHeight: 18 },
   strong: { color: colors.text, fontWeight: '700' },
-  total: { color: colors.lavender, fontWeight: '800' },
+  total: { fontWeight: '800' },
   note: { color: colors.amber, marginTop: 2 },
   error: { color: colors.red, fontSize: 13, textAlign: 'center', marginTop: space.sm },
   payButton: { marginTop: space.md },

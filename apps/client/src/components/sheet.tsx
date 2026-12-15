@@ -1,28 +1,26 @@
 // Шторки (оплата, чек, бонусы, личные данные).
 //
 // iOS — системная шторка formSheet с ручкой и упоров по высоте. На iOS 26 её фон —
-// Liquid Glass: контент без своего фона, поверх стекла только мягкий фиолетовый
-// отсвет Titan сверху. На iOS до 26 — сплошная фирменная поверхность.
+// Liquid Glass: контент без своего фона, поверх стекла только мягкий отсвет в цветах
+// карты сверху. На iOS до 26 — сплошная фирменная поверхность.
 // Android — полноэкранное окно, выезжающее снизу, на фирменном фоне.
 import { type Href, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { backdrop, colors, GUTTER, IS_IOS, MAX_WIDTH, space, type } from '@/lib/theme';
+import { backdropFor, type CardTheme, sheetGlowFor } from '@/lib/card-style';
+import { GUTTER, IS_IOS, MAX_WIDTH, space, type } from '@/lib/theme';
 
 import { GlassIconButton, LIQUID_GLASS } from './glass';
-
-const sheetGlow =
-  'radial-gradient(circle at 12% 0%, rgba(139,92,246,0.24) 0%, rgba(139,92,246,0) 55%), ' +
-  'radial-gradient(circle at 100% 8%, rgba(76,215,246,0.10) 0%, rgba(76,215,246,0) 40%)';
 
 /**
  * Опции экрана-шторки корневого стека (iOS). detents — доли высоты экрана или
  * 'fitToContents' — по высоте содержимого, как системные короткие шторки (тогда у
  * экрана не должно быть flex: 1 и прокрутки, иначе высота схлопнется).
  */
-export function sheetOptions(detents: number[] | 'fitToContents' = [1]) {
+export function sheetOptions(detents: number[] | 'fitToContents', theme: CardTheme) {
   if (IS_IOS) {
+    const sheetGlow = sheetGlowFor(theme);
     return {
       presentation: 'formSheet' as const,
       sheetAllowedDetents: detents,
@@ -30,14 +28,14 @@ export function sheetOptions(detents: number[] | 'fitToContents' = [1]) {
       headerShown: false,
       contentStyle: LIQUID_GLASS
         ? { backgroundColor: 'transparent', experimental_backgroundImage: sheetGlow }
-        : { backgroundColor: colors.surface, experimental_backgroundImage: sheetGlow },
+        : { backgroundColor: theme.bg, experimental_backgroundImage: sheetGlow },
     };
   }
   return {
     presentation: 'modal' as const,
     animation: 'fade_from_bottom' as const,
     headerShown: false,
-    contentStyle: backdrop,
+    contentStyle: backdropFor(theme),
   };
 }
 

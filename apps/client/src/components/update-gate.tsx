@@ -63,7 +63,7 @@ function UpdateScreen({ info }: { info: UpdateInfo }) {
           <IconTile name="refresh" color={colors.violetLight} size={72} />
           <Text style={styles.title} accessibilityRole="header">Доступна новая версия</Text>
           <Text style={styles.text}>
-            My Titan {info.versionName} уже готов. Чтобы продолжить, обновите приложение — это займёт меньше минуты.
+            My HUB {info.versionName} уже готов. Чтобы продолжить, обновите приложение — это займёт меньше минуты.
           </Text>
           {info.notes ? <Text style={styles.notes}>{info.notes}</Text> : null}
         </View>
@@ -74,7 +74,7 @@ function UpdateScreen({ info }: { info: UpdateInfo }) {
         ) : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <GlassButton title={label} icon="deposit" loading={busy && progress == null} disabled={busy} onPress={() => void install()} />
-        <Text style={styles.hint}>Если телефон спросит про установку из этого источника — разрешите её для My Titan.</Text>
+        <Text style={styles.hint}>Если телефон спросит про установку из этого источника — разрешите её для My HUB.</Text>
       </View>
     </View>
   );

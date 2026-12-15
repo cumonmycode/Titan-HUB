@@ -9,6 +9,7 @@ import { type ReactNode, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useCardTheme } from '@/lib/card-style';
 import { haptic } from '@/lib/haptics';
 import { colors, GUTTER, IS_IOS, MAX_WIDTH, space, type } from '@/lib/theme';
 
@@ -30,6 +31,7 @@ export function useTabScrollProps(onRefresh?: () => Promise<unknown>) {
   const insets = useSafeAreaInsets();
   const clearance = useTabClearance();
   const refresh = useManualRefresh(onRefresh ?? (async () => {}));
+  const theme = useCardTheme();
   return {
     contentInsetAdjustmentBehavior: 'automatic' as const,
     style: styles.fill,
@@ -40,8 +42,8 @@ export function useTabScrollProps(onRefresh?: () => Promise<unknown>) {
       <RefreshControl
         refreshing={refresh.refreshing}
         onRefresh={refresh.onRefresh}
-        tintColor={colors.lavender}
-        colors={[colors.violet]}
+        tintColor={theme.soft}
+        colors={[theme.accent]}
         progressBackgroundColor={colors.surface}
         progressViewOffset={IS_IOS ? undefined : insets.top}
       />

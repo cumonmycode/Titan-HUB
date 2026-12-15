@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "My Titan",
+    "name": "My HUB",
     "slug": "titan-resident",
     "version": "1.6.1",
     "orientation": "portrait",
@@ -29,11 +29,14 @@
       "versionCode": 7,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-foreground.png",
+        "backgroundImage": "./assets/images/app-icons/spotlight/android-background.png",
         "monochromeImage": "./assets/images/adaptive-monochrome.png",
-        "backgroundColor": "#15121b"
+        "backgroundColor": "#0d0d0e"
       },
       "softwareKeyboardLayoutMode": "resize",
-      "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
+      "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_MEDIA_AUDIO"
@@ -75,6 +78,38 @@
           "cameraPermission": "Камера нужна, чтобы сфотографироваться для профиля в клубе.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Gradient",
+            "ios": "./assets/images/app-icons/gradient/ios.png",
+            "android": {
+              "foregroundImage": "./assets/images/adaptive-foreground.png",
+              "backgroundImage": "./assets/images/app-icons/gradient/android-background.png",
+              "monochromeImage": "./assets/images/adaptive-monochrome.png"
+            }
+          },
+          {
+            "name": "Brick",
+            "ios": "./assets/images/app-icons/brick/ios.png",
+            "android": {
+              "foregroundImage": "./assets/images/adaptive-foreground.png",
+              "backgroundImage": "./assets/images/app-icons/brick/android-background.png",
+              "monochromeImage": "./assets/images/adaptive-monochrome.png"
+            }
+          },
+          {
+            "name": "Smoke",
+            "ios": "./assets/images/app-icons/smoke/ios.png",
+            "android": {
+              "foregroundImage": "./assets/images/adaptive-foreground.png",
+              "backgroundImage": "./assets/images/app-icons/smoke/android-background.png",
+              "monochromeImage": "./assets/images/adaptive-monochrome.png"
+            }
+          }
+        ]
       ],
       "./plugins/with-android-queries",
       "./plugins/with-scene-lifecycle"

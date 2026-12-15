@@ -134,6 +134,7 @@ export function openFromNotificationData(data: Record<string, unknown> | undefin
       router.navigate('/');
       return;
     default:
-      router.push('/notifications');
+      // Новости и прочие записи клуба живут в ленте главной.
+      router.navigate('/');
   }
 }

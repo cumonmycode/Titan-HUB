@@ -62,6 +62,7 @@ const ICONS = {
   heart: { sf: 'heart.fill', ion: 'heart' },
   evenings: { sf: 'theatermasks.fill', ion: 'dice' },
   calendar: { sf: 'calendar', ion: 'calendar' },
+  appIcon: { sf: 'app.badge.fill', ion: 'apps' },
 } as const satisfies Record<string, { sf: SFSymbol; ion: IonName }>;
 
 export type IconName = keyof typeof ICONS;
