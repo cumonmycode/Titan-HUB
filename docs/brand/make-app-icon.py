@@ -11,6 +11,27 @@ src = Image.open(SRC).convert('RGBA')
 bbox = src.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
 logo = src.crop(bbox)
 
+def placed(frac):
+    side = int(S * frac)
+    w, h = logo.size
+    k = side / max(w, h)
+    l = logo.resize((round(w * k), round(h * k)), Image.LANCZOS)
+    canvas = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    canvas.alpha_composite(l, ((S - l.width) // 2, (S - l.height) // 2))
+    return np.asarray(canvas, dtype=np.float32)
+
+def color_field(frac):
+    """Цвет линий — как в оригинале: средний цвет свечения вокруг каждой точки, на полную яркость.
+    Белые дуги остаются белыми, фиолетовые и розовые — своими."""
+    a = placed(frac)
+    rgb, alpha = a[..., :3], a[..., 3:] / 255.0
+    pre = rgb * alpha
+    blur = lambda x, r: cv2.GaussianBlur(x, (0, 0), r)
+    radius = 10 * frac / 0.74
+    avg = blur(pre, radius) / np.maximum(blur(alpha[..., 0], radius)[..., None], 1e-3)
+    peak = np.maximum(avg.max(axis=2, keepdims=True), 1.0)
+    return np.clip(avg / peak * 255, 0, 255)
+
 def lines_mask(frac):
     """Чистые линии неона (яркие сердцевины) на холсте S×S, знак занимает frac."""
     side = int(S * frac)
@@ -52,12 +73,15 @@ def glow(mask, color, radius, strength):
 
 def render(frac, bg):
     m = lines_mask(frac)
-    color = gradient()
+    color = color_field(frac)
+    # Белый неон светит мягче цветного, иначе белые дуги засвечиваются в сплошное пятно.
+    sat = (color.max(axis=2) - color.min(axis=2)) / 255.0
+    color = color * (0.42 + 0.58 * sat)[..., None]
     img = np.zeros((S, S, 3), np.float32) if bg is None else bg.copy()
     img += glow(m, color, 38, 1.1)
     img += glow(m, color, 14, 1.4)
     img += glow(m, color, 4, 1.2)
-    tint = color * 0.5 + 255 * 0.5  # сердцевина почти белая, с оттенком
+    tint = np.clip(color / (0.42 + 0.58 * sat)[..., None], 0, 255) * 0.45 + 255 * 0.55  # сердцевина почти белая, с оттенком
     img = img * (1 - m[..., None]) + tint * m[..., None] + img * m[..., None] * 0.3
     return np.clip(img, 0, 255).astype(np.uint8), m
 
