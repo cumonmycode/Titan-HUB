@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import ru.titan.tv.apps.LauncherApp
+import ru.titan.tv.hub.CloudCode
 import ru.titan.tv.hub.HubStatus
 import ru.titan.tv.ui.LocalStage
 import ru.titan.tv.ui.glass.Backdrop
@@ -36,8 +38,16 @@ fun AppsSheet(
     backdrop: Backdrop,
     onOpen: (LauncherApp) -> Unit,
     modifier: Modifier = Modifier,
+    cloudCode: CloudCode? = null,
+    onPairingShown: (Boolean) -> Unit = {},
 ) {
     val s = LocalStage.current
+    val waiting = hub is HubStatus.Waiting
+    // Код привязки выдаём, только пока карточка на экране и ТВ ещё ничей.
+    DisposableEffect(waiting) {
+        onPairingShown(waiting)
+        onDispose { onPairingShown(false) }
+    }
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(apps.isNotEmpty()) {
         if (apps.isEmpty()) return@LaunchedEffect
@@ -61,6 +71,9 @@ fun AppsSheet(
                     )
                 }
             }
+            if (waiting) {
+                PairingCard(cloudCode, Modifier.fillMaxWidth().padding(start = s.dp(56), end = s.dp(56), top = s.dp(28)))
+            }
             LazyVerticalGrid(
                 columns = GridCells.FixedSize(s.dp(248)),
                 contentPadding = PaddingValues(horizontal = s.dp(40), vertical = s.dp(48)),
@@ -83,6 +96,6 @@ fun AppsSheet(
 
 /** The code is what the phone shows next to this TV in Titan HUB → Экраны → «Подключить ТВ». */
 private fun hubLine(hub: HubStatus): String = when (hub) {
-    is HubStatus.Waiting -> "MafHUB: подключите с телефона · код ${hub.code}"
+    is HubStatus.Waiting -> "В той же Wi‑Fi — код ${hub.code}"
     is HubStatus.Paired -> "MafHUB · экран «${hub.screenName}»" + if (hub.online) "" else " · нет связи"
 }

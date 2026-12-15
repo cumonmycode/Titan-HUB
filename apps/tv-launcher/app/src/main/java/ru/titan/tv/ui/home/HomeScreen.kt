@@ -144,6 +144,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val sources by viewModel.sources.collectAsStateWithLifecycle()
     val ads by viewModel.ads.collectAsStateWithLifecycle()
     val hubStatus by viewModel.hubStatus.collectAsStateWithLifecycle()
+    val cloudCode by viewModel.cloudCode.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val resumed = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
 
@@ -381,6 +382,8 @@ fun HomeScreen(viewModel: HomeViewModel) {
                     apps = allApps,
                     hub = hubStatus,
                     backdrop = backdrop,
+                    cloudCode = cloudCode,
+                    onPairingShown = viewModel::pairingShown,
                     onOpen = { app ->
                         sheet = Sheet.NONE
                         viewModel.open(app)

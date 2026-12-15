@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Кольцо таймера кода: тает вместе со временем (уровень 0…10000). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="ring" android:innerRadiusRatio="2.6" android:thicknessRatio="22" android:useLevel="false">
+            <solid android:color="#26FFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <rotate android:fromDegrees="270" android:toDegrees="270">
+            <shape android:shape="ring" android:innerRadiusRatio="2.6" android:thicknessRatio="22" android:useLevel="true">
+                <solid android:color="#E879F9" />
+            </shape>
+        </rotate>
+    </item>
+</layer-list>

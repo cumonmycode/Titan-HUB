@@ -47,6 +47,10 @@ class HubLink(
     private val store = HubStore(context)
     private val client = HubClient(http)
     private val server = LocalServer(this)
+    private val cloud = CloudPairing(http, scope, store.deviceId, model()) { host, secret -> claimFromCloud(host, secret) }
+
+    /** Code and QR for pairing through MafHUB, while the pairing card is open. */
+    val cloudCode: StateFlow<CloudCode?> = cloud.code
     private val appVersion = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
     }.getOrNull() ?: "?"
@@ -103,6 +107,29 @@ class HubLink(
             HTTP_OK to JSONObject().put("ok", true).put("screenId", paired.screenId).put("name", paired.screenName)
         } catch (e: HubClient.ClaimFailed) {
             HTTP_BAD_GATEWAY to LocalServer.error(e.message ?: "Не получилось подключиться")
+        }
+    }
+
+    /** The pairing card is on screen: hand out a code (only while not paired). */
+    fun startCloudPairing() {
+        if (pairing == null) cloud.start()
+    }
+
+    fun stopCloudPairing() = cloud.stop()
+
+    private suspend fun claimFromCloud(host: String, secret: String) {
+        try {
+            val paired = client.claim(host, secret, store.deviceId, model(), appVersion)
+            store.save(paired)
+            delay(DONE_SHOW_MS)
+            scope.launch(Dispatchers.Main) {
+                cloud.stop()
+                begin(paired)
+            }
+        } catch (e: HubClient.ClaimFailed) {
+            Log.w(TAG, "Pairing by code failed", e)
+            cloud.stop()
+            cloud.start()
         }
     }
 
@@ -208,6 +235,7 @@ class HubLink(
     private companion object {
         const val TAG = "TitanHub"
         const val HEARTBEAT_MS = 20_000L
+        const val DONE_SHOW_MS = 2_000L
         // Long enough for the home screen or the volume to change after a command
         const val SETTLE_MS = 1_500L
         const val MIN_RETRY_MS = 2_000L

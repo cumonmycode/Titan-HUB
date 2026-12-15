@@ -4,7 +4,8 @@ import { z } from 'zod'
 import type { AppEnv } from '../../types.js'
 import { clientIp } from '../../lib/clientIp.js'
 import { getSharedRedis } from '../../lib/redis.js'
-import { PairError, pollPairing, startPairing, type PairStore } from './core.js'
+import QRCode from 'qrcode'
+import { PairError, pairQrPayload, pollPairing, startPairing, type PairStore } from './core.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Привязка со стороны экрана: код и опрос. Без входа — экран ещё ничей.
@@ -67,6 +68,16 @@ export function createPairingRouter(store: () => PairStore = redisPairStore) {
       console.error('[pairing] опрос не удался', error)
       return c.json({ error: 'Привязка временно недоступна' }, 503)
     }
+  })
+
+  // QR кода для экрана: картинку рисует сервер, у приставок своей библиотеки нет.
+  // Код и так виден на экране, поэтому картинка ничего не раскрывает.
+  router.get('/qr', async (c) => {
+    const code = c.req.query('code') ?? ''
+    if (!/^\d{4}$/.test(code)) return c.json({ error: 'Нужен код из 4 цифр' }, 400)
+    const size = Math.min(1024, Math.max(128, Number(c.req.query('size')) || 512))
+    const png = await QRCode.toBuffer(pairQrPayload(code), { type: 'png', width: size, margin: 1, errorCorrectionLevel: 'M' })
+    return c.body(new Uint8Array(png), 200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=120' })
   })
 
   return router

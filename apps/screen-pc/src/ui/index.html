@@ -10,9 +10,19 @@
   <!-- Не подключён -->
   <main id="pair-view" hidden>
     <header class="brand"><div class="logo">T</div><div><h1>Titan Screen</h1><p>Экран MafHUB на телевизоре этого компьютера</p></div></header>
+    <section class="card cloud" id="cloud-card">
+      <div class="cloud-text">
+        <p class="eyebrow">MafHUB · новое устройство</p>
+        <h2 class="cloud-title">Привяжите экран <em>к клубу</em></h2>
+        <p class="note">MafHUB → Управление → Экраны → «Ввести код с экрана». Наведите камеру на QR или введите код.</p>
+        <div class="digits" id="cloud-digits" aria-label="Код привязки"><span>·</span><span>·</span><span>·</span><span>·</span><b id="cloud-timer"></b></div>
+        <p class="cloud-state" id="cloud-state"></p>
+      </div>
+      <figure class="qr"><img id="cloud-qr" alt="QR-код привязки" hidden><figcaption>или камерой телефона</figcaption></figure>
+    </section>
     <div class="pair-grid">
       <section class="card">
-        <h2>С телефона</h2>
+        <h2>С телефона в той же сети</h2>
         <p class="note">MafHUB → Управление → Экраны → «Подключить ТВ». Телефон и компьютер — в одной сети.</p>
         <div class="code" id="pair-code">····</div>
         <p class="note">Код компьютера. Адрес в сети: <b id="pair-ips">—</b></p>

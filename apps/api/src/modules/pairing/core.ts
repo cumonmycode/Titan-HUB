@@ -65,6 +65,9 @@ const reqKey = (id: string) => `pair:req:${id}`
 const wrongKey = (who: string) => `pair:wrong:${who}`
 
 /** Код без пробелов: «47 29» и «4729» — одно и то же. */
+/** Что кодирует QR экрана: MafHUB открывает «Добавить устройство» с этим кодом. */
+export const pairQrPayload = (code: string): string => `titanhub://manage/screens/pair?code=${normalizeCode(code)}`
+
 export const normalizeCode = (code: string): string => code.replace(/\D/g, '')
 
 async function load(store: PairStore, id: string): Promise<PairRequest | null> {

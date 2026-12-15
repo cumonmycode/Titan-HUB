@@ -41,7 +41,38 @@ const el = (tag, cls, text) => {
 
 // ── Не подключён ────────────────────────────────────────────────────────────
 
+// Код из 4 цифр и QR (доска Pairing): таймер кода, «Подтверждает Kai…», «Код истёк».
+let cloudExpires = null
+function renderCloud(cloud) {
+  const digits = [...$('cloud-digits').querySelectorAll('span')]
+  const code = cloud?.code || '····'
+  digits.forEach((d, i) => { d.textContent = code[i] || '·' })
+  const dim = cloud?.state === 'expired'
+  $('cloud-digits').classList.toggle('dim', dim)
+  const qr = $('cloud-qr')
+  if (cloud?.qrUrl && qr.getAttribute('src') !== cloud.qrUrl) qr.src = cloud.qrUrl
+  qr.hidden = !cloud?.qrUrl
+  qr.classList.toggle('dim', dim)
+  cloudExpires = cloud?.state === 'waiting' || cloud?.state === 'confirming' ? Date.parse(cloud.expiresAt) : null
+  tickCloud()
+  const text = {
+    confirming: cloud?.by ? `Подтверждает ${cloud.by}…` : 'Подтверждают в MafHUB…',
+    expired: 'Код истёк — новый через 3 с',
+    offline: cloud?.error || 'Нет связи с mafhub.pro — пробуем снова…',
+    done: `Готово${cloud?.by ? ` — ${cloud.by}` : ''}`,
+  }[cloud?.state] || (cloud ? '' : 'Получаем код…')
+  $('cloud-state').textContent = text
+}
+
+function tickCloud() {
+  if (!cloudExpires) { $('cloud-timer').textContent = ''; return }
+  const left = Math.max(0, Math.round((cloudExpires - Date.now()) / 1000))
+  $('cloud-timer').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+}
+setInterval(tickCloud, 1000)
+
 function renderPair(s) {
+  renderCloud(s.cloud)
   $('pair-code').textContent = s.pairCode
   $('pair-ips').textContent = s.ips.length ? s.ips.join(', ') : 'нет сети'
   $('local-error').hidden = !s.localServerError

@@ -101,3 +101,20 @@ label { display: block; color: var(--muted); font-size: 12.5px; }
   padding: 10px 18px; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.5); animation: toast 200ms ease-out; max-width: 80vw; }
 #toast.error { border-color: rgba(248,113,113,.5); color: #fecaca; }
 @keyframes toast { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* Привязка кодом из 4 цифр и QR — «Неоновый шёлк» (доска Pairing). */
+.card.cloud { display: flex; gap: 32px; align-items: center; margin-bottom: 18px;
+  background: linear-gradient(170deg, rgba(60,38,110,.62), rgba(16,10,30,.9)); border: 1px solid rgba(255,255,255,.12); }
+.cloud-text { flex: 1; min-width: 0; }
+.eyebrow { margin: 0; font-size: 13px; font-weight: 700; color: #DDD6EA; }
+.cloud-title { margin: 8px 0 6px; font-size: 30px; font-weight: 800; }
+.cloud-title em { font-style: normal; background: linear-gradient(90deg, #C4B5FD, #E879F9 55%, #F0ABFC); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.digits { display: flex; gap: 10px; align-items: center; margin-top: 16px; transition: opacity .18s; }
+.digits span { display: grid; place-items: center; width: 58px; height: 68px; border-radius: 14px; font-size: 36px; font-weight: 800;
+  background: linear-gradient(180deg, #3A2A55, #1A1228); border: 1px solid rgba(255,255,255,.25); font-variant-numeric: tabular-nums; }
+.digits b { margin-left: 10px; font-size: 15px; font-variant-numeric: tabular-nums; color: #fff; }
+.digits.dim, .qr img.dim { opacity: .35; }
+.cloud-state { min-height: 20px; margin: 12px 0 0; color: #C4B5FD; font-weight: 700; }
+.qr { margin: 0; text-align: center; }
+.qr img { width: 180px; height: 180px; padding: 10px; border-radius: 16px; background: #fff; border: 3px solid #D8B4FE; transition: opacity .18s; }
+.qr figcaption { margin-top: 8px; font-size: 13px; color: #DDD6EA; }

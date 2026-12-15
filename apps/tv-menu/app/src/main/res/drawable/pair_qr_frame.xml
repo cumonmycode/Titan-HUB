@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Рамка QR: белая подложка и сиреневое свечение. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#FFFFFF" />
+    <stroke android:width="4dp" android:color="#D8B4FE" />
+    <corners android:radius="18dp" />
+</shape>

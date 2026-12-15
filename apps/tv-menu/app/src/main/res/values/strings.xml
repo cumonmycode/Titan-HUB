@@ -19,9 +19,17 @@
     <string name="hint_legacy">Код для MafHUB: %1$s · настройки — удерживайте OK</string>
 
     <!-- Привязка -->
-    <string name="pair_title">Подключите этот экран к MafHUB</string>
+    <string name="pair_title">Привяжите экран к клубу</string>
     <string name="pair_code_label">Код экрана</string>
-    <string name="pair_steps">На телефоне откройте MafHUB → Управление → Экраны → «Подключить ТВ» и выберите этот код. Телефон и приставка должны быть в одной Wi‑Fi сети.\nНастроить вручную — удерживайте OK на пульте.</string>
+    <string name="pair_brand">MafHUB · новое устройство</string>
+    <string name="pair_qr_caption">или камерой телефона</string>
+    <string name="pair_confirming">Подтверждает %1$s…</string>
+    <string name="pair_confirming_someone">Подтверждают в MafHUB…</string>
+    <string name="pair_expired">Код истёк — новый через 3 с</string>
+    <string name="pair_offline">Нет связи с mafhub.pro — пробуем снова…</string>
+    <string name="pair_done">Готово — %1$s</string>
+    <string name="pair_lan_code">В той же Wi‑Fi: %1$s</string>
+    <string name="pair_steps">MafHUB → Управление → Экраны → «Ввести код с экрана». Наведите камеру на QR или введите код.\nНастроить вручную — удерживайте OK на пульте.</string>
 
     <!-- Настройки приставки -->
     <string name="setup_version">Экран клуба · версия %1$s</string>

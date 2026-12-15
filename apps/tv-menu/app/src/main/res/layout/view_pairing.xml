@@ -1,64 +1,137 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Приставка ещё не подключена к экрану: код для телефона и подсказка, что делать. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Приставка ещё не привязана (доска Pairing): код из 4 цифр и QR для MafHUB, таймер кода,
+     состояния «Подтверждает…», «Код истёк». Старый код для телефона в той же Wi‑Fi — внизу. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="32dp"
+    android:background="@drawable/pair_bg"
     android:visibility="gone">
 
-    <ImageView
-        android:layout_width="64dp"
-        android:layout_height="64dp"
-        android:importantForAccessibility="no"
-        android:src="@mipmap/ic_launcher" />
+    <LinearLayout
+        android:id="@+id/pair_main"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="64dp"
+        android:paddingEnd="64dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:gravity="center"
-        android:text="@string/pair_title"
-        android:textColor="@color/white"
-        android:textSize="30sp"
-        android:textStyle="bold" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="@string/pair_code_label"
-        android:textColor="@color/muted"
-        android:textSize="18sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/pair_brand"
+                android:textColor="#DDD6EA"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/pair_code"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFeatureSettings="tnum"
-        android:letterSpacing="0.18"
-        android:textColor="@color/accent"
-        android:textSize="72sp"
-        android:textStyle="bold" />
+            <TextView
+                android:id="@+id/pair_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/pair_title"
+                android:textColor="@color/white"
+                android:textSize="40sp"
+                android:textStyle="bold" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center"
-        android:lineSpacingMultiplier="1.2"
-        android:maxWidth="620dp"
-        android:text="@string/pair_steps"
-        android:textColor="@color/text"
-        android:textSize="19sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:lineSpacingMultiplier="1.25"
+                android:maxWidth="560dp"
+                android:text="@string/pair_steps"
+                android:textColor="#B9B2C9"
+                android:textSize="17sp" />
 
-    <TextView
-        android:id="@+id/pair_meta"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:textColor="@color/muted"
-        android:textSize="15sp" />
-</LinearLayout>
+            <LinearLayout
+                android:id="@+id/pair_digits"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/pair_d0" style="@style/PairDigit" />
+                <TextView android:id="@+id/pair_d1" style="@style/PairDigit" />
+                <TextView android:id="@+id/pair_d2" style="@style/PairDigit" />
+                <TextView android:id="@+id/pair_d3" style="@style/PairDigit" />
+
+                <FrameLayout
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_marginStart="8dp">
+
+                    <ImageView
+                        android:id="@+id/pair_ring"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/pair_ring" />
+
+                    <TextView
+                        android:id="@+id/pair_timer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/pair_state"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:textColor="#C4B5FD"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/pair_meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/pair_chip_bg"
+                android:paddingStart="12dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp"
+                android:textColor="#DDD6EA"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/pair_qr"
+                android:layout_width="230dp"
+                android:layout_height="230dp"
+                android:background="@drawable/pair_qr_frame"
+                android:contentDescription="@string/pair_qr_caption"
+                android:padding="12dp"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/pair_qr_caption"
+                android:textColor="#DDD6EA"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

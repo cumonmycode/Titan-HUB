@@ -37,6 +37,7 @@ import android.webkit.WebViewClient
 import android.webkit.WebViewRenderProcess
 import android.webkit.WebViewRenderProcessClient
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import org.json.JSONObject
 import java.io.IOException
@@ -82,6 +83,12 @@ class MenuActivity : Activity(), LocalServer.Listener {
     private lateinit var advertiser: Advertiser
     private lateinit var keeper: NetworkKeeper
     private val server = LocalServer(this)
+    /** Привязка кодом из 4 цифр и QR через mafhub.pro (доска Pairing). */
+    private var cloud: CloudPairing? = null
+    private var codeExpiresAt = 0L
+    private val countdown = object : Runnable {
+        override fun run() { showCountdown(); handler.postDelayed(this, 1_000L) }
+    }
     private var web: WebView? = null
     @Volatile private var cache: OfflineCache? = null
     private var mode = Mode.UNPAIRED
@@ -125,6 +132,7 @@ class MenuActivity : Activity(), LocalServer.Listener {
         // Страницу можно отладить через chrome://inspect, подключив приставку по adb.
         WebView.setWebContentsDebuggingEnabled(true)
         setContentView(buildScreen())
+        cloud = CloudPairing(prefs.deviceId, deviceModel(), "menu", cloudListener)
         hideSystemBars()
         watchNetwork()
         upkeep.scheduleWithFixedDelay(guarded("Wi‑Fi") { keeper.check() }, 0, KEEPER_SEC, TimeUnit.SECONDS)
@@ -166,12 +174,14 @@ class MenuActivity : Activity(), LocalServer.Listener {
         rotated.angle = prefs.rotation
         when (mode) {
             Mode.PAIRED -> {
+                stopCloudPairing()
                 stopDiscovery()
                 pairing.visibility = View.GONE
                 screenUrl?.let(::open)
                 startHeartbeat()
             }
             Mode.LEGACY -> {
+                stopCloudPairing()
                 stopHeartbeat()
                 startDiscovery()
                 pairing.visibility = View.GONE
@@ -188,10 +198,86 @@ class MenuActivity : Activity(), LocalServer.Listener {
     }
 
     private fun showPairing() {
-        pairing.findViewById<TextView>(R.id.pair_code).text = prefs.pairCode
-        pairing.findViewById<TextView>(R.id.pair_meta).text =
-            listOfNotNull(localIp()?.let { "IP $it" }, "Titan Menu ${BuildConfig.VERSION_NAME}").joinToString(" · ")
+        pairing.findViewById<TextView>(R.id.pair_meta).text = listOfNotNull(
+            "Android TV · ${deviceModel()}",
+            getString(R.string.pair_lan_code, prefs.pairCode),
+            localIp()?.let { "IP $it" },
+            "v${BuildConfig.VERSION_NAME}",
+        ).joinToString(" · ")
+        if (pairing.visibility != View.VISIBLE) showCode("····", 0L, null)
         pairing.visibility = View.VISIBLE
+        cloud?.start()
+        handler.removeCallbacks(countdown)
+        handler.post(countdown)
+    }
+
+    private fun stopCloudPairing() {
+        cloud?.stop()
+        handler.removeCallbacks(countdown)
+    }
+
+    private fun showCode(code: String, expiresAt: Long, qr: Bitmap?) {
+        val digits = listOf(R.id.pair_d0, R.id.pair_d1, R.id.pair_d2, R.id.pair_d3)
+        digits.forEachIndexed { i, id ->
+            pairing.findViewById<TextView>(id).apply { text = code.getOrNull(i)?.toString().orEmpty(); alpha = 1f }
+        }
+        codeExpiresAt = expiresAt
+        pairing.findViewById<ImageView>(R.id.pair_qr).apply { setImageBitmap(qr); alpha = if (qr == null) 0.25f else 1f }
+        showPairState(null)
+        showCountdown()
+    }
+
+    private fun showPairState(text: String?) {
+        pairing.findViewById<TextView>(R.id.pair_state).apply {
+            this.text = text.orEmpty()
+            visibility = if (text == null) View.GONE else View.VISIBLE
+        }
+    }
+
+    /** Таймер кода: «1:36» и тающее кольцо. */
+    private fun showCountdown() {
+        val left = ((codeExpiresAt - System.currentTimeMillis()) / 1_000L).coerceAtLeast(0L)
+        pairing.findViewById<TextView>(R.id.pair_timer).text = if (codeExpiresAt == 0L) "" else "%d:%02d".format(left / 60, left % 60)
+        pairing.findViewById<ImageView>(R.id.pair_ring).setImageLevel((left * 10_000L / CODE_TTL_SEC).toInt().coerceIn(0, 10_000))
+    }
+
+    private fun dimCode() {
+        listOf(R.id.pair_d0, R.id.pair_d1, R.id.pair_d2, R.id.pair_d3, R.id.pair_qr).forEach { pairing.findViewById<View>(it).alpha = 0.35f }
+    }
+
+    private val cloudListener = object : CloudPairing.Listener {
+        override fun onCode(code: String, expiresAtMs: Long, qr: Bitmap?) = showCode(code, expiresAtMs, qr)
+
+        override fun onConfirming(by: String?) {
+            showPairState(by?.let { getString(R.string.pair_confirming, it) } ?: getString(R.string.pair_confirming_someone))
+        }
+
+        override fun onExpired() {
+            dimCode()
+            codeExpiresAt = 0L
+            showPairState(getString(R.string.pair_expired))
+        }
+
+        override fun onOffline() = showPairState(getString(R.string.pair_offline))
+
+        override fun onScreen(host: String, secret: String) {
+            worker.execute {
+                try {
+                    val (bound, token) = HubClient.claim(host, secret, prefs.deviceId, deviceModel(), BuildConfig.VERSION_NAME)
+                    prefs.savePairing(host, bound.screenId, token, bound.name, bound.rotation)
+                    handler.post {
+                        showPairState(getString(R.string.pair_done, bound.name))
+                        handler.postDelayed({ applyMode() }, DONE_SHOW_MS)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Привязка кодом не удалась", e)
+                    handler.post {
+                        showPairState(e.message ?: getString(R.string.pair_offline))
+                        if (mode == Mode.UNPAIRED) cloud?.start()
+                    }
+                }
+            }
+        }
     }
 
     private fun startDiscovery() {
@@ -646,6 +732,7 @@ class MenuActivity : Activity(), LocalServer.Listener {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        cloud?.shutdown()
         stopHeartbeat()
         worker.shutdownNow()
         upkeep.shutdownNow()
@@ -658,6 +745,8 @@ class MenuActivity : Activity(), LocalServer.Listener {
 
     private companion object {
         const val TAG = "TitanMenu"
+        const val CODE_TTL_SEC = 120L
+        const val DONE_SHOW_MS = 2_000L
         const val RETRY_MIN_MS = 5_000L
         const val RETRY_MAX_MS = 60_000L
         const val LOAD_TIMEOUT_MS = 45_000L

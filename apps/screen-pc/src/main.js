@@ -19,6 +19,7 @@ const os = require('node:os')
 const path = require('node:path')
 const { createConfig } = require('./config')
 const hub = require('./hub')
+const { createCloudPairing } = require('./cloud-pairing')
 const { describe, ordered, resolveChosen } = require('./displays')
 const { startLocalServer, PORT } = require('./local-server')
 
@@ -252,7 +253,33 @@ async function beat() {
   pushState()
 }
 
+// Привязка кодом из 4 цифр и QR через mafhub.pro — пока компьютер ничей.
+let cloud = null
+let cloudView = null
+
+function startCloudPairing() {
+  if (config.isPaired()) return
+  if (!cloud) {
+    cloud = createCloudPairing({
+      deviceId: config.get().deviceId,
+      model: deviceModel(),
+      onChange: (view) => { cloudView = view; pushState() },
+      onScreen: async (host, secret) => {
+        await pairWith(host, secret)
+        stopCloudPairing()
+      },
+    })
+  }
+  cloud.start()
+}
+
+function stopCloudPairing() {
+  cloud?.stop()
+  cloudView = null
+}
+
 function startPaired() {
+  stopCloudPairing()
   stopPaired()
   const { host, token } = config.get()
   placeTv()
@@ -291,6 +318,7 @@ function forgetPairing(reason) {
   status.output = null
   status.outputReason = 'unpaired'
   status.lastError = reason || null
+  startCloudPairing()
   showControl()
   pushState()
   rebuildTray()
@@ -358,6 +386,7 @@ function uiState() {
   return {
     paired: config.isPaired(),
     pairCode: c.pairCode,
+    cloud: cloudView,
     ips: localIps(),
     port: PORT,
     localServerError,
@@ -563,7 +592,10 @@ function start() {
   const hidden = process.argv.includes('--hidden') && config.isPaired()
   createControl(!hidden)
   if (config.isPaired()) startPaired()
-  else placeTv()
+  else {
+    placeTv()
+    startCloudPairing()
+  }
 
   let settle = null
   const onDisplaysChanged = () => {

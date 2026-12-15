@@ -15,6 +15,7 @@ import ru.titan.tv.apps.LauncherApp
 import ru.titan.tv.apps.homeTiles
 import ru.titan.tv.home.StaffCall
 import ru.titan.tv.hub.Ad
+import ru.titan.tv.hub.CloudCode
 import ru.titan.tv.hub.HubStatus
 import ru.titan.tv.hub.Presence
 import ru.titan.tv.inputs.TvSource
@@ -42,6 +43,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** The club's ads from «Экраны» in Titan HUB, for the home screen and the screensaver. */
     val ads: StateFlow<List<Ad>> = graph.hub.ads
     val hubStatus: StateFlow<HubStatus> = graph.hub.status
+    val cloudCode: StateFlow<CloudCode?> = graph.hub.cloudCode
+
+    /** The pairing card in «Все приложения» appeared or went away. */
+    fun pairingShown(shown: Boolean) = if (shown) graph.hub.startCloudPairing() else graph.hub.stopCloudPairing()
 
     fun sendAirPlay(command: AirPlayCommand) = graph.airplay.send(command)
 

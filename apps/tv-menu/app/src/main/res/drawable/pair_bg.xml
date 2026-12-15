@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Фон экрана привязки — «Неоновый шёлк»: глубокий фиолетовый с сиреневым сиянием снизу. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:angle="315" android:startColor="#07050C" android:centerColor="#1A0B3A" android:endColor="#07050C" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:gradientRadius="900dp" android:centerX="0.75" android:centerY="1.05"
+                android:startColor="#667645F3" android:endColor="#00000000" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:gradientRadius="600dp" android:centerX="0.15" android:centerY="0.0"
+                android:startColor="#442B1260" android:endColor="#00000000" />
+        </shape>
+    </item>
+</layer-list>
