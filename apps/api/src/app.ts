@@ -15,6 +15,7 @@ import { tgRouter } from './modules/tg/tg.router.js'
 import { payRouter } from './modules/pay/pay.router.js'
 import { bookingsRouter } from './modules/bookings/bookings.router.js'
 import { siteRouter } from './modules/site/site.router.js'
+import { platformRouter } from './modules/platform/index.js'
 import { siteAdminRouter } from './modules/site/stories.js'
 import { geoRouter } from './modules/geo/geo.router.js'
 
@@ -279,6 +280,8 @@ app.route('/api/connect/manage', connectManageRouter)
 app.route('/api/connect/v1', connectPublicRouter)
 // Суперадмин-контур платформы (control-plane): bootstrap/login + управление клубами.
 app.route('/api/superadmin', superadminRouter)
+// Платформа MafHUB: заявки «Подключить клуб» с главной mafhub.pro → владельцу в Telegram.
+app.route('/api/platform', platformRouter)
 
 app.onError((err, c) => {
   // Полную ошибку логируем только на сервере; наружу — обобщённое сообщение,
