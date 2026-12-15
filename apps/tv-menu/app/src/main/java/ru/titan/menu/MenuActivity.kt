@@ -429,6 +429,10 @@ class MenuActivity : Activity(), LocalServer.Listener {
             settings.mediaPlaybackRequiresUserGesture = false
             settings.textZoom = 100 // крупный шрифт в системе ломает раскладку меню
             settings.setSupportZoom(false)
+            // Экран повёрнут (RotatedLayout), а WebView считает «видимым» прямоугольник без учёта
+            // поворота: верх и низ страницы для него за экраном, их плитки рисуются в последнюю
+            // очередь, и вверху мелькали куски низа меню. Рисуем страницу целиком всегда.
+            settings.offscreenPreRaster = true
             settings.userAgentString = "${settings.userAgentString} TitanMenu/${BuildConfig.VERSION_NAME}"
             if (cache == null) cache = OfflineCache(this@MenuActivity, settings.userAgentString)
             addJavascriptInterface(PageBridge(), "TitanMenu")

@@ -44,7 +44,10 @@ const KEYFRAMES: Record<string, string> = {
   'g-rise': keyframes('g-rise', '0%{transform:translate3d(0,0,0)}50%{transform:translate3d(2em,-62vh,0)}100%{transform:translate3d(-1em,-124vh,0)}'),
   'g-float': keyframes('g-float', '0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(1.2em,-1.8em,0) rotate(10deg)}'),
   'g-tw': keyframes('g-tw', '0%,100%{opacity:1;transform:scale(1)}50%{opacity:.15;transform:scale(.6)}'),
-  'g-sway': keyframes('g-sway', '0%{transform:rotate(-4deg)}100%{transform:rotate(4deg)}'),
+  // Не поворот: гирлянда висит у верхнего края во всю ширину, и при повороте её концы уходят
+  // за край экрана — WebView приставки (Chrome 80) тогда рисует вверху куски низа меню.
+  // Только вниз от места — за верхний край не заходит.
+  'g-sway': keyframes('g-sway', '0%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,.35em,0)}'),
   'g-spin': keyframes('g-spin', 'to{transform:rotate(360deg)}'),
   'g-bob': keyframes('g-bob', '0%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-.9em,0)}'),
   'g-pulse': keyframes('g-pulse', '0%{transform:scale(1);opacity:1}100%{transform:scale(1.07);opacity:.8}'),

@@ -37,11 +37,6 @@ class RotatedLayout(context: Context) : ViewGroup(context) {
             child.pivotX = child.measuredWidth / 2f
             child.pivotY = child.measuredHeight / 2f
             child.rotation = angle.toFloat()
-            // Повёрнутый WebView (Chrome 80 на приставке) время от времени рисует у края чужие
-            // плитки — вверху экрана мелькал низ меню. В аппаратном слое страница рисуется
-            // без поворота, а поворачивается уже готовая картинка.
-            val layer = if (angle != 0) LAYER_TYPE_HARDWARE else LAYER_TYPE_NONE
-            if (child.layerType != layer) child.setLayerType(layer, null)
         }
     }
 }

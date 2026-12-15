@@ -24,8 +24,8 @@ android {
         // 28 нарочно: с targetSdk 29+ Android не даёт приложению включить Wi‑Fi, а приставка
         // должна возвращаться в сеть сама (NetworkKeeper). APK ставится мимо Google Play.
         targetSdk = 28
-        versionCode = 14
-        versionName = "2.4.4"
+        versionCode = 15
+        versionName = "2.4.5"
     }
 
     signingConfigs {
