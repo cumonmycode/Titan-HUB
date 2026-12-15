@@ -10,7 +10,7 @@
     "icon": "./assets/images/icon.png",
     "ios": {
       "bundleIdentifier": "ru.titan.resident",
-      "buildNumber": "21",
+      "buildNumber": "22",
       "appleTeamId": "G99YH9UK8C",
       "supportsTablet": false,
       "infoPlist": {
@@ -26,7 +26,7 @@
     },
     "android": {
       "package": "ru.titan.resident",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-foreground.png",
         "monochromeImage": "./assets/images/adaptive-monochrome.png",
