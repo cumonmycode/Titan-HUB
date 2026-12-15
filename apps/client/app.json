@@ -2,7 +2,7 @@
   "expo": {
     "name": "My HUB",
     "slug": "titan-resident",
-    "version": "1.6.1",
+    "version": "1.7.0",
     "orientation": "portrait",
     "scheme": "titanresident",
     "userInterfaceStyle": "dark",
@@ -10,7 +10,7 @@
     "icon": "./assets/images/icon.png",
     "ios": {
       "bundleIdentifier": "ru.titan.resident",
-      "buildNumber": "22",
+      "buildNumber": "23",
       "appleTeamId": "G99YH9UK8C",
       "supportsTablet": false,
       "infoPlist": {
