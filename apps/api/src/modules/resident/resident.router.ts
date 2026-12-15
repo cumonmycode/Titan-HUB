@@ -25,6 +25,7 @@ import { excusedMonthKeys, recurringOwed } from '../../lib/collectionDues.js'
 import { getActiveSbpProvider, getProvider, resolveCreds } from '../pay/registry.js'
 import { getClubIntegration } from '../../lib/secrets.js'
 import type { AppEnv } from '../../types.js'
+import { registerResidentTabletLogin } from '../tablet/guests.routes.js'
 
 export const residentRouter = new Hono<AppEnv>()
 residentRouter.use('*', requireAuth)
@@ -37,6 +38,9 @@ residentRouter.use('*', async (c, next) => {
   }
   await next()
 })
+
+// Вход на планшете кабинки по QR (HUB ID 2026-12-15).
+registerResidentTabletLogin(residentRouter)
 
 const num = (v: unknown) => parseFloat(String(v ?? 0)) || 0
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

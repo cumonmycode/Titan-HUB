@@ -213,8 +213,8 @@ export class MemoryHubIdRepo implements HubIdRepo {
     return passkey
   }
 
-  async passkeysFor(accountId: string, contour: Contour) {
-    return [...this.passkeys.values()].filter((p) => p.accountId === accountId && p.contour === contour)
+  async passkeysFor(accountId: string) {
+    return [...this.passkeys.values()].filter((p) => p.accountId === accountId)
   }
 
   async passkeyByCredentialId(credentialId: string) {

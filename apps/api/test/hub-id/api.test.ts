@@ -118,7 +118,7 @@ describe('HUB ID по HTTP: вход и профиль', () => {
 })
 
 describe('HUB ID по HTTP: ключ доступа', () => {
-  it('добавление ключа и вход по нему; ключ одного контура не входит в другой', async () => {
+  it('добавление ключа и вход по нему; один ключ входит в оба контура, старый ключ mafboard.com — нет', async () => {
     const ctx = createContext()
     const app = createApp(ctx)
     const session = await confirmedAccount(ctx)
@@ -140,13 +140,30 @@ describe('HUB ID по HTTP: ключ доступа', () => {
     const reuse = await call(app, 'POST', '/v1/passkeys/login/verify', { body: { ...base, challengeId: start.json.challengeId, response: { id: 'cred-1' } } })
     assert.equal(reuse.json.error, 'ticket_expired')
 
+    // Тот же ключ (домен mafhub.pro) входит и в MafBoard — связанный домен.
     const maf = await call(app, 'POST', '/v1/passkeys/login/options', { body: { contour: 'mafboard' } })
+    assert.equal(maf.json.options.rpId, 'mafhub.pro')
     const cross = await call(app, 'POST', '/v1/passkeys/login/verify', {
       body: { contour: 'mafboard', app: 'mafboard', deviceName: '', challengeId: maf.json.challengeId, response: { id: 'cred-1' } },
     })
-    assert.equal(cross.status, 401)
+    assert.equal(cross.status, 200)
+    assert.equal(cross.json.account.id, session.account.id)
+
+    // Ключ, созданный до общего ключа на mafboard.com, входить не даёт и помечен устаревшим.
+    await ctx.repo.addPasskey({
+      accountId: session.account.id, contour: 'mafboard', rpId: 'mafboard.com', credentialId: 'old-mb', publicKey: 'x',
+      counter: 0, transports: [], name: 'Старый ключ', createdAt: new Date(),
+    })
+    const again = await call(app, 'POST', '/v1/passkeys/login/options', { body: { contour: 'mafboard' } })
+    const old = await call(app, 'POST', '/v1/passkeys/login/verify', {
+      body: { contour: 'mafboard', app: 'mafboard', deviceName: '', challengeId: again.json.challengeId, response: { id: 'old-mb' } },
+    })
+    assert.equal(old.status, 401)
+    assert.equal(old.json.error, 'passkey_outdated')
 
     const me = await call(app, 'GET', '/v1/me', { token })
+    assert.equal(me.json.hasPasskey, true)
+    assert.deepEqual(me.json.passkeys.map((p: { outdated: boolean }) => p.outdated), [false, true])
     const removed = await call(app, 'DELETE', `/v1/me/passkeys/${me.json.passkeys[0].id}`, { token })
     assert.equal(removed.status, 200)
   })

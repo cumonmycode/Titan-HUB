@@ -39,6 +39,7 @@ import { issueAccessToken, newSecret, newTicketCode, sha256, verifyAccessToken }
 
 export type HubIdErrorCode =
   | 'invalid_phone'
+  | 'passkey_outdated'
   | 'weak_password'
   | 'consent_required'
   | 'phone_taken'
@@ -66,6 +67,7 @@ const ERRORS: Record<HubIdErrorCode, { status: number; message: string }> = {
   phone_taken: { status: 409, message: 'Этот номер уже зарегистрирован — войдите или восстановите пароль' },
   bot_unavailable: { status: 503, message: 'Бот подтверждения сейчас недоступен. Попробуйте позже' },
   invalid_credentials: { status: 401, message: 'Неверный номер или пароль' },
+  passkey_outdated: { status: 401, message: 'Ключ устарел — войдите другим способом и создайте новый' },
   not_confirmed: { status: 403, message: 'Номер ещё не подтверждён — откройте бота и поделитесь номером' },
   blocked: { status: 403, message: 'Аккаунт заблокирован. Напишите владельцу' },
   app_contour_mismatch: { status: 400, message: 'Приложение не относится к этому входу' },
@@ -602,14 +604,24 @@ export class HubIdService {
     const [hubAccess, entitlements, passkeys] = await Promise.all([
       contour === 'mafhub' ? this.repo.hubAccessFor(account.id) : Promise.resolve([] as StoredHubAccess[]),
       this.repo.entitlementsFor(account.id),
-      this.repo.passkeysFor(account.id, contour),
+      this.repo.passkeysFor(account.id),
     ])
+    const rpId = this.deps.config.passkey.rpId
     return {
       account: publicAccount(account),
       contour,
       hubClubs: hubAccess.map((a) => ({ clubId: a.clubId, role: a.role })),
       features: contour === 'mafboard' ? activeFeatures(entitlements, now) : [],
-      passkeys: passkeys.map((p) => ({ id: p.id, name: p.name, createdAt: p.createdAt.toISOString(), lastUsedAt: p.lastUsedAt?.toISOString() ?? null })),
+      passkeys: passkeys.map((p) => ({
+        id: p.id,
+        name: p.name,
+        createdAt: p.createdAt.toISOString(),
+        lastUsedAt: p.lastUsedAt?.toISOString() ?? null,
+        // Старый ключ mafboard.com: показать «устарел — создайте новый».
+        outdated: p.rpId !== rpId,
+      })),
+      /** Есть рабочий ключ — предлагать «Создать ключ» не нужно. */
+      hasPasskey: passkeys.some((p) => p.rpId === rpId),
     }
   }
 
@@ -659,21 +671,21 @@ export class HubIdService {
     const account = await this.repo.accountById(accountId)
     if (!account) throw new HubIdError('not_found')
     const now = this.now()
-    const [sessions, hubAccess, entitlements, mafhubKeys, mafboardKeys, audit] = await Promise.all([
+    const [sessions, hubAccess, entitlements, keys, audit] = await Promise.all([
       this.repo.liveSessions(account.id, now),
       this.repo.hubAccessFor(account.id),
       this.repo.entitlementsFor(account.id),
-      this.repo.passkeysFor(account.id, 'mafhub'),
-      this.repo.passkeysFor(account.id, 'mafboard'),
+      this.repo.passkeysFor(account.id),
       this.repo.auditFor(account.id, 50),
     ])
+    const rpId = this.deps.config.passkey.rpId
     return {
       account: { ...publicAccount(account), status: account.status, createdAt: account.createdAt.toISOString() },
       sessions,
       hubAccess,
       entitlements,
       features: activeFeatures(entitlements, now),
-      passkeys: { mafhub: mafhubKeys.length, mafboard: mafboardKeys.length },
+      passkeys: { active: keys.filter((k) => k.rpId === rpId).length, outdated: keys.filter((k) => k.rpId !== rpId).length },
       audit,
     }
   }

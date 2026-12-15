@@ -17,9 +17,10 @@ export const config: HubIdConfig = {
   controlDatabaseUrl: 'postgres://test',
   jwtSecret: new TextEncoder().encode('hub-id-test-secret-0123456789abcdef'),
   contours: {
-    mafhub: { rpId: 'mafhub.pro', rpName: 'HUB ID', origins: ['https://mafhub.pro'], botUsername: 'tigran_ai_bot' },
-    mafboard: { rpId: 'mafboard.com', rpName: 'MafBoard', origins: ['https://mafboard.com'], botUsername: 'mafboard_test_bot' },
+    mafhub: { origins: ['https://mafhub.pro'], botUsername: 'tigran_ai_bot' },
+    mafboard: { origins: ['https://mafboard.com'], botUsername: 'mafboard_test_bot' },
   },
+  passkey: { rpId: 'mafhub.pro', rpName: 'HUB ID', origins: ['https://mafhub.pro', 'https://mafboard.com'] },
 }
 
 class MemoryChallenges implements ChallengeStore {

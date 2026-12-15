@@ -61,9 +61,12 @@ function getRedis() {
 
 export const authRouter = new Hono<AppEnv>()
 
-// Rate limiting для PIN: 5 попыток за 15 минут (по IP+userId)
+// Rate limiting для PIN: 5 попыток за 15 минут (по IP+userId).
 const PIN_MAX_ATTEMPTS = 5
 const PIN_WINDOW_SECONDS = 900
+// PIN кассы конкретного сотрудника (экран блокировки, «Кто за кассой?»): после 5 ошибок —
+// пауза 5 минут (решение владельца, HUB ID 2026-12-15). Перебор без userId — по-прежнему 15 мин.
+const PIN_USER_LOCK_SECONDS = 300
 
 // ЖЁСТКИЙ глобальный потолок для пути БЕЗ userId (перебор по всем staff/owner).
 // Этот путь сверяет один 4-значный PIN со ВСЕМИ профилями staff/owner, поэтому
@@ -174,7 +177,7 @@ const TABLET_STAFF_TTL = '15m'
 type StaffRef = { id: string; nickname: string }
 
 /** Сессия планшета зоны: один tablet-профиль на зону (переиспользуем, не плодим). */
-async function tabletSessionFor(db: Database, space: { id: string; name: string }, staff: StaffRef, clubId: string | null) {
+export async function tabletSessionFor(db: Database, space: { id: string; name: string }, staff: StaffRef, clubId: string | null) {
   const existing = await db.select().from(profiles)
     .where(and(eq(profiles.role, 'tablet'), eq(profiles.linkedSpaceId, space.id), isNull(profiles.deletedAt)))
     .limit(1)
@@ -263,9 +266,10 @@ authRouter.post('/login/pin', zValidator('json', LoginPinSchema), async (c) => {
     const failsRaw = await redis.get(key)
     const fails = parseInt(failsRaw ?? '0')
     if (fails >= PIN_MAX_ATTEMPTS) {
-      const ttl = await redis.ttl(key)
+      const ttl = Math.max(await redis.ttl(key), 0)
       return c.json({
-        error: `Слишком много попыток. Попробуйте через ${Math.ceil(ttl / 60)} мин.`,
+        error: `Слишком много попыток. Попробуйте через ${Math.max(1, Math.ceil(ttl / 60))} мин.`,
+        retryAfter: ttl,
       }, 429)
     }
 
@@ -309,7 +313,7 @@ authRouter.post('/login/pin', zValidator('json', LoginPinSchema), async (c) => {
 
     // Инкремент счётчика неудач + TTL (мягкий per-IP bucket).
     await redis.incr(key)
-    await redis.expire(key, PIN_WINDOW_SECONDS)
+    await redis.expire(key, userId ? PIN_USER_LOCK_SECONDS : PIN_WINDOW_SECONDS)
     // Для fan-out пути (без userId) дополнительно бьём ЖЁСТКИЙ глобальный счётчик —
     // это и есть реальный потолок против brute-force 4-значного PIN по всем staff.
     if (!userId) {
@@ -320,7 +324,9 @@ authRouter.post('/login/pin', zValidator('json', LoginPinSchema), async (c) => {
     return c.json({
       error: remaining > 0
         ? `Неверный PIN. Осталось попыток: ${remaining}`
-        : 'Неверный PIN. Аккаунт временно заблокирован.',
+        : userId ? 'Неверный PIN. Пауза 5 минут.' : 'Неверный PIN. Аккаунт временно заблокирован.',
+      remaining: Math.max(remaining, 0),
+      ...(remaining > 0 ? {} : { retryAfter: userId ? PIN_USER_LOCK_SECONDS : PIN_WINDOW_SECONDS }),
     }, 401)
   } finally {
     redis.disconnect()

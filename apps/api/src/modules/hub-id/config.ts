@@ -4,15 +4,13 @@ import type { Contour } from './catalog.js'
 // Настройки HUB ID. Читаются лениво: без CONTROL_DATABASE_URL или HUB_ID_JWT_SECRET
 // модуль выключен (ручки → 503), остальной API работает как раньше.
 //
-// У каждого контура свои: домен passkey (rpId), адреса страниц (origins) и бот, в котором
-// человек подтверждает номер. Пароль и запись о человеке — общие.
+// У каждого контура свой бот, в котором человек подтверждает номер. Пароль, запись о
+// человеке и passkey — общие: ключ живёт на mafhub.pro (rpId), mafboard.com подключается
+// связанным доменом (WebAuthn Related Origin Requests, файл /.well-known/webauthn).
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface ContourConfig {
-  /** Домен passkey: mafhub.pro или mafboard.com. */
-  rpId: string
-  rpName: string
-  /** Адреса страниц и приложений, которым разрешено подтверждать passkey. */
+  /** Адреса страниц контура (для связанных доменов passkey). */
   origins: string[]
   /** Бот подтверждения без «@». null — регистрация и вход через Telegram в контуре выключены. */
   botUsername: string | null
@@ -22,6 +20,16 @@ export interface HubIdConfig {
   controlDatabaseUrl: string
   jwtSecret: Uint8Array
   contours: Record<Contour, ContourConfig>
+  /** Общий passkey обоих контуров. */
+  passkey: PasskeyConfig
+}
+
+export interface PasskeyConfig {
+  /** Домен ключа — mafhub.pro. */
+  rpId: string
+  rpName: string
+  /** Адреса, с которых принимаем ключ: страницы обоих контуров и окно id.mafhub.pro. */
+  origins: string[]
 }
 
 export type HubIdConfigResult = { ok: true; config: HubIdConfig } | { ok: false; error: string }
@@ -55,24 +63,21 @@ export function readHubIdConfig(env: NodeJS.ProcessEnv = process.env): HubIdConf
   if (secret === env['JWT_SECRET'] || secret === env['MAFBOARD_JWT_SECRET']) {
     return { ok: false, error: 'HUB_ID_JWT_SECRET должен отличаться от JWT_SECRET и MAFBOARD_JWT_SECRET' }
   }
+  const mafhubOrigins = list(env['HUB_ID_MAFHUB_ORIGINS'], ['https://mafhub.pro', 'https://*.mafhub.pro'])
+  const mafboardOrigins = list(env['HUB_ID_MAFBOARD_ORIGINS'], ['https://mafboard.com', 'https://*.mafboard.com'])
   return {
     ok: true,
     config: {
       controlDatabaseUrl,
       jwtSecret: new TextEncoder().encode(secret),
       contours: {
-        mafhub: {
-          rpId: env['HUB_ID_MAFHUB_RP_ID']?.trim() || 'mafhub.pro',
-          rpName: 'HUB ID',
-          origins: list(env['HUB_ID_MAFHUB_ORIGINS'], ['https://mafhub.pro', 'https://*.mafhub.pro']),
-          botUsername: bot(env['HUB_ID_MAFHUB_BOT']) ?? 'tigran_ai_bot',
-        },
-        mafboard: {
-          rpId: env['HUB_ID_MAFBOARD_RP_ID']?.trim() || 'mafboard.com',
-          rpName: 'MafBoard',
-          origins: list(env['HUB_ID_MAFBOARD_ORIGINS'], ['https://mafboard.com', 'https://*.mafboard.com']),
-          botUsername: bot(env['HUB_ID_MAFBOARD_BOT']) ?? bot(env['MAFBOARD_BOT_USERNAME']),
-        },
+        mafhub: { origins: mafhubOrigins, botUsername: bot(env['HUB_ID_MAFHUB_BOT']) ?? 'tigran_ai_bot' },
+        mafboard: { origins: mafboardOrigins, botUsername: bot(env['HUB_ID_MAFBOARD_BOT']) ?? bot(env['MAFBOARD_BOT_USERNAME']) },
+      },
+      passkey: {
+        rpId: env['HUB_ID_PASSKEY_RP_ID']?.trim() || 'mafhub.pro',
+        rpName: 'HUB ID',
+        origins: [...new Set([...mafhubOrigins, ...mafboardOrigins])],
       },
     },
   }

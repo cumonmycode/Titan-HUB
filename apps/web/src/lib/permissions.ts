@@ -6,7 +6,7 @@
 export const DEFAULT_PERMISSIONS: Record<string, boolean> = {
   menu: true, inventory: true, supplies: true, clients: true,
   discounts: true, bonus: true, expenses: false, debtors: false,
-  staff: false, salary: false, about: true,
+  staff: false, salary: false, about: true, devices: false,
 }
 
 export const permissionOn = (permissions: Record<string, boolean> | null | undefined, key: string): boolean =>

@@ -13,10 +13,12 @@ import type { Account, HubIdRepo } from './repo.js'
 import { HubIdError, type IssuedSession, type HubIdService } from './service.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Passkey HUB ID. У каждого контура свой домен (rpId): mafhub.pro для HUB и
-// приложений клубов, mafboard.com для MafBoard и Studio — ключ одного контура в другом
-// не работает, так решил владелец. Вход — без номера: устройство само предлагает ключи
-// этого домена (discoverable credentials). Challenge одноразовый, живёт 5 минут.
+// Passkey HUB ID — один ключ на оба контура (решение владельца 2026-12-15). Домен ключа
+// (rpId) — mafhub.pro; mafboard.com подключён связанным доменом (WebAuthn Related Origin
+// Requests: https://mafhub.pro/.well-known/webauthn), приложения — через
+// webcredentials:mafhub.pro и assetlinks.json. Вход — без номера: устройство само
+// предлагает ключи (discoverable credentials). Challenge одноразовый, живёт 5 минут.
+// Старые ключи mafboard.com (до общего ключа) входить не дают: просим создать новый.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Одноразовое хранилище challenge: прод — Redis, тесты — память. */
@@ -41,7 +43,7 @@ export const simpleWebAuthn: WebAuthn = {
   verifyAuthenticationResponse,
 }
 
-const regKey = (contour: Contour, accountId: string) => `hid:pk:reg:${contour}:${accountId}`
+const regKey = (accountId: string) => `hid:pk:reg:${accountId}`
 const authKey = (challengeId: string) => `hid:pk:auth:${challengeId}`
 
 /**
@@ -78,9 +80,10 @@ export class HubIdPasskeys {
     private readonly webauthn: WebAuthn = simpleWebAuthn,
   ) {}
 
-  async registrationOptions(account: Account, contour: Contour) {
-    const rp = this.config.contours[contour]
-    const existing = await this.repo.passkeysFor(account.id, contour)
+  async registrationOptions(account: Account) {
+    const rp = this.config.passkey
+    // Старые ключи mafboard.com в исключения не идут: у них другой домен, браузер их не узнает.
+    const existing = (await this.repo.passkeysFor(account.id)).filter((p) => p.rpId === rp.rpId)
     const options = await this.webauthn.generateRegistrationOptions({
       rpName: rp.rpName,
       rpID: rp.rpId,
@@ -91,14 +94,14 @@ export class HubIdPasskeys {
       excludeCredentials: existing.map((p) => ({ id: p.credentialId, transports: p.transports as AuthenticatorTransportFuture[] })),
       authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
     })
-    await this.challenges.put(regKey(contour, account.id), options.challenge, PASSKEY_CHALLENGE_TTL_SEC)
+    await this.challenges.put(regKey(account.id), options.challenge, PASSKEY_CHALLENGE_TTL_SEC)
     return options
   }
 
   async verifyRegistration(account: Account, contour: Contour, response: unknown, name: string) {
-    const expectedChallenge = await this.challenges.take(regKey(contour, account.id))
+    const expectedChallenge = await this.challenges.take(regKey(account.id))
     if (!expectedChallenge) throw new HubIdError('ticket_expired', 'Время на добавление ключа вышло — попробуйте снова')
-    const rp = this.config.contours[contour]
+    const rp = this.config.passkey
     let verification: Awaited<ReturnType<WebAuthn['verifyRegistrationResponse']>>
     try {
       verification = await this.webauthn.verifyRegistrationResponse({
@@ -118,6 +121,7 @@ export class HubIdPasskeys {
     const stored = await this.repo.addPasskey({
       accountId: account.id,
       contour,
+      rpId: rp.rpId,
       credentialId: credential.id,
       publicKey: isoBase64URL.fromBuffer(credential.publicKey),
       counter: credential.counter,
@@ -129,9 +133,9 @@ export class HubIdPasskeys {
     return { id: stored.id, name: stored.name }
   }
 
-  /** Начало входа: challenge без номера, устройство само выберет ключ этого контура. */
+  /** Начало входа: challenge без номера, устройство само выберет ключ. Контур — куда выдать сессию. */
   async loginOptions(contour: Contour) {
-    const rp = this.config.contours[contour]
+    const rp = this.config.passkey
     const options = await this.webauthn.generateAuthenticationOptions({ rpID: rp.rpId, userVerification: 'preferred' })
     const challengeId = randomUUID()
     await this.challenges.put(authKey(challengeId), JSON.stringify({ challenge: options.challenge, contour }), PASSKEY_CHALLENGE_TTL_SEC)
@@ -147,9 +151,12 @@ export class HubIdPasskeys {
 
     const credentialId = (input.response as { id?: unknown } | null)?.id
     const passkey = typeof credentialId === 'string' ? await this.repo.passkeyByCredentialId(credentialId) : null
-    if (!passkey || passkey.contour !== input.contour) throw new HubIdError('invalid_credentials', 'Ключ не найден — войдите по паролю')
+    if (!passkey) throw new HubIdError('invalid_credentials', 'Ключ не найден — войдите по паролю')
+    const rp = this.config.passkey
+    if (passkey.rpId !== rp.rpId) {
+      throw new HubIdError('passkey_outdated', 'Этот ключ создан для mafboard.com и больше не подходит. Войдите по паролю или через Telegram и создайте ключ заново')
+    }
 
-    const rp = this.config.contours[input.contour]
     let verification: Awaited<ReturnType<WebAuthn['verifyAuthenticationResponse']>>
     try {
       verification = await this.webauthn.verifyAuthenticationResponse({

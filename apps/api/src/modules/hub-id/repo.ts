@@ -75,7 +75,10 @@ export type TicketPatch = Partial<Pick<Ticket, 'status' | 'accountId' | 'tgId' |
 export interface StoredPasskey {
   id: string
   accountId: string
+  /** Где ключ создан — для подписи в списке. Входить им можно в любом контуре. */
   contour: Contour
+  /** Домен ключа. Не совпадает с общим (mafhub.pro) — старый ключ mafboard.com, вход им не проходит. */
+  rpId: string
   credentialId: string
   /** base64url COSE-ключ. */
   publicKey: string
@@ -201,7 +204,8 @@ export interface HubIdRepo {
   liveSessions(accountId: string, now: Date): Promise<Session[]>
 
   addPasskey(input: Omit<StoredPasskey, 'id' | 'lastUsedAt'>): Promise<StoredPasskey>
-  passkeysFor(accountId: string, contour: Contour): Promise<StoredPasskey[]>
+  /** Все ключи человека, старые первыми. */
+  passkeysFor(accountId: string): Promise<StoredPasskey[]>
   passkeyByCredentialId(credentialId: string): Promise<StoredPasskey | null>
   touchPasskey(id: string, counter: number, at: Date): Promise<void>
   deletePasskey(accountId: string, id: string): Promise<boolean>

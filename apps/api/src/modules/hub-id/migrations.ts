@@ -167,6 +167,17 @@ export const HUB_ID_MIGRATIONS: readonly { id: string; sql: string }[] = [
       ALTER TABLE hub_id_accounts ADD COLUMN IF NOT EXISTS home_club_id uuid REFERENCES clubs(id) ON DELETE SET NULL;
     `,
   },
+  {
+    // Один passkey на оба контура: новые ключи создаются на mafhub.pro. Старые ключи
+    // mafboard.com остаются в списке как устаревшие — вход ими больше не проходит.
+    id: '004_hub_id_shared_passkey',
+    sql: `
+      ALTER TABLE hub_id_passkeys ADD COLUMN IF NOT EXISTS rp_id text;
+      UPDATE hub_id_passkeys SET rp_id = CASE contour WHEN 'mafboard' THEN 'mafboard.com' ELSE 'mafhub.pro' END WHERE rp_id IS NULL;
+      ALTER TABLE hub_id_passkeys ALTER COLUMN rp_id SET NOT NULL;
+      CREATE INDEX IF NOT EXISTS hub_id_passkeys_account_all ON hub_id_passkeys (account_id);
+    `,
+  },
 ]
 
 function rows<T>(res: unknown): T[] {

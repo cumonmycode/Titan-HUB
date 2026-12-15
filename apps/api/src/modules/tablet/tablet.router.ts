@@ -16,6 +16,7 @@ import { getCurrentShift } from '../shifts/shifts.service.js'
 import { computeRental, round2 } from '../../lib/money.js'
 import { clubChannelSuffix, updatesChannel } from '../../lib/realtime.js'
 import { getSharedRedis } from '../../lib/redis.js'
+import { registerTabletGuestRoutes } from './guests.routes.js'
 
 // Titan Home 2.0 — всё, что нужно экрану гостя на планшете кабинки:
 //   GET /tablet/state  — счёт зоны с итогом, посчитанным сервером, заказы на
@@ -28,6 +29,8 @@ import { getSharedRedis } from '../../lib/redis.js'
 export const tabletRouter = new Hono<AppEnv>()
 tabletRouter.use('*', requireAuth)
 tabletRouter.use('*', requireRole('tablet'))
+// Вход гостя по QR через My HUB (HUB ID 2026-12-15).
+registerTabletGuestRoutes(tabletRouter)
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const num = (v: string | null | undefined) => parseFloat(v ?? '0') || 0

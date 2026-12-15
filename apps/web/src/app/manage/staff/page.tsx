@@ -43,6 +43,7 @@ const PERMISSION_LABELS = [
   { key: 'staff',     label: 'Персонал',              icon: 'badge' },
   { key: 'salary',    label: 'Зарплата',              icon: 'savings' },
   { key: 'about',     label: 'О заведении',           icon: 'info' },
+  { key: 'devices',   label: 'Устройства',            icon: 'devices' },
 ]
 
 const ROLE_LABELS: Record<string, { label: string; color: string }> = {

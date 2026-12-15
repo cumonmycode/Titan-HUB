@@ -10,6 +10,8 @@ import { tenantContext } from './middleware/tenant.js'
 import { requireActiveSubscription } from './middleware/subscription.js'
 import { requireModule, requireAiPaid } from './middleware/module.js'
 import { clubRouter } from './modules/club/club.router.js'
+import { pairingRouter } from './modules/pairing/router.js'
+import { clubPairingRouter } from './modules/pairing/club.router.js'
 import { alertsRouter } from './modules/notifications/alerts.router.js'
 import { tgRouter } from './modules/tg/tg.router.js'
 import { payRouter } from './modules/pay/pay.router.js'
@@ -162,6 +164,8 @@ app.get('/api/health/ready', async (c) => {
 // Публичный контекст клуба (подписка/модули) — ДО энфорсмента подписки, чтобы
 // заблокированный клуб мог прочитать свой статус и показать экран продления.
 app.route('/api/club', clubRouter)
+// Привязка экранов и планшетов кодом из 4 цифр: экран ещё не знает клуб и ходит на mafhub.pro.
+app.route('/api/pairing', pairingRouter)
 
 // Приёмник вебхука Telegram (бот опросов: сбор участников). Защита — secret_token
 // Telegram; не гейтится подпиской (allowlist). Не для браузера.
@@ -250,6 +254,8 @@ app.route('/api/smart-home', smartHomeRouter)
 app.route('/api/shifts', shiftsRouter)
 app.route('/api/menu', menuRouter)
 // «Экраны»: ТВ с приложением Titan Menu — настройки из HUB, привязка, показ.
+// Привязка экрана сотрудником клуба по коду с экрана (право «Устройства»).
+app.route('/api/devices/pairing', clubPairingRouter)
 app.route('/api/screens', screensRouter)
 app.route('/api/clients', clientsRouter)
 app.route('/api/collections', collectionsRouter)

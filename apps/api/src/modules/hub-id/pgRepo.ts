@@ -137,6 +137,7 @@ function toPasskey(r: Row): StoredPasskey {
     id: String(r['id']),
     accountId: String(r['account_id']),
     contour: String(r['contour']) as Contour,
+    rpId: String(r['rp_id'] ?? ''),
     credentialId: String(r['credential_id']),
     publicKey: String(r['public_key']),
     counter: Number(r['counter'] ?? 0),
@@ -386,8 +387,8 @@ export class PgHubIdRepo implements HubIdRepo {
 
   async addPasskey(input: Parameters<HubIdRepo['addPasskey']>[0]): Promise<StoredPasskey> {
     const r = await this.one(sql`
-      INSERT INTO hub_id_passkeys (account_id, contour, credential_id, public_key, counter, transports, name, created_at)
-      VALUES (${input.accountId}::uuid, ${input.contour}, ${input.credentialId}, ${input.publicKey}, ${input.counter},
+      INSERT INTO hub_id_passkeys (account_id, contour, rp_id, credential_id, public_key, counter, transports, name, created_at)
+      VALUES (${input.accountId}::uuid, ${input.contour}, ${input.rpId}, ${input.credentialId}, ${input.publicKey}, ${input.counter},
               ${input.transports.join(',')}, ${input.name}, ${iso(input.createdAt)}::timestamptz)
       RETURNING *
     `)
@@ -395,10 +396,10 @@ export class PgHubIdRepo implements HubIdRepo {
     return toPasskey(r)
   }
 
-  async passkeysFor(accountId: string, contour: Contour): Promise<StoredPasskey[]> {
+  async passkeysFor(accountId: string): Promise<StoredPasskey[]> {
     return (
       await this.all(sql`
-        SELECT * FROM hub_id_passkeys WHERE account_id = ${accountId}::uuid AND contour = ${contour} ORDER BY created_at
+        SELECT * FROM hub_id_passkeys WHERE account_id = ${accountId}::uuid ORDER BY created_at
       `)
     ).map(toPasskey)
   }

@@ -310,7 +310,7 @@ export function createHubIdRouter(resolve: RuntimeResolver, options: HubIdRouter
   })
 
   router.post('/v1/me/passkeys/options', (c) =>
-    handle(c, async () => c.json(await c.get('rt').passkeys.registrationOptions(c.get('account'), c.get('session').contour))),
+    handle(c, async () => c.json(await c.get('rt').passkeys.registrationOptions(c.get('account')))),
   )
 
   router.post('/v1/me/passkeys', async (c) => {
