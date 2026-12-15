@@ -33,8 +33,8 @@ import type { Database } from '@titan/database'
 // На них (и служебных поддоменах) — дефолтный синглтон.
 
 // Служебные поддомены первого уровня (НЕ клубы): admin → суперадмин-контур,
-// mafboard → сервер приложения MafBoard (docs/MAFBOARD.md).
-const RESERVED_LABELS = new Set(['admin', 'mafboard'])
+// mafboard → сервер приложения MafBoard (docs/MAFBOARD.md), id → окно HUB ID (id.mafhub.pro).
+const RESERVED_LABELS = new Set(['admin', 'mafboard', 'id'])
 
 // Подписка клуба (минимум для энфорсмента доступа). paidUntil — дата окончания
 // оплаченного периода (null = бессрочно/не задана).
