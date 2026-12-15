@@ -17,9 +17,11 @@ interface PhoneStepProps {
   error: string | null;
   onSubmit: () => void;
   onBack: () => void;
+  /** Войти паролем HUB ID вместо подтверждения в боте. */
+  onHubId?: () => void;
 }
 
-export function PhoneStep({ digits, onChangeDigits, busy, error, onSubmit, onBack }: PhoneStepProps) {
+export function PhoneStep({ digits, onChangeDigits, busy, error, onSubmit, onBack, onHubId }: PhoneStepProps) {
   return (
     <OnboardingLayout
       onBack={onBack}
@@ -56,6 +58,12 @@ export function PhoneStep({ digits, onChangeDigits, busy, error, onSubmit, onBac
         </View>
       </Surface>
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {onHubId ? (
+        <Text style={[styles.hubId, !isFullNationalPhone(digits) && styles.muted]} accessibilityRole="button"
+          onPress={isFullNationalPhone(digits) && !busy ? onHubId : undefined}>
+          Войти с паролем HUB ID
+        </Text>
+      ) : null}
     </OnboardingLayout>
   );
 }
@@ -69,4 +77,6 @@ const styles = StyleSheet.create({
   sep: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', marginVertical: space.md, backgroundColor: colors.borderStrong },
   input: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '600', letterSpacing: 0.5, fontVariant: ['tabular-nums'], paddingVertical: space.md },
   error: { color: colors.red, fontSize: 13, textAlign: 'center', marginTop: space.md },
+  hubId: { color: colors.violetLight, fontSize: 15, fontWeight: '600', textAlign: 'center', marginTop: space.xl },
+  muted: { opacity: 0.4 },
 });

@@ -31,6 +31,9 @@ interface RequestOptions {
 function messageFor(status: number, data: unknown): string {
   const err = (data as { error?: unknown } | null)?.error;
   if (typeof err === 'string' && /[а-яё]/i.test(err)) return err;
+  // HUB ID отвечает { error: код, message: текст }.
+  const message = (data as { message?: unknown } | null)?.message;
+  if (typeof message === 'string' && /[а-яё]/i.test(message)) return message;
   if (status === 429) return 'Слишком много попыток. Подождите немного.';
   if (status === 403) return 'Недостаточно прав';
   if (status === 404) return 'Не найдено';

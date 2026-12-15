@@ -9,12 +9,14 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ConfirmStep, type ConfirmState } from '@/components/login/confirm-step';
 import { CAMERA_PERMISSION, IntroStep, NOTIFICATIONS_PERMISSION, PermissionStep } from '@/components/login/onboarding-steps';
+import { HubIdStep } from '@/components/login/hub-id-step';
 import { PhoneStep } from '@/components/login/phone-step';
 import { RegisterStep, type RegistrationDraft } from '@/components/login/register-step';
 import { errorText } from '@/lib/api';
 import { resetDemo } from '@/lib/demo';
 import { displayPhone, inputToBirthday, isFullNationalPhone } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
+import { hubIdExchange, hubIdLogin, hubIdOutcome } from '@/lib/hub-id';
 import {
   clearPending, loadPending, loginStatus, openTelegram, type PendingLogin, savePending, startLogin, uploadRegistrationPhoto,
 } from '@/lib/login-flow';
@@ -23,7 +25,7 @@ import { pushPermission, registerForPush } from '@/lib/push';
 import { useSession } from '@/lib/session';
 import type { LoginStart } from '@/lib/types';
 
-type Step = 'restoring' | 'intro' | 'notifications' | 'camera' | 'phone' | 'register' | 'confirm';
+type Step = 'restoring' | 'intro' | 'notifications' | 'camera' | 'phone' | 'hubid' | 'register' | 'confirm';
 
 const POLL_MS = 2000;
 const EMPTY_DRAFT: RegistrationDraft = { nickname: '', fullName: '', birthday: '', photoUri: null };
@@ -41,9 +43,9 @@ async function nextAfter(step: 'intro' | 'notifications'): Promise<Step> {
   return 'phone';
 }
 
-/** Проверка анкеты до отправки; null — всё заполнено. */
-function draftError(draft: RegistrationDraft): string | null {
-  if (!draft.photoUri) return 'Добавьте фото';
+/** Проверка анкеты до отправки; null — всё заполнено. Через HUB ID фото не обязательно. */
+function draftError(draft: RegistrationDraft, viaHubId: boolean): string | null {
+  if (!draft.photoUri && !viaHubId) return 'Добавьте фото';
   if (draft.nickname.trim().length < 2) return 'Придумайте никнейм — от 2 символов';
   if (draft.fullName.trim().length < 2) return 'Введите имя';
   const birthday = inputToBirthday(draft.birthday);
@@ -64,6 +66,10 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const polling = useRef(false);
+  const [password, setPassword] = useState('');
+  const [linkUrl, setLinkUrl] = useState<string | null>(null);
+  // Вход в HUB ID прошёл, но профиля в клубе нет — анкета отправится с этим токеном.
+  const [hubIdToken, setHubIdToken] = useState<string | null>(null);
 
   // Вход не закончен (система выгрузила приложение, пока клиент был в Telegram) — продолжаем.
   useEffect(() => {
@@ -120,11 +126,53 @@ export default function LoginScreen() {
     }
   }
 
+  async function submitHubId() {
+    if (!password || busy) return;
+    setBusy(true);
+    setError(null);
+    setLinkUrl(null);
+    try {
+      const session = await hubIdLogin(`+7${digits}`, password);
+      try {
+        const r = await hubIdExchange(session.accessToken);
+        haptic.success();
+        await signIn(r.token);
+      } catch (e) {
+        const outcome = hubIdOutcome(e);
+        if (outcome?.code === 'no_profile') { setHubIdToken(session.accessToken); go('register'); return; }
+        if (outcome?.code === 'needs_link') setLinkUrl(outcome.botUrl);
+        throw e;
+      }
+    } catch (e) {
+      haptic.error();
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitRegistration() {
-    const invalid = draftError(draft);
+    const invalid = draftError(draft, !!hubIdToken);
     if (invalid) { haptic.warning(); setError(invalid); return; }
     setBusy(true);
     setError(null);
+    if (hubIdToken) {
+      try {
+        const r = await hubIdExchange(hubIdToken, {
+          nickname: draft.nickname.trim(),
+          fullName: draft.fullName.trim(),
+          birthday: inputToBirthday(draft.birthday) as string,
+        });
+        haptic.success();
+        await signIn(r.token);
+      } catch (e) {
+        haptic.error();
+        setError(errorText(e));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const r = await startLogin(`+7${digits}`, {
         nickname: draft.nickname.trim(),
@@ -208,12 +256,17 @@ export default function LoginScreen() {
   } else if (step === 'phone') {
     content = (
       <PhoneStep digits={digits} onChangeDigits={(d) => { setDigits(d); setError(null); }} busy={busy} error={error}
-        onSubmit={() => void submitPhone()} onBack={() => go('intro')} />
+        onSubmit={() => void submitPhone()} onBack={() => go('intro')} onHubId={() => { setHubIdToken(null); setLinkUrl(null); go('hubid'); }} />
+    );
+  } else if (step === 'hubid') {
+    content = (
+      <HubIdStep digits={digits} password={password} onChangePassword={(p) => { setPassword(p); setError(null); }} busy={busy}
+        error={error} linkUrl={linkUrl} onSubmit={() => void submitHubId()} onBack={() => go('phone')} />
     );
   } else if (step === 'register') {
     content = (
       <RegisterStep draft={draft} onChange={(d) => { setDraft(d); setError(null); }} onPickPhoto={() => void pickPhoto()}
-        busy={busy} error={error} onSubmit={() => void submitRegistration()} onBack={() => go('phone')} />
+        busy={busy} error={error} onSubmit={() => void submitRegistration()} onBack={() => go(hubIdToken ? 'hubid' : 'phone')} />
     );
   } else if (step === 'confirm' && pending) {
     content = (

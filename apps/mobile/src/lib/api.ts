@@ -67,6 +67,8 @@ function errorMessage(status: number, body: unknown): string {
   if (status === 413) return 'Файл слишком большой';
   if (body && typeof body === 'object') {
     const b = body as { error?: unknown; message?: unknown };
+    // HUB ID отвечает { error: код, message: текст } — показываем текст.
+    if (typeof b.error === 'string' && /^[a-z_]+$/.test(b.error) && typeof b.message === 'string') return b.message;
     if (typeof b.error === 'string') return b.error;
     if (b.error && typeof b.error === 'object') {
       const e = b.error as { issues?: { message?: string }[]; message?: string };

@@ -5,9 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { PinDots, PinPad, type PinKey } from '@/components/pin-pad';
+import { HubIdStep } from '@/components/hub-id-step';
 import { api, ApiError } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
-import { useSession, type SessionUser } from '@/lib/session';
+import { hostOrigin, useSession, type SessionUser } from '@/lib/session';
 import { colors, space, type } from '@/lib/theme';
 
 const PIN_LENGTH = 4;
@@ -31,6 +32,11 @@ type Pending = { token: string; user: SessionUser };
 export default function LoginScreen() {
   const club = useSession((s) => s.club);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [legacy, setLegacy] = useState(false);
+  const authorized = async (p: Pending, hasPin: boolean) => {
+    if (hasPin) await useSession.getState().signIn(p.token, p.user);
+    else setPending(p);
+  };
 
   const changeClub = () => {
     Alert.alert('Сменить клуб?', `Сейчас выбран ${club?.name ?? 'клуб'} (${club?.host}).`, [
@@ -44,10 +50,17 @@ export default function LoginScreen() {
       {pending ? (
         <PinSetup pending={pending} />
       ) : (
-        <TelegramStep clubName={club?.name ?? 'MafHUB'} onAuthorized={async (p, hasPin) => {
-          if (hasPin) await useSession.getState().signIn(p.token, p.user);
-          else setPending(p);
-        }} />
+        legacy ? (
+          <View style={styles.block}>
+            <TelegramStep clubName={club?.name ?? 'MafHUB'} onAuthorized={authorized} />
+            <Pressable onPress={() => setLegacy(false)} hitSlop={12} accessibilityRole="button">
+              <Text style={[type.subhead, styles.link]}>Войти через HUB ID</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <HubIdStep clubName={club?.name ?? 'MafHUB'} hubIdPage={`${hostOrigin(club?.host ?? 'mafhub.pro')}/api/hub-id/?contour=mafhub`}
+            onEntry={(e) => authorized({ token: e.token, user: e.user }, e.hasPin)} onLegacy={() => setLegacy(true)} />
+        )
       )}
       {!pending && (
         <Pressable onPress={changeClub} hitSlop={12} accessibilityRole="button">
