@@ -49,8 +49,8 @@ if [ "${1:-}" != "--keep" ]; then
 fi
 
 # Нативный проект генерируется из app.json и плагинов (ios/ не хранится в git).
-if [ ! -f ios/TitanHUB/Info.plist ] || [ app.json -nt ios/TitanHUB/Info.plist ] \
-   || [ -n "$(find plugins -newer ios/TitanHUB/Info.plist -print -quit 2>/dev/null)" ]; then
+if [ ! -f ios/MafHUB/Info.plist ] || [ app.json -nt ios/MafHUB/Info.plist ] \
+   || [ -n "$(find plugins -newer ios/MafHUB/Info.plist -print -quit 2>/dev/null)" ]; then
   echo "› Генерирую iOS-проект"
   npx expo prebuild --platform ios
 fi
@@ -66,11 +66,11 @@ mkdir -p "$OUT"
 
 echo "› Собираю архив $VERSION ($BUILD) — это долго, лог: apps/mobile/$OUT/archive.log"
 if ! xcodebuild \
-  -workspace ios/TitanHUB.xcworkspace \
-  -scheme TitanHUB \
+  -workspace ios/MafHUB.xcworkspace \
+  -scheme MafHUB \
   -configuration Release \
   -destination "generic/platform=iOS" \
-  -archivePath "$OUT/TitanHUB.xcarchive" \
+  -archivePath "$OUT/MafHUB.xcarchive" \
   -allowProvisioningUpdates \
   "${AUTH[@]}" \
   ${DERIVED[@]+"${DERIVED[@]}"} \
@@ -96,7 +96,7 @@ PLIST
 
 echo "› Экспортирую IPA"
 if ! xcodebuild -exportArchive \
-  -archivePath "$OUT/TitanHUB.xcarchive" \
+  -archivePath "$OUT/MafHUB.xcarchive" \
   -exportPath "$OUT/ipa" \
   -exportOptionsPlist "$OUT/ExportOptions.plist" \
   -allowProvisioningUpdates \

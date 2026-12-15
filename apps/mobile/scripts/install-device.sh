@@ -31,7 +31,7 @@ if [ -z "$DEVICE" ]; then
 fi
 
 # Нативный проект генерируется из app.json и плагинов (ios/ не хранится в git).
-if [ ! -d ios ] || [ app.json -nt ios/TitanHUB/Info.plist ] || [ -n "$(find plugins -newer ios/TitanHUB/Info.plist -print -quit 2>/dev/null)" ]; then
+if [ ! -d ios ] || [ app.json -nt ios/MafHUB/Info.plist ] || [ -n "$(find plugins -newer ios/MafHUB/Info.plist -print -quit 2>/dev/null)" ]; then
   echo "› Генерирую iOS-проект"
   npx expo prebuild --platform ios
 fi
@@ -40,8 +40,8 @@ mkdir -p ios/build
 LOG=ios/build/device.log
 echo "› Собираю Release для $DEVICE (лог: apps/mobile/$LOG)"
 if ! xcodebuild \
-  -workspace ios/TitanHUB.xcworkspace \
-  -scheme TitanHUB \
+  -workspace ios/MafHUB.xcworkspace \
+  -scheme MafHUB \
   -configuration Release \
   -destination "id=$DEVICE" \
   -derivedDataPath ios/build \
@@ -55,7 +55,7 @@ if ! xcodebuild \
 fi
 
 echo "› Устанавливаю и запускаю"
-xcrun devicectl device install app --device "$DEVICE" ios/build/Build/Products/Release-iphoneos/TitanHUB.app >/dev/null
+xcrun devicectl device install app --device "$DEVICE" ios/build/Build/Products/Release-iphoneos/MafHUB.app >/dev/null
 BUNDLE_ID=$(node -p "require('./app.json').expo.ios.bundleIdentifier")
 if xcrun devicectl device process launch --device "$DEVICE" "$BUNDLE_ID" >/dev/null 2>&1; then
   echo "✓ Titan HUB установлен и запущен"
