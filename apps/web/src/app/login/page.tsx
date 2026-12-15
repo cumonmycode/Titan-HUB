@@ -7,6 +7,7 @@ import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
 import { Icon } from '@/components/Icon'
 import { TelegramLogin } from './TelegramLogin'
 import { HubIdLogin } from './HubIdLogin'
+import { SilkCard } from './HubIdChrome'
 import { PasswordLogin } from './PasswordLogin'
 
 // ─── Screen types ─────────────────────────────────────────────────────────────
@@ -78,15 +79,20 @@ export default function LoginPage() {
     return <PasskeySetupScreen pendingAuth={pendingAuth!} onDone={finishSetup} onSkip={finishSetup} />
   }
 
-  // Login screens
-  return (
-    <LoginLayout>
-      {screen === 'hubid' && (
+  // Основной вход — HUB ID в «Неоновом шёлке»; старые входы — в прежней карточке.
+  if (screen === 'hubid') {
+    return (
+      <SilkCard>
         <HubIdLogin
           onSuccess={(token, user, hasPin) => afterLogin(token, user, { needsPinSetup: !hasPin, hasPasskey: false })}
           onLegacy={() => setScreen('telegram')}
         />
-      )}
+      </SilkCard>
+    )
+  }
+
+  return (
+    <LoginLayout>
       {screen === 'telegram' && (
         <TelegramLogin
           onSuccess={(token, user, hasPin) => afterLogin(token, user, { needsPinSetup: !hasPin, hasPasskey: false })}

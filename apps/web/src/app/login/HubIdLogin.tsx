@@ -4,7 +4,7 @@
 // профиль, роль и PIN, что и при старом входе. Старые входы (Telegram, passkey, пароль) — ниже.
 import { useState } from 'react'
 import { api, ApiError } from '@/lib/api'
-import { Icon } from '@/components/Icon'
+import { HidIcon, HubMarkIcon } from './HubIdChrome'
 import { HUB_ID_PAGE_URL, hubIdApi, hubIdErrorText, isPasskeyCancel, useHubIdTelegram, type HubIdSession } from '@/lib/hubId'
 
 interface ExchangeResult {
@@ -13,17 +13,12 @@ interface ExchangeResult {
   hasPin: boolean
 }
 
-const inputStyle: React.CSSProperties = {
-  width: '100%', boxSizing: 'border-box', padding: '14px 16px', borderRadius: 14,
-  border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.05)',
-  color: '#fff', fontSize: 16, outline: 'none',
-}
+const KEY_FAIL_MS = 1800
 
-const secondaryButton: React.CSSProperties = {
-  width: '100%', padding: '13px', borderRadius: 14,
-  border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.04)',
-  color: 'rgba(255,255,255,0.8)', fontWeight: 600, fontSize: 14, cursor: 'pointer',
-  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+/** Поле с префиксом +7: десять цифр без кода страны дополняем до полного номера. */
+function fullPhone(value: string): string {
+  const digits = value.replace(/\D/g, '')
+  return digits.length === 10 ? `+7${digits}` : value.trim()
 }
 
 function deviceName(): string {
@@ -45,6 +40,8 @@ export function HubIdLogin({
   const [loading, setLoading] = useState<'password' | 'passkey' | null>(null)
   const [error, setError] = useState('')
   const [linkUrl, setLinkUrl] = useState<string | null>(null)
+  const [keyFailed, setKeyFailed] = useState(false)
+  const [shakeKey, setShakeKey] = useState(0)
   const [device] = useState(() => (typeof navigator === 'undefined' ? 'HUB в браузере' : deviceName()))
 
   async function exchange(session: HubIdSession) {
@@ -68,9 +65,10 @@ export function HubIdLogin({
     setLoading('password')
     setError('')
     try {
-      await exchange(await hubIdApi.login(phone.trim(), password, 'hub', device))
+      await exchange(await hubIdApi.login(fullPhone(phone), password, 'hub', device))
     } catch (err) {
       setError(hubIdErrorText(err))
+      setShakeKey((k) => k + 1)
     } finally {
       setLoading(null)
     }
@@ -79,87 +77,82 @@ export function HubIdLogin({
   async function passkey() {
     setLoading('passkey')
     setError('')
+    setKeyFailed(false)
     try {
       await exchange(await hubIdApi.passkey('hub', device))
     } catch (err) {
-      if (!isPasskeyCancel(err)) setError(hubIdErrorText(err))
+      if (isPasskeyCancel(err)) setError('Можно войти через Telegram')
+      else {
+        setError(hubIdErrorText(err))
+        setKeyFailed(true)
+        setTimeout(() => setKeyFailed(false), KEY_FAIL_MS)
+      }
     } finally {
       setLoading(null)
     }
   }
 
   const shownError = error || telegram.error
+  const keyLabel = loading === 'passkey' ? 'Подтвердите лицом' : keyFailed ? 'Ключ не подошёл' : 'Passkey'
+
+  if (telegram.botUrl) {
+    return (
+      <div className="hid-view hid-wait">
+        <div className="hid-pulse" aria-hidden="true"><span /><span /><span /><i><HidIcon.telegram color="#fff" size={26} /></i></div>
+        <strong>Подтвердите в Telegram</strong>
+        <p>Откройте Tai и нажмите «Войти» — касса откроется здесь сама</p>
+        <a className="hid-btn hid-tg" href={telegram.botUrl} target="_blank" rel="noreferrer"><HidIcon.telegram color="#fff" />Открыть бота</a>
+        <button type="button" className="hid-link" onClick={telegram.cancel}>Отмена</button>
+      </div>
+    )
+  }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <form onSubmit={submit} style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <p style={{ fontSize: 17, fontWeight: 700, color: 'rgba(255,255,255,0.9)', margin: '0 0 6px', textAlign: 'center' }}>
-          Вход через HUB ID
-        </p>
-        <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', margin: '0 0 22px', textAlign: 'center', lineHeight: 1.5 }}>
-          Один номер и пароль для HUB, приложений клуба и MafBoard
-        </p>
-        <input
-          style={{ ...inputStyle, marginBottom: 10 }}
-          type="tel"
-          inputMode="tel"
-          value={phone}
-          onChange={(e) => { setPhone(e.target.value); setError('') }}
-          placeholder="Телефон"
-          autoComplete="username"
-          aria-label="Телефон"
-        />
-        <input
-          style={inputStyle}
-          type="password"
-          value={password}
-          onChange={(e) => { setPassword(e.target.value); setError('') }}
-          placeholder="Пароль HUB ID"
-          autoComplete="current-password"
-          aria-label="Пароль HUB ID"
-        />
-        <button type="submit" disabled={loading !== null || !phone.trim() || !password}
-          style={{ width: '100%', marginTop: 16, padding: 16, borderRadius: 16, border: 'none', background: 'linear-gradient(135deg, #7645f3, #d946ef)', color: '#fff', fontWeight: 800, fontSize: 16, cursor: 'pointer', opacity: loading === 'password' ? 0.7 : 1 }}>
-          {loading === 'password' ? 'Входим…' : 'Войти'}
+    <div className="hid-view">
+      <h1 className="hid-h1">Вход в <em className="hid-accent">MafHUB</em></h1>
+      <p className="hid-sub">Один HUB ID для MafHUB, My HUB и MafBoard</p>
+
+      <form onSubmit={submit} key={shakeKey} className={shakeKey ? 'hid-shake' : undefined}>
+        <label className="hid-label" htmlFor="hid-phone">Номер телефона</label>
+        <div className="hid-field">
+          <HidIcon.phone /><b>+7</b>
+          <input id="hid-phone" type="tel" inputMode="tel" value={phone} placeholder="999 000-00-00" autoComplete="username webauthn"
+            onChange={(e) => { setPhone(e.target.value); setError('') }} />
+        </div>
+        <label className="hid-label" htmlFor="hid-pass">Пароль HUB ID</label>
+        <div className="hid-field">
+          <HidIcon.lock />
+          <input id="hid-pass" type="password" value={password} autoComplete="current-password"
+            onChange={(e) => { setPassword(e.target.value); setError('') }} />
+        </div>
+        <button type="submit" className="hid-btn" disabled={loading !== null || !phone.trim() || !password}>
+          <span className="hid-sheen" />
+          {loading === 'password' ? 'Входим…' : 'Продолжить →'}
         </button>
       </form>
 
+      <div className="hid-or">ИЛИ ВОЙТИ ЧЕРЕЗ</div>
+      <div className="hid-row">
+        <button type="button" className={`hid-btn hid-ghost${loading === 'passkey' ? ' wait' : ''}${keyFailed ? ' bad' : ''}`} onClick={passkey} disabled={loading !== null}>
+          <HidIcon.face />{keyLabel}
+        </button>
+        <button type="button" className="hid-btn hid-ghost" onClick={() => void telegram.start()} disabled={loading !== null || telegram.loading}>
+          <HidIcon.telegram />Telegram
+        </button>
+      </div>
+
       {shownError && (
-        <div role="alert" style={{ width: '100%', boxSizing: 'border-box', padding: '10px 14px', borderRadius: 12, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', color: '#FCA5A5', fontSize: 13, marginTop: 14, textAlign: 'center' }}>
+        <div role="alert" className="hid-msg">
           {shownError}
-          {linkUrl && (
-            <div style={{ marginTop: 8 }}>
-              <a href={linkUrl} target="_blank" rel="noreferrer" style={{ color: '#d946ef', fontWeight: 700 }}>Открыть бота и связать профиль</a>
-            </div>
-          )}
+          {linkUrl && <div style={{ marginTop: 8 }}><a href={linkUrl} target="_blank" rel="noreferrer">Открыть бота и связать профиль</a></div>}
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', marginTop: 18 }}>
-        <button type="button" style={secondaryButton} onClick={passkey} disabled={loading !== null}>
-          <Icon name="fingerprint" size={18} />
-          {loading === 'passkey' ? 'Ждём ключ…' : 'Войти с ключом доступа'}
-        </button>
-        {telegram.botUrl ? (
-          <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', textAlign: 'center', margin: 0 }}>
-            Подтвердите вход в Telegram.{' '}
-            <a href={telegram.botUrl} target="_blank" rel="noreferrer" style={{ color: '#d946ef' }}>Открыть бота</a>
-          </p>
-        ) : (
-          <button type="button" style={secondaryButton} onClick={() => void telegram.start()} disabled={loading !== null || telegram.loading}>
-            <Icon name="send" size={18} />
-            Войти через Telegram
-          </button>
-        )}
-      </div>
+      <a className="hid-link" href={HUB_ID_PAGE_URL} target="_blank" rel="noreferrer">Нет HUB ID? <b>Создать</b></a>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginTop: 18, fontSize: 13 }}>
-        <a href={HUB_ID_PAGE_URL} target="_blank" rel="noreferrer" style={{ color: 'rgba(255,255,255,0.45)' }}>
-          Регистрация и сброс пароля
-        </a>
-        <button type="button" onClick={onLegacy} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.45)', fontSize: 13, padding: 0 }}>
-          Другие способы входа
-        </button>
+      <div className="hid-foot">
+        <span><HubMarkIcon />HUB ID · mafhub.pro</span>
+        <button type="button" onClick={onLegacy}>Другие способы входа</button>
       </div>
     </div>
   )
