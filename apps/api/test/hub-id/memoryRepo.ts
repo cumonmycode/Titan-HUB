@@ -65,6 +65,7 @@ export class MemoryHubIdRepo implements HubIdRepo {
       status: input.status,
       phoneConfirmedAt: input.phoneConfirmedAt ?? null,
       consentAt: input.consentAt,
+      homeClubId: input.homeClubId ?? null,
       createdAt: input.at,
       updatedAt: input.at,
     }

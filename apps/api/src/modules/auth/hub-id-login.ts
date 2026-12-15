@@ -15,12 +15,11 @@ import { Hono, type Context } from 'hono'
 import { z } from 'zod'
 import { profiles, eq, and, isNull, sql, type Profile } from '@titan/database'
 import { signToken } from '@titan/auth'
-import { getControlDb, clubs } from '../../../../../packages/database/dist/control/index.js'
 import { clientIp } from '../../lib/clientIp.js'
 import { getSharedRedis } from '../../lib/redis.js'
 import { appLoginBlockedUntil, reloginBanMessage } from '../../lib/app-account.js'
 import { notify } from '../notifications/push.js'
-import { getHubIdLinks, getHubIdService } from '../hub-id/index.js'
+import { getHubIdLinks, getHubIdService, mainClubId } from '../hub-id/index.js'
 import { HUB_ID_LINK_START } from '../hub-id/bot.js'
 import { HubIdError } from '../hub-id/service.js'
 import { taiUsername } from '../tg/club.js'
@@ -51,17 +50,8 @@ const ExchangeSchema = z.object({
 
 const userOf = (p: Profile) => ({ id: p.id, nickname: p.nickname, role: p.role, photoUrl: p.photoUrl })
 
-// Клуб основного домена (club = null) — тот, чья БД указана в DATABASE_URL.
-let mainClubId: { value: string | null; at: number } | null = null
-const MAIN_CLUB_TTL_MS = 5 * 60_000
-
 async function controlClubId(c: Context<AppEnv>): Promise<string | null> {
-  if (c.var.club?.id) return c.var.club.id
-  if (mainClubId && Date.now() - mainClubId.at < MAIN_CLUB_TTL_MS) return mainClubId.value
-  const dbName = new URL(process.env['DATABASE_URL'] ?? 'postgres://x/none').pathname.replace(/^\//, '')
-  const [row] = await getControlDb().select({ id: clubs.id }).from(clubs).where(eq(clubs.dbName, dbName)).limit(1)
-  mainClubId = { value: row?.id ?? null, at: Date.now() }
-  return mainClubId.value
+  return c.var.club?.id ?? (await mainClubId())
 }
 
 async function throttled(key: string): Promise<boolean> {

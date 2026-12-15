@@ -300,7 +300,7 @@ export class HubIdService {
       throw new HubIdError('invalid_credentials')
     }
     if (account.status === 'blocked') throw new HubIdError('blocked')
-    if (account.status === 'pending') throw new HubIdError('not_confirmed')
+    if (account.status === 'pending' || account.status === 'unclaimed') throw new HubIdError('not_confirmed')
     return this.issueSession(account, input.contour, input.app, input.deviceName, 'password')
   }
 
@@ -355,7 +355,8 @@ export class HubIdService {
     const now = this.now()
 
     const existing = await this.repo.accountByPhoneKey(key)
-    if (existing && existing.status !== 'pending') throw new HubIdError('phone_taken')
+    // Незабранный HUB ID (завёл клуб) забирает тот, кто подтвердит номер в боте; до этого он не активен.
+    if (existing && existing.status !== 'pending' && existing.status !== 'unclaimed') throw new HubIdError('phone_taken')
     let account: Account
     try {
       account = existing
@@ -547,6 +548,13 @@ export class HubIdService {
         // не переходят хозяину номера — он дозаполнит профиль сам.
         await this.repo.audit({ accountId: byPhone.id, actor: `tg:${tg.id}`, action: 'pending_registration_dropped' }, now)
         const patch = { status: 'active' as const, phoneConfirmedAt: now, passwordHash: null, displayName: cleanName(tg.firstName) }
+        return { account: await this.attachTelegram(byPhone, tg, now, patch), created: false }
+      }
+      if (byPhone.status === 'unclaimed') {
+        // HUB ID завёл клуб по номеру — хозяин номера забирает его. Пароль, если его успели задать
+        // неподтверждённой регистрацией, не переходит: его мог оставить кто угодно.
+        await this.repo.audit({ accountId: byPhone.id, actor: `tg:${tg.id}`, action: 'claimed' }, now)
+        const patch = { status: 'active' as const, phoneConfirmedAt: now, consentAt: now, passwordHash: null }
         return { account: await this.attachTelegram(byPhone, tg, now, patch), created: false }
       }
       const status = byPhone.status === 'blocked' ? 'blocked' : 'active'

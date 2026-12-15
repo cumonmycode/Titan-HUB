@@ -4,7 +4,11 @@ import type { AppKey, ClubRole, Contour, PaymentMethod } from './catalog.js'
 // Хранилище HUB ID: интерфейс и записи. Прод — pgRepo.ts (control-БД),
 // тесты — test/hub-id/memoryRepo.ts. Сервис работает только через этот интерфейс.
 
-export type AccountStatus = 'pending' | 'active' | 'blocked'
+/**
+ * unclaimed — заведён по профилю клуба (номер ввёл персонал): без пароля и Telegram, войти нельзя,
+ * пока человек не подтвердит номер в боте (вход через Telegram или регистрация на этот номер).
+ */
+export type AccountStatus = 'pending' | 'active' | 'blocked' | 'unclaimed'
 
 export interface Account {
   id: string
@@ -19,12 +23,14 @@ export interface Account {
   status: AccountStatus
   phoneConfirmedAt: Date | null
   consentAt: Date | null
+  /** Домашний клуб: где человек зарегистрировался или где его завели первым. */
+  homeClubId: string | null
   createdAt: Date
   updatedAt: Date
 }
 
 export type AccountPatch = Partial<
-  Pick<Account, 'displayName' | 'passwordHash' | 'tgId' | 'tgUsername' | 'status' | 'phoneConfirmedAt' | 'consentAt'>
+  Pick<Account, 'displayName' | 'passwordHash' | 'tgId' | 'tgUsername' | 'status' | 'phoneConfirmedAt' | 'consentAt' | 'homeClubId'>
 >
 
 /** Как человек вошёл в этой сессии — для журнала и списка устройств. */
@@ -166,6 +172,7 @@ export interface HubIdRepo {
     tgUsername?: string | null
     phoneConfirmedAt?: Date | null
     consentAt: Date | null
+    homeClubId?: string | null
     at: Date
   }): Promise<Account>
   /** Бросает TelegramTakenError. */

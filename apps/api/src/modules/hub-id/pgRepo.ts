@@ -91,6 +91,7 @@ function toAccount(r: Row): Account {
     status: String(r['status']) as AccountStatus,
     phoneConfirmedAt: dateOrNull(r['phone_confirmed_at']),
     consentAt: dateOrNull(r['consent_at']),
+    homeClubId: str(r['home_club_id']),
     createdAt: date(r['created_at']),
     updatedAt: date(r['updated_at']),
   }
@@ -185,6 +186,7 @@ const ACCOUNT_COLUMNS: Record<keyof AccountPatch, string> = {
   status: 'status',
   phoneConfirmedAt: 'phone_confirmed_at',
   consentAt: 'consent_at',
+  homeClubId: 'home_club_id',
 }
 
 function sqlValue(value: unknown): unknown {
@@ -222,10 +224,10 @@ export class PgHubIdRepo implements HubIdRepo {
     try {
       const r = await this.one(sql`
         INSERT INTO hub_id_accounts
-          (phone, phone_key, display_name, password_hash, status, tg_id, tg_username, phone_confirmed_at, consent_at, created_at, updated_at)
+          (phone, phone_key, display_name, password_hash, status, tg_id, tg_username, phone_confirmed_at, consent_at, home_club_id, created_at, updated_at)
         VALUES (${input.phone}, ${input.phoneKey}, ${input.displayName}, ${input.passwordHash}, ${input.status},
                 ${input.tgId ?? null}, ${input.tgUsername ?? null}, ${isoOrNull(input.phoneConfirmedAt)}::timestamptz,
-                ${isoOrNull(input.consentAt)}::timestamptz, ${iso(input.at)}::timestamptz, ${iso(input.at)}::timestamptz)
+                ${isoOrNull(input.consentAt)}::timestamptz, ${input.homeClubId ?? null}::uuid, ${iso(input.at)}::timestamptz, ${iso(input.at)}::timestamptz)
         RETURNING *
       `)
       if (!r) throw new Error('[hub-id] аккаунт не создан')

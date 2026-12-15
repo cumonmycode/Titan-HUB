@@ -172,7 +172,7 @@ export class HubIdPasskeys {
     const account = await this.repo.accountById(passkey.accountId)
     if (!account) throw new HubIdError('invalid_credentials', 'Ключ не найден — войдите по паролю')
     if (account.status === 'blocked') throw new HubIdError('blocked')
-    if (account.status === 'pending') throw new HubIdError('not_confirmed')
+    if (account.status === 'pending' || account.status === 'unclaimed') throw new HubIdError('not_confirmed')
     await this.repo.touchPasskey(passkey.id, verification.authenticationInfo.newCounter, this.now())
     return this.service.issueSession(account, input.contour, input.app, input.deviceName, 'passkey')
   }

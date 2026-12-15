@@ -1,4 +1,6 @@
 import type { AppEnv } from '../../types.js'
+import { syncClubProfileToHubId } from '../hub-id/index.js'
+import { crossClubRouter } from './crossClub.router.js'
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
@@ -69,6 +71,8 @@ clientsRouter.use('*', requireAuth)
 // Все операции с клиентами — только персонал/владелец (PII, балансы, история).
 // Клиентский кошелёк (роль client) обслуживается отдельным self-эндпоинтом.
 clientsRouter.use('*', requireRole('owner', 'staff'))
+// Человек из другого клуба: поиск по номеру и добавление (до маршрутов /:id).
+clientsRouter.route('/hub-id', crossClubRouter)
 
 clientsRouter.get('/', async (c) => {
   const db = c.var.db
@@ -265,6 +269,8 @@ clientsRouter.post('/', requireRole('owner', 'staff'), zValidator('json', Create
     passwordHash,
   }).returning()
   const { pin, passwordHash: _, ...safe } = client
+  // Тот же номер в любом клубе — тот же человек: профиль сразу связывается с его HUB ID.
+  void syncClubProfileToHubId(c.var.club?.id ?? null, client.id)
   if (body.bookingId) await logBooking(db, body.bookingId, 'client', actor.sub, `Создан клиент ${client.nickname}`).catch(() => {})
 
   const newClientTier = ({ newbie: 'Новичок', guest: 'Гость', resident: 'Резидент', student: 'Студент' } as Record<string, string>)[client.clientTier ?? '']

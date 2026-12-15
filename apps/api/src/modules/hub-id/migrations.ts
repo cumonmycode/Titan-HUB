@@ -155,6 +155,18 @@ export const HUB_ID_MIGRATIONS: readonly { id: string; sql: string }[] = [
       CREATE INDEX IF NOT EXISTS hub_id_tickets_tg ON hub_id_tickets (tg_id, contour) WHERE status = 'pending';
     `,
   },
+  {
+    id: '003_hub_id_unclaimed_home_club',
+    sql: `
+      -- Сквозные клиенты: у каждого профиля клуба с номером — HUB ID. Заведённые по данным клуба
+      -- записи «незабранные» (без пароля и Telegram), человек забирает свою, подтвердив номер в боте.
+      ALTER TABLE hub_id_accounts DROP CONSTRAINT IF EXISTS hub_id_accounts_status_check;
+      ALTER TABLE hub_id_accounts ADD CONSTRAINT hub_id_accounts_status_check
+        CHECK (status IN ('pending', 'active', 'blocked', 'unclaimed'));
+      -- Домашний клуб: где человек зарегистрировался или где его завели первым.
+      ALTER TABLE hub_id_accounts ADD COLUMN IF NOT EXISTS home_club_id uuid REFERENCES clubs(id) ON DELETE SET NULL;
+    `,
+  },
 ]
 
 function rows<T>(res: unknown): T[] {

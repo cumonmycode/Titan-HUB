@@ -9,7 +9,9 @@ import { createHubIdRouter, type RateLimiter, type RuntimeResolver, type HubIdRu
 import { HubIdService } from './service.js'
 import type { Contour } from './catalog.js'
 import { HubIdLinks } from './links.js'
-import { PgPeopleDirectory } from './people.js'
+import { PgClubProfileReader, PgClubProfileSource, PgPeopleDirectory } from './people.js'
+import { HubIdCrossClub } from './crossClub.js'
+import { HubIdClubSync } from './clubSync.js'
 import { HubIdOwners } from './owner.js'
 import type { HubIdBotDeps, HubIdBotPort } from './bot.js'
 
@@ -53,6 +55,8 @@ const redisChallenges: ChallengeStore = {
 let runtime: HubIdRuntime | null = null
 let links: HubIdLinks | null = null
 let owners: HubIdOwners | null = null
+let clubSync: HubIdClubSync | null = null
+let crossClub: HubIdCrossClub | null = null
 
 const resolveRuntime: RuntimeResolver = () => {
   if (runtime) return runtime
@@ -86,6 +90,8 @@ const resolveRuntime: RuntimeResolver = () => {
     })
     owners = new HubIdOwners(repo, service, now)
     links = new HubIdLinks(repo, new PgPeopleDirectory(control, process.env['MAFBOARD_DATABASE_URL']?.trim() || null), now)
+    clubSync = new HubIdClubSync(repo, links, new PgClubProfileSource(control), now)
+    crossClub = new HubIdCrossClub(repo, links, new PgClubProfileReader(control))
     runtime = {
       service,
       passkeys: new HubIdPasskeys(service, repo, config, redisChallenges, now),
@@ -112,6 +118,12 @@ export function getHubIdLinks(): HubIdLinks | null {
   return 'error' in rt ? null : links
 }
 
+/** Человек из другого клуба: поиск по номеру и перенос в этот клуб. null — модуль выключен. */
+export function getHubIdCrossClub(): HubIdCrossClub | null {
+  const rt = resolveRuntime()
+  return 'error' in rt ? null : crossClub
+}
+
 /** Вход владельца платформы в панель по HUB ID. null — модуль выключен. */
 export function getHubIdOwners(): HubIdOwners | null {
   const rt = resolveRuntime()
@@ -136,5 +148,62 @@ export async function startHubId(): Promise<void> {
     console.log('🪪 HUB ID: таблицы готовы')
   } catch (error) {
     console.error('[hub-id] старт не удался — ручки HUB ID могут отвечать ошибкой', error)
+    return
   }
+  // Сквозные клиенты: профили всех клубов → HUB ID. Сразу после старта и дальше по расписанию
+  // (страховка для профилей, заведённых мимо HUB: бот, сайт, импорт).
+  setTimeout(() => void runClubSync(), CLUB_SYNC_FIRST_DELAY_MS)
+  setInterval(() => void runClubSync(), CLUB_SYNC_EVERY_MS)
+}
+
+const CLUB_SYNC_FIRST_DELAY_MS = 30_000
+const CLUB_SYNC_EVERY_MS = 15 * 60_000
+/** Ключ блокировки в control-БД: синхронизацию ведёт один процесс за раз. */
+const CLUB_SYNC_LOCK = 72_014_001
+
+async function runClubSync(): Promise<void> {
+  const result = readHubIdConfig()
+  if (!result.ok) return
+  resolveRuntime()
+  if (!clubSync) return
+  const control = getClubDb(result.config.controlDatabaseUrl)
+  try {
+    const [lock] = rows(await control.execute(sql`SELECT pg_try_advisory_lock(${CLUB_SYNC_LOCK}) AS ok`))
+    if (!lock?.['ok']) return
+    try {
+      const done = await clubSync.syncAll()
+      if (done.accountsCreated || done.linked) {
+        console.log(`🪪 HUB ID: новых учётных записей ${done.accountsCreated}, привязано профилей клубов ${done.linked}`)
+      }
+    } finally {
+      await control.execute(sql`SELECT pg_advisory_unlock(${CLUB_SYNC_LOCK})`)
+    }
+  } catch (error) {
+    console.error('[hub-id] синхронизация профилей клубов не удалась:', error)
+  }
+}
+
+/** Профиль клуба только что завели — сразу связываем с HUB ID (тот же номер → тот же человек). Не бросает. */
+export async function syncClubProfileToHubId(clubId: string | null, profileId: string): Promise<void> {
+  if (!getHubIdService() || !clubSync) return
+  try {
+    const id = clubId ?? (await mainClubId())
+    if (id) await clubSync.syncProfile(id, profileId)
+  } catch (error) {
+    console.error('[hub-id] профиль клуба не связался с HUB ID:', error)
+  }
+}
+
+let mainClub: { id: string | null; at: number } | null = null
+const MAIN_CLUB_TTL_MS = 5 * 60_000
+
+/** Клуб основного домена (club = null) — тот, чья база указана в DATABASE_URL. */
+export async function mainClubId(): Promise<string | null> {
+  if (mainClub && Date.now() - mainClub.at < MAIN_CLUB_TTL_MS) return mainClub.id
+  const result = readHubIdConfig()
+  if (!result.ok) return null
+  const dbName = new URL(process.env['DATABASE_URL'] ?? 'postgres://x/none').pathname.replace(/^\//, '')
+  const [row] = rows(await getClubDb(result.config.controlDatabaseUrl).execute(sql`SELECT id FROM clubs WHERE db_name = ${dbName} LIMIT 1`))
+  mainClub = { id: row ? String(row['id']) : null, at: Date.now() }
+  return mainClub.id
 }

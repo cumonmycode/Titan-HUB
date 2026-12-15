@@ -1,5 +1,7 @@
 import { getClubDb, sql, type Database } from '@titan/database'
 import { buildClubConnString } from '../../lib/clubResolver.js'
+import type { ClubProfileRow, ClubProfileSource } from './clubSync.js'
+import type { ClubProfileReader, SourceProfile } from './crossClub.js'
 import type { PeopleDirectory, PersonCandidate } from './links.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -73,6 +75,105 @@ export class PgPeopleDirectory implements PeopleDirectory {
     } catch (error) {
       console.error('[hub-id] профили MafBoard не прочитались:', error)
       return []
+    }
+  }
+}
+
+/** Профили клубов для сквозных HUB ID: клиенты, сотрудники и президенты с номером. */
+export class PgClubProfileSource implements ClubProfileSource {
+  private dbNames = new Map<string, string>()
+
+  constructor(private readonly control: Database) {}
+
+  async clubIds(): Promise<string[]> {
+    const clubs = rows(await this.control.execute(sql`SELECT id, db_name FROM clubs WHERE status = 'active' ORDER BY created_at`))
+    for (const c of clubs) this.dbNames.set(String(c['id']), String(c['db_name']))
+    return clubs.map((c) => String(c['id']))
+  }
+
+  private async clubDb(clubId: string): Promise<Database | null> {
+    if (!this.dbNames.has(clubId)) await this.clubIds()
+    const name = this.dbNames.get(clubId)
+    return name ? getClubDb(buildClubConnString(name)) : null
+  }
+
+  private toRow(clubId: string, r: Row): ClubProfileRow {
+    return {
+      clubId,
+      profileId: String(r['id']),
+      nickname: String(r['nickname'] ?? ''),
+      phone: r['phone'] == null ? null : String(r['phone']),
+      tgId: r['tg_id'] == null || r['tg_id'] === '' ? null : String(r['tg_id']),
+      role: String(r['role']),
+      isResident: Boolean(r['is_resident']),
+      createdAt: new Date(String(r['created_at'])),
+    }
+  }
+
+  async profiles(clubId: string): Promise<ClubProfileRow[]> {
+    const db = await this.clubDb(clubId)
+    if (!db) return []
+    try {
+      const found = rows(await db.execute(sql`
+        SELECT id, nickname, phone, tg_id, role::text AS role, is_resident, created_at FROM profiles
+        WHERE deleted_at IS NULL AND role::text IN ('client', 'staff', 'owner')
+          AND coalesce(phone, '') <> '' AND coalesce(registration_status, '') <> 'pending'
+      `))
+      return found.map((r) => this.toRow(clubId, r))
+    } catch (error) {
+      console.error(`[hub-id] профили клуба ${clubId} не прочитались:`, error)
+      return []
+    }
+  }
+
+  async profile(clubId: string, profileId: string): Promise<ClubProfileRow | null> {
+    const db = await this.clubDb(clubId)
+    if (!db) return null
+    const [r] = rows(await db.execute(sql`
+      SELECT id, nickname, phone, tg_id, role::text AS role, is_resident, created_at FROM profiles
+      WHERE id = ${profileId}::uuid AND deleted_at IS NULL AND coalesce(registration_status, '') <> 'pending'
+    `))
+    return r ? this.toRow(clubId, r) : null
+  }
+}
+
+/** Данные человека в другом клубе — для карточки поиска и нового профиля в этом клубе. */
+export class PgClubProfileReader implements ClubProfileReader {
+  constructor(private readonly control: Database) {}
+
+  private async club(clubId: string): Promise<Row | null> {
+    const [club] = rows(await this.control.execute(sql`SELECT name, db_name FROM clubs WHERE id = ${clubId}::uuid`))
+    return club ?? null
+  }
+
+  async clubName(clubId: string): Promise<string | null> {
+    const club = await this.club(clubId)
+    return club ? String(club['name']) : null
+  }
+
+  async read(clubId: string, profileId: string): Promise<SourceProfile | null> {
+    const club = await this.club(clubId)
+    if (!club) return null
+    try {
+      const db = getClubDb(buildClubConnString(String(club['db_name'])))
+      const [p] = rows(await db.execute(sql`
+        SELECT nickname, full_name, birthday, tg_id, tg_username,
+               coalesce(nullif(photo_url, ''), nullif(tg_photo_url, ''), nullif(gomafia_photo_url, '')) AS photo
+        FROM profiles WHERE id = ${profileId}::uuid AND deleted_at IS NULL
+      `))
+      if (!p) return null
+      const text = (v: unknown): string | null => (v == null || v === '' ? null : String(v))
+      return {
+        nickname: String(p['nickname'] ?? ''),
+        fullName: text(p['full_name']),
+        birthday: text(p['birthday']),
+        photoUrl: text(p['photo']),
+        tgId: text(p['tg_id']),
+        tgUsername: text(p['tg_username']),
+      }
+    } catch (error) {
+      console.error(`[hub-id] профиль в клубе ${String(club['name'])} не прочитался:`, error)
+      return null
     }
   }
 }
