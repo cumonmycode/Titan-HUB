@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Владелец устройства без политик: нужен только для тихой установки обновлений (AppUpdater). -->
+<device-admin>
+    <uses-policies />
+</device-admin>

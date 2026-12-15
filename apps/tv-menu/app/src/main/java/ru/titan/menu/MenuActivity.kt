@@ -137,6 +137,7 @@ class MenuActivity : Activity(), LocalServer.Listener {
         watchNetwork()
         upkeep.scheduleWithFixedDelay(guarded("Wi‑Fi") { keeper.check() }, 0, KEEPER_SEC, TimeUnit.SECONDS)
         upkeep.scheduleWithFixedDelay(guarded("часы") { syncClock() }, 0, CLOCK_SYNC_CHECK_SEC, TimeUnit.SECONDS)
+        upkeep.scheduleWithFixedDelay(guarded("обновление") { AppUpdater.check(applicationContext) }, UPDATE_FIRST_SEC, UPDATE_EVERY_SEC, TimeUnit.SECONDS)
         handler.post(clockWatch)
         handler.postDelayed(watchdog, WATCHDOG_MS)
         applyMode()
@@ -754,6 +755,8 @@ class MenuActivity : Activity(), LocalServer.Listener {
         const val KEEPER_SEC = 20L
         const val CLOCK_CHECK_MS = 15_000L
         const val CLOCK_SYNC_CHECK_SEC = 60L
+        const val UPDATE_FIRST_SEC = 90L
+        const val UPDATE_EVERY_SEC = 30 * 60L
         const val CLOCK_RESYNC_MS = 30 * 60_000L
         const val WATCHDOG_MS = 30_000L
         const val PAGE_SILENT_MS = 90_000L
