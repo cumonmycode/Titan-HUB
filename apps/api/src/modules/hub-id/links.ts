@@ -91,6 +91,37 @@ export class HubIdLinks {
     return (await this.repo.hubAccessFor(accountId)).find((a) => a.clubId === clubId)?.role ?? null
   }
 
+  /**
+   * Дозаполнение («Один HUB ID»): чей HUB ID у профиля клуба и чего ему не хватает.
+   * null — профиль ещё не связан, приложение предложит связать.
+   */
+  async upgradeStatus(kind: LinkKind, clubId: string | null, externalId: string, passkeyRpId: string) {
+    const link = await this.repo.linkByTarget(kind, clubId, externalId)
+    if (!link) return null
+    const account = await this.repo.accountById(link.accountId)
+    if (!account) return null
+    const [keys, free] = await Promise.all([this.repo.passkeysFor(account.id), this.candidates(account)])
+    return {
+      phone: !!account.phoneConfirmedAt,
+      password: !!account.passwordHash,
+      passkey: keys.some((k) => k.rpId === passkeyRpId),
+      /** Ещё не связанные свои профили в других клубах и MafBoard. */
+      unlinked: free.map((p) => ({ place: p.place, name: p.name, kind: p.kind })),
+    }
+  }
+
+  /**
+   * Человек вошёл и в клуб (старым входом), и в HUB ID — связать этот профиль клуба.
+   * Профиль должен быть его (тот же номер или Telegram): чужой не привяжем.
+   */
+  async linkSignedIn(account: Account, target: { kind: LinkKind; clubId: string | null; externalId: string }): Promise<'linked' | 'already' | 'other_account' | 'not_own'> {
+    const existing = await this.repo.linkByTarget(target.kind, target.clubId, target.externalId)
+    if (existing) return existing.accountId === account.id ? 'already' : 'other_account'
+    const own = (await this.candidates(account)).find((p) => p.kind === target.kind && p.clubId === target.clubId && p.externalId === target.externalId)
+    if (!own) return 'not_own'
+    return (await this.attach(account, own, account.id)) ? 'linked' : 'already'
+  }
+
   /** Привязанный профиль человека в клубе (или в MafBoard — clubId null). */
   async linkFor(accountId: string, kind: LinkKind, clubId: string | null): Promise<StoredLink | null> {
     return (await this.repo.linksFor(accountId)).find((l) => l.kind === kind && l.clubId === clubId) ?? null

@@ -19,7 +19,8 @@ import { clientIp } from '../../lib/clientIp.js'
 import { getSharedRedis } from '../../lib/redis.js'
 import { appLoginBlockedUntil, reloginBanMessage } from '../../lib/app-account.js'
 import { notify } from '../notifications/push.js'
-import { getHubIdLinks, getHubIdService, listAppClubs, mainClubId } from '../hub-id/index.js'
+import { getHubIdLinks, getHubIdService, hubIdPasskeyRpId, listAppClubs, mainClubId } from '../hub-id/index.js'
+import { requireAuth } from '../../middleware/auth.js'
 import { HUB_ID_LINK_START } from '../hub-id/bot.js'
 import { HubIdError } from '../hub-id/service.js'
 import { taiUsername } from '../tg/club.js'
@@ -162,6 +163,52 @@ hubIdLoginRouter.post('/exchange', async (c) => {
   } catch (error) {
     if (error instanceof HubIdError) return c.json({ error: error.message, code: error.code }, error.status as 401)
     console.error('[hub-id] обмен токена HUB ID:', error)
+    return c.json({ error: 'Что-то пошло не так. Попробуйте ещё раз', code: 'internal' }, 500)
+  }
+})
+
+// ── «Один HUB ID»: дозаполнение после старого входа (доска Upgrade) ─────────────
+// Человек вошёл по-старому (Tai, номер в приложении). Приложение спрашивает, связан ли его
+// профиль клуба с HUB ID и чего не хватает, и предлагает дозаполнить только недостающее.
+
+hubIdLoginRouter.get('/upgrade', requireAuth, async (c) => {
+  const links = getHubIdLinks()
+  const rpId = hubIdPasskeyRpId()
+  if (!links || !rpId) return c.json({ available: false })
+  const clubId = await controlClubId(c)
+  if (!clubId) return c.json({ available: false })
+  try {
+    const status = await links.upgradeStatus('club_profile', clubId, c.get('user').sub, rpId)
+    return c.json({ available: true, linked: !!status, ...(status ?? {}) })
+  } catch (error) {
+    console.error('[hub-id] статус дозаполнения:', error)
+    return c.json({ available: false })
+  }
+})
+
+const LinkSchema = z.object({ accessToken: z.string().min(16).max(4096) })
+
+// Вошёл в HUB ID (номер и пароль или Telegram) — связать с ним профиль клуба, под которым
+// приложение уже работает. Профиль должен быть его же (номер или Telegram совпадают).
+hubIdLoginRouter.post('/link', requireAuth, async (c) => {
+  const parsed = LinkSchema.safeParse(await c.req.json().catch(() => null))
+  if (!parsed.success) return c.json({ error: 'Проверьте данные', code: 'invalid_request' }, 400)
+  const service = getHubIdService()
+  const links = getHubIdLinks()
+  if (!service || !links) return c.json({ error: 'HUB ID сейчас недоступен', code: 'not_configured' }, 503)
+  try {
+    const { account } = await service.accountForAccessToken(parsed.data.accessToken, 'mafhub')
+    const clubId = await controlClubId(c)
+    if (!clubId) return c.json({ error: 'Клуб не найден в реестре MafHUB', code: 'club_unknown' }, 404)
+    const result = await links.linkSignedIn(account, { kind: 'club_profile', clubId, externalId: c.get('user').sub })
+    if (result === 'other_account') return c.json({ error: 'Этот профиль уже связан с другим HUB ID', code: 'other_account' }, 409)
+    if (result === 'not_own') {
+      return c.json({ error: 'Номер или Telegram в профиле клуба не совпадают с HUB ID — свяжите профиль в боте', code: 'not_own' }, 409)
+    }
+    return c.json({ ok: true, linked: result })
+  } catch (error) {
+    if (error instanceof HubIdError) return c.json({ error: error.message, code: error.code }, error.status as 401)
+    console.error('[hub-id] связывание профиля:', error)
     return c.json({ error: 'Что-то пошло не так. Попробуйте ещё раз', code: 'internal' }, 500)
   }
 })

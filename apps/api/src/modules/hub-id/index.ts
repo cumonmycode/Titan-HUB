@@ -113,6 +113,12 @@ export function getHubIdService(): HubIdService | null {
   return 'error' in rt ? null : rt.service
 }
 
+/** Домен общего passkey (mafhub.pro) — чтобы отличать рабочие ключи от устаревших. */
+export function hubIdPasskeyRpId(): string | null {
+  const rt = resolveRuntime()
+  return 'error' in rt ? null : rt.config.passkey.rpId
+}
+
 /** Склейка профилей (боты, ручки обмена). null — модуль выключен. */
 export function getHubIdLinks(): HubIdLinks | null {
   const rt = resolveRuntime()
