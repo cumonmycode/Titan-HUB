@@ -11,7 +11,7 @@ const HUB_ID_URL = `${API_ROOT}/hub-id/v1`
 const POLL_EVERY_MS = 2000
 
 /** Страница регистрации и восстановления пароля HUB ID. */
-export const HUB_ID_PAGE_URL = `${API_ROOT}/hub-id/?contour=mafhub`
+export const HUB_ID_PAGE_URL = `${API_ROOT}/hub-id?contour=mafhub`
 
 export type HubIdApp = 'web' | 'hub' | 'club_app'
 

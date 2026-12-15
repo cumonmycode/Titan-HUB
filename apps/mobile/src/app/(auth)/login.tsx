@@ -58,7 +58,7 @@ export default function LoginScreen() {
             </Pressable>
           </View>
         ) : (
-          <HubIdStep clubName={club?.name ?? 'MafHUB'} hubIdPage={`${hostOrigin(club?.host ?? 'mafhub.pro')}/api/hub-id/?contour=mafhub`}
+          <HubIdStep clubName={club?.name ?? 'MafHUB'} hubIdPage={`${hostOrigin(club?.host ?? 'mafhub.pro')}/api/hub-id?contour=mafhub`}
             onEntry={(e) => authorized({ token: e.token, user: e.user }, e.hasPin)} onLegacy={() => setLegacy(true)} />
         )
       )}

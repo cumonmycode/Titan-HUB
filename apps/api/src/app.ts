@@ -300,6 +300,8 @@ app.route('/api/superadmin', superadminRouter)
 app.route('/api/platform', platformRouter)
 // HUB ID — единый вход и права для HUB, приложений клубов, MafBoard и Studio. Свои таблицы
 // в control-БД и свои токены; c.var.db/club не использует, подпиской клуба не гейтится.
+// Страница HUB ID — /api/hub-id; адрес со слешем на конце (старые ссылки) ведёт туда же.
+app.get('/api/hub-id/', (c) => c.redirect(`/api/hub-id${new URL(c.req.url).search}`, 301))
 app.route('/api/hub-id', hubIdRouter)
 
 app.onError((err, c) => {

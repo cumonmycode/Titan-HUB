@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 import { api, API_URL, ApiError } from './api';
 import type { Registration } from './types';
 
-export const HUB_ID_PAGE_URL = `${API_URL}/api/hub-id/?contour=mafhub`;
+export const HUB_ID_PAGE_URL = `${API_URL}/api/hub-id?contour=mafhub`;
 
 interface HubIdSession { accessToken: string }
 interface Exchanged { token: string }
