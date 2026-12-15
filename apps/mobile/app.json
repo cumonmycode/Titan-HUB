@@ -7,7 +7,7 @@
     "scheme": "titanhub",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/titan.icon",
+      "icon": "./assets/images/mafhub-icon.png",
       "bundleIdentifier": "ru.titan.hub",
       "buildNumber": "72",
       "appleTeamId": "G99YH9UK8C",
@@ -43,9 +43,9 @@
       "package": "ru.titanpos.hub",
       "versionCode": 38,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/titan-android-foreground.png",
-        "monochromeImage": "./assets/images/titan-android-monochrome.png",
-        "backgroundColor": "#7C3AED"
+        "foregroundImage": "./assets/images/mafhub-android-foreground.png",
+        "monochromeImage": "./assets/images/mafhub-android-monochrome.png",
+        "backgroundColor": "#14081F"
       },
       "softwareKeyboardLayoutMode": "resize",
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"]
@@ -60,7 +60,7 @@
             "backgroundColor": "#000000"
           },
           "android": {
-            "image": "./assets/images/titan-splash.png",
+            "image": "./assets/images/mafhub-splash.png",
             "imageWidth": 180
           }
         }
