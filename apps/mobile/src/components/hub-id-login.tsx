@@ -14,7 +14,8 @@ import { HubSuccess, TelegramWait, type TelegramPhase } from '@/components/hub-i
 import { formatDigits, nationalDigits } from '@/components/hub-id/tokens';
 import { usePoll } from '@/components/hub-id/use-poll';
 import { api, ApiError } from '@/lib/api';
-import { hubId, linkBotUrl, type HubIdTicket } from '@/lib/hubId';
+import { createHubIdPasskey, hubId, hubIdPasskeyLogin, linkBotUrl, type HubIdTicket } from '@/lib/hubId';
+import { HubPasskey, isPasskeyCancel } from '../../modules/hub-passkey';
 import type { SessionUser } from '@/lib/session';
 
 const LOGO = require('../../assets/images/hub-id/mafhub-logo.png');
@@ -37,6 +38,7 @@ type Mode =
   | { kind: 'tg'; ticket: HubIdTicket; expiresAt: number; phase: TelegramPhase }
   | { kind: 'legacy' }
   | { kind: 'legacyWait'; start: LegacyStart; expiresAt: number; opened: boolean; phase: TelegramPhase; note: string | null }
+  | { kind: 'offer'; done: Authorized; accessToken: string }
   | { kind: 'success'; done: Authorized };
 
 interface HubIdLoginProps {
@@ -54,7 +56,7 @@ export function HubIdLogin({ clubName, hubIdPage, onAuthorized, onChangeClub }: 
   const [mode, setMode] = useState<Mode>({ kind: 'form' });
   const [digits, setDigits] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState<'password' | 'telegram' | 'legacy' | null>(null);
+  const [busy, setBusy] = useState<'password' | 'telegram' | 'legacy' | 'passkey' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
@@ -66,10 +68,44 @@ export function HubIdLogin({ clubName, hubIdPage, onAuthorized, onChangeClub }: 
     setShakeKey((k) => k + 1);
   };
 
-  /** Сессия HUB ID → токен кассы клуба, затем экран успеха. */
-  const enter = async (accessToken: string) => {
+  /**
+   * Сессия HUB ID → токен кассы клуба, затем экран успеха. Вошли без ключа, а ключа у HUB ID
+   * нет — сначала предложить «Входить по лицу».
+   */
+  const enter = async (accessToken: string, offerPasskey = true) => {
     const entry = await hubId.exchange({ accessToken });
-    setMode({ kind: 'success', done: { token: entry.token, user: entry.user, hasPin: entry.hasPin } });
+    const done = { token: entry.token, user: entry.user, hasPin: entry.hasPin };
+    const needsKey = offerPasskey && HubPasskey.available && !(await hubId.hasPasskey({ accessToken }).catch(() => true));
+    setMode(needsKey ? { kind: 'offer', done, accessToken } : { kind: 'success', done });
+  };
+
+  const passkey = async () => {
+    if (busy) return;
+    setBusy('passkey');
+    setError(null);
+    setLinkUrl(null);
+    try {
+      const session = await hubIdPasskeyLogin();
+      await enter(session.accessToken, false);
+    } catch (e) {
+      if (!isPasskeyCancel(e)) fail(e, 'Ключ не сработал — войдите по паролю или через Telegram');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const createKey = async (offer: { done: Authorized; accessToken: string }) => {
+    if (busy) return;
+    setBusy('passkey');
+    setError(null);
+    try {
+      await createHubIdPasskey({ accessToken: offer.accessToken });
+      setMode({ kind: 'success', done: offer.done });
+    } catch (e) {
+      if (!isPasskeyCancel(e)) setError(message(e, 'Не удалось создать ключ на этом устройстве'));
+    } finally {
+      setBusy(null);
+    }
   };
 
   const submit = async () => {
@@ -166,6 +202,20 @@ export function HubIdLogin({ clubName, hubIdPage, onAuthorized, onChangeClub }: 
     );
   }
 
+  if (mode.kind === 'offer') {
+    return (
+      <HubScreen hero={hero} stepKey="offer">
+        <HubTitle text="Входить" accent="по лицу" size={20} center
+          sub="Один ключ для MafHUB, My HUB и MafBoard — без пароля и кода из Telegram. Хранится в «Паролях» iCloud." />
+        <PillButton label="Создать Passkey" icon="face" loading={busy === 'passkey'} onPress={() => void createKey(mode)} />
+        <ErrorLine text={error} />
+        <View style={styles.footer}>
+          <TextLink label="Не сейчас" muted onPress={() => { setError(null); setMode({ kind: 'success', done: mode.done }); }} />
+        </View>
+      </HubScreen>
+    );
+  }
+
   if (mode.kind === 'tg') {
     return (
       <HubScreen hero={hero} stepKey="tg">
@@ -245,7 +295,12 @@ export function HubIdLogin({ clubName, hubIdPage, onAuthorized, onChangeClub }: 
       {linkUrl ? <TextLink label="Связать профиль в Telegram" onPress={() => void Linking.openURL(linkUrl)} /> : null}
       <PillButton label="Войти" arrow loading={busy === 'password'} onPress={() => void submit()} />
       <OrDivider />
-      <GlassButton label="Telegram" icon="tg" telegram loading={busy === 'telegram'} onPress={() => void telegram()} />
+      <View style={styles.row}>
+        <GlassButton label="Telegram" icon="tg" telegram flex loading={busy === 'telegram'} onPress={() => void telegram()} />
+        {HubPasskey.available ? (
+          <GlassButton label="Passkey" icon="face" flex loading={busy === 'passkey'} onPress={() => void passkey()} />
+        ) : null}
+      </View>
       <View style={styles.footer}>
         <TextLink label="Вход через Tai по-старому — тоже работает" muted onPress={() => { setError(null); setMode({ kind: 'legacy' }); }} />
         <View style={styles.row}>

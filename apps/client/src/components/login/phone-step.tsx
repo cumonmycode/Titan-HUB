@@ -15,7 +15,7 @@ interface PhoneStepProps {
   /** Номер без «+7», до 10 цифр. */
   digits: string;
   onChangeDigits: (digits: string) => void;
-  busy: 'phone' | 'telegram' | null;
+  busy: 'phone' | 'telegram' | 'passkey' | null;
   error: string | null;
   /** Профиль клуба нужно связать в боте — ссылка на него. */
   linkUrl: string | null;
@@ -24,12 +24,14 @@ interface PhoneStepProps {
   onSubmit: () => void;
   onPassword: () => void;
   onTelegram: () => void;
+  /** Вход ключом HUB ID; нет — кнопки нет (Android, старый iOS). */
+  onPasskey?: () => void;
   onOpenLink: (url: string) => void;
   onBack: () => void;
 }
 
 export function PhoneStep(props: PhoneStepProps) {
-  const { digits, onChangeDigits, busy, error, linkUrl, shakeKey, onSubmit, onPassword, onTelegram, onOpenLink, onBack } = props;
+  const { digits, onChangeDigits, busy, error, linkUrl, shakeKey, onSubmit, onPassword, onTelegram, onPasskey, onOpenLink, onBack } = props;
   const shake = useShake(shakeKey);
   return (
     <HubScreen hero={<MyHubHero />} stepKey="phone" corner={<BackCorner onBack={onBack} />}>
@@ -57,6 +59,9 @@ export function PhoneStep(props: PhoneStepProps) {
         <GlassButton label="Пароль" icon="lock" flex disabled={busy !== null} onPress={onPassword} />
         <GlassButton label="Telegram" icon="tg" telegram flex loading={busy === 'telegram'} onPress={onTelegram} />
       </ButtonPair>
+      {onPasskey ? (
+        <GlassButton label="Войти по Passkey" icon="face" loading={busy === 'passkey'} disabled={busy !== null && busy !== 'passkey'} onPress={onPasskey} />
+      ) : null}
       <Text style={styles.hint}>«Продолжить» — подтверждение у Tai в Telegram, как раньше</Text>
     </HubScreen>
   );

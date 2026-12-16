@@ -32,6 +32,8 @@ interface RequestOptions {
   body?: unknown;
   /** false — запрос без токена (вход); 401 тогда не разлогинивает. */
   auth?: boolean;
+  /** Чужой токен (HUB ID) вместо сохранённого; его 401 не разлогинивает приложение. */
+  bearer?: string;
   timeoutMs?: number;
 }
 
@@ -58,6 +60,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (opts.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (auth && token) headers.Authorization = `Bearer ${token}`;
+  if (opts.bearer) headers.Authorization = `Bearer ${opts.bearer}`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 20_000);
@@ -76,7 +79,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   }
 
   const data = await res.json().catch(() => null);
-  if (res.status === 401 && auth) {
+  if (res.status === 401 && auth && !opts.bearer) {
     // Токен истёк или отозван — возвращаемся на экран входа.
     await useSession.getState().signOut();
     throw new ApiError(401, 'Сессия истекла — войдите снова', data);

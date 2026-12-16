@@ -2,7 +2,7 @@
   "expo": {
     "name": "My HUB",
     "slug": "titan-resident",
-    "version": "1.7.1",
+    "version": "1.7.2",
     "orientation": "portrait",
     "scheme": "titanresident",
     "userInterfaceStyle": "dark",
@@ -10,7 +10,7 @@
     "icon": "./assets/images/icon.png",
     "ios": {
       "bundleIdentifier": "ru.titan.resident",
-      "buildNumber": "24",
+      "buildNumber": "25",
       "appleTeamId": "G99YH9UK8C",
       "associatedDomains": ["webcredentials:mafhub.pro"],
       "supportsTablet": false,

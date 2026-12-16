@@ -4,6 +4,8 @@
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 
+import { HubPasskey } from '../../modules/hub-passkey';
+
 import { api, API_URL, ApiError } from './api';
 import type { Registration } from './types';
 
@@ -34,6 +36,29 @@ export function hubIdPoll(t: HubIdTicket): Promise<HubIdPoll> {
 
 export function hubIdExchange(accessToken: string, register?: Registration): Promise<Exchanged> {
   return api.post<Exchanged>('/auth/hub-id/exchange', { accessToken, app: 'club_app', register }, { auth: false });
+}
+
+/** Войти ключом: вызов сервера → лицо или палец → сессия HUB ID. */
+export async function hubIdPasskeyLogin(): Promise<HubIdSession> {
+  const { challengeId, options } = await api.post<{ challengeId: string; options: unknown }>(
+    '/hub-id/v1/passkeys/login/options', { contour: 'mafhub' }, { auth: false },
+  );
+  const response = await HubPasskey.get(options);
+  return api.post<HubIdSession>('/hub-id/v1/passkeys/login/verify', {
+    challengeId, response, contour: 'mafhub', app: 'club_app', deviceName: deviceName(),
+  }, { auth: false });
+}
+
+/** Есть ли у HUB ID ключ — после входа без него предлагаем создать. */
+export async function hubIdHasPasskey(accessToken: string): Promise<boolean> {
+  return (await api.get<{ hasPasskey: boolean }>('/hub-id/v1/me', { auth: false, bearer: accessToken })).hasPasskey;
+}
+
+/** Создать Passkey HUB ID на этом устройстве (ключ один на My HUB, MafHUB и MafBoard). */
+export async function createHubIdPasskey(accessToken: string): Promise<void> {
+  const options = await api.post<unknown>('/hub-id/v1/me/passkeys/options', {}, { auth: false, bearer: accessToken });
+  const response = await HubPasskey.create(options);
+  await api.post('/hub-id/v1/me/passkeys', { response, name: deviceName() }, { auth: false, bearer: accessToken });
 }
 
 /** Чем закончился обмен: нужна анкета или согласие в боте. */

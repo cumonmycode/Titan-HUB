@@ -2,14 +2,14 @@
   "expo": {
     "name": "MafHUB",
     "slug": "titan-hub",
-    "version": "0.10.0",
+    "version": "0.10.1",
     "orientation": "default",
     "scheme": "titanhub",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/mafhub.icon",
       "bundleIdentifier": "ru.titan.hub",
-      "buildNumber": "73",
+      "buildNumber": "74",
       "appleTeamId": "G99YH9UK8C",
       "associatedDomains": ["webcredentials:mafhub.pro"],
       "supportsTablet": true,

@@ -21,7 +21,12 @@ import { useClub, type AppClub } from '@/lib/club';
 import { resetDemo } from '@/lib/demo';
 import { displayPhone, inputToBirthday, isFullNationalPhone } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { hubIdExchange, hubIdLogin, hubIdOutcome, hubIdPoll, hubIdTelegramStart, type HubIdTicket } from '@/lib/hub-id';
+import {
+  createHubIdPasskey, hubIdExchange, hubIdHasPasskey, hubIdLogin, hubIdOutcome, hubIdPasskeyLogin, hubIdPoll, hubIdTelegramStart,
+  type HubIdTicket,
+} from '@/lib/hub-id';
+import { PasskeyOfferStep } from '@/components/login/passkey-offer-step';
+import { HubPasskey, isPasskeyCancel } from '../../modules/hub-passkey';
 import {
   clearPending, loadPending, loginStatus, openTelegram, type PendingLogin, savePending, startLogin, uploadRegistrationPhoto,
 } from '@/lib/login-flow';
@@ -30,7 +35,7 @@ import { pushPermission, registerForPush } from '@/lib/push';
 import { useSession } from '@/lib/session';
 import type { LoginStart } from '@/lib/types';
 
-type Step = 'restoring' | 'intro' | 'notifications' | 'camera' | 'phone' | 'hubid' | 'tg' | 'register' | 'confirm' | 'success';
+type Step = 'restoring' | 'intro' | 'notifications' | 'camera' | 'phone' | 'hubid' | 'tg' | 'register' | 'confirm' | 'passkey' | 'success';
 
 interface TgLogin { ticket: HubIdTicket; expiresAt: number; phase: TelegramPhase }
 /** Самолётик успевает улететь, прежде чем откроется Telegram. */
@@ -82,6 +87,9 @@ export default function LoginScreen() {
   const [tgBusy, setTgBusy] = useState(false);
   // Вход удался — показываем «Привет!» и входим, когда полоса дойдёт до конца.
   const [entered, setEntered] = useState<{ token: string } | null>(null);
+  /** Сессия HUB ID для «Входить по лицу» сразу после входа без ключа. */
+  const [offerToken, setOfferToken] = useState<string | null>(null);
+  const [keyBusy, setKeyBusy] = useState(false);
   // Вход в HUB ID прошёл, но профиля в клубе нет — анкета отправится с этим токеном.
   const [hubIdToken, setHubIdToken] = useState<string | null>(null);
   // Клубы MafHUB для анкеты: регистрация уходит на сервер выбранного клуба.
@@ -173,9 +181,16 @@ export default function LoginScreen() {
   }
 
   /** Сессия HUB ID → токен приложения клуба; без профиля — анкета, без связи — ссылка на бота. */
-  async function enterHubId(accessToken: string, back: Step) {
+  async function enterHubId(accessToken: string, back: Step, offerPasskey = true) {
     try {
       const r = await hubIdExchange(accessToken);
+      const needsKey = offerPasskey && HubPasskey.available && !(await hubIdHasPasskey(accessToken).catch(() => true));
+      if (needsKey) {
+        setEntered({ token: r.token });
+        setOfferToken(accessToken);
+        go('passkey');
+        return;
+      }
       succeed(r.token);
     } catch (e) {
       const outcome = hubIdOutcome(e);
@@ -193,6 +208,36 @@ export default function LoginScreen() {
     if (r.status === 'rejected') setTg({ ...tg, phase: 'rejected' });
     else if (r.status !== 'pending') setTg({ ...tg, phase: 'expired' });
   });
+
+  async function loginWithPasskey() {
+    if (keyBusy || busy) return;
+    setKeyBusy(true);
+    setError(null);
+    setLinkUrl(null);
+    try {
+      const session = await hubIdPasskeyLogin();
+      await enterHubId(session.accessToken, 'phone', false);
+    } catch (e) {
+      if (!isPasskeyCancel(e)) failWith(errorText(e));
+    } finally {
+      setKeyBusy(false);
+    }
+  }
+
+  async function createPasskey() {
+    if (!offerToken || keyBusy) return;
+    setKeyBusy(true);
+    setError(null);
+    try {
+      await createHubIdPasskey(offerToken);
+      setOfferToken(null);
+      go('success');
+    } catch (e) {
+      if (!isPasskeyCancel(e)) setError(errorText(e));
+    } finally {
+      setKeyBusy(false);
+    }
+  }
 
   async function submitHubId() {
     if (!password || busy) return;
@@ -312,8 +357,9 @@ export default function LoginScreen() {
   } else if (step === 'phone') {
     content = (
       <PhoneStep digits={digits} onChangeDigits={(d) => { setDigits(d); setError(null); }}
-        busy={busy ? 'phone' : tgBusy ? 'telegram' : null} error={error} linkUrl={linkUrl} shakeKey={shakeKey}
+        busy={busy ? 'phone' : tgBusy ? 'telegram' : keyBusy ? 'passkey' : null} error={error} linkUrl={linkUrl} shakeKey={shakeKey}
         onSubmit={() => void submitPhone()} onBack={() => go('intro')} onTelegram={() => void startTelegram()}
+        onPasskey={HubPasskey.available ? () => void loginWithPasskey() : undefined}
         onOpenLink={(url) => void Linking.openURL(url)}
         onPassword={() => {
           if (!isFullNationalPhone(digits)) { failWith('Сначала введите номер — пароль HUB ID привязан к нему'); return; }
@@ -334,6 +380,11 @@ export default function LoginScreen() {
           onRetry={() => { setTg(null); go('phone'); void startTelegram(); }}
           onCancel={() => { setTg(null); go('phone'); }} />
       </HubScreen>
+    );
+  } else if (step === 'passkey' && entered) {
+    content = (
+      <PasskeyOfferStep busy={keyBusy} error={error} onCreate={() => void createPasskey()}
+        onSkip={() => { setOfferToken(null); go('success'); }} />
     );
   } else if (step === 'success' && entered) {
     content = (
