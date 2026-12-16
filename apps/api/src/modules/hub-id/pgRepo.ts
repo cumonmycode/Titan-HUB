@@ -17,6 +17,7 @@ import {
   type StoredAuditEntry,
   type StoredEntitlement,
   type StoredHubAccess,
+  type LegacyPasskey,
   type StoredPasskey,
   type Ticket,
   type TicketKind,
@@ -128,6 +129,16 @@ function toTicket(r: Row): Ticket {
     expiresAt: date(r['expires_at']),
     confirmedAt: dateOrNull(r['confirmed_at']),
     claimedAt: dateOrNull(r['claimed_at']),
+  }
+}
+
+/** Панель владельца хранит способы связи JSON-массивом строкой. */
+function parseTransports(raw: unknown): string[] {
+  try {
+    const list: unknown = JSON.parse(String(raw ?? '[]'))
+    return Array.isArray(list) ? list.filter((t): t is string => typeof t === 'string') : []
+  } catch {
+    return []
   }
 }
 
@@ -407,6 +418,24 @@ export class PgHubIdRepo implements HubIdRepo {
   async passkeyByCredentialId(credentialId: string): Promise<StoredPasskey | null> {
     const r = await this.one(sql`SELECT * FROM hub_id_passkeys WHERE credential_id = ${credentialId}`)
     return r ? toPasskey(r) : null
+  }
+
+  async ownerPanelPasskey(credentialId: string): Promise<LegacyPasskey | null> {
+    const r = await this.one(sql`
+      SELECT po.account_id, sp.credential_id, sp.public_key, sp.counter, sp.transports
+      FROM superadmin_passkeys sp
+      JOIN hub_id_platform_owners po ON po.superadmin_id = sp.superadmin_id
+      WHERE sp.credential_id = ${credentialId}
+      LIMIT 1
+    `)
+    if (!r) return null
+    return {
+      accountId: String(r['account_id']),
+      credentialId: String(r['credential_id']),
+      publicKey: String(r['public_key']),
+      counter: Number(r['counter'] ?? 0),
+      transports: parseTransports(r['transports']),
+    }
   }
 
   async touchPasskey(id: string, counter: number, at: Date): Promise<void> {

@@ -169,6 +169,47 @@ describe('HUB ID по HTTP: ключ доступа', () => {
   })
 })
 
+describe('HUB ID по HTTP: ключ панели владельца', () => {
+  it('ключ панели (mafhub.pro) входит в HUB ID и при первом входе переносится в него', async () => {
+    const ctx = createContext()
+    const app = createApp(ctx)
+    const session = await confirmedAccount(ctx)
+    await ctx.repo.bindPlatformOwner(session.account.id, 'sa-1', new Date())
+    ctx.repo.ownerPanelKeys.push({ superadminId: 'sa-1', credentialId: 'panel-key', publicKey: 'x', counter: 0, transports: ['internal'] })
+
+    const start = await call(app, 'POST', '/v1/passkeys/login/options', { body: { contour: 'mafboard' } })
+    const signed = await call(app, 'POST', '/v1/passkeys/login/verify', {
+      body: { contour: 'mafboard', app: 'mafboard', deviceName: '', challengeId: start.json.challengeId, response: { id: 'panel-key' } },
+    })
+    assert.equal(signed.status, 200)
+    assert.equal(signed.json.account.id, session.account.id)
+    const adopted = [...ctx.repo.passkeys.values()]
+    assert.equal(adopted.length, 1)
+    assert.equal(adopted[0]?.credentialId, 'panel-key')
+    assert.equal(adopted[0]?.rpId, 'mafhub.pro')
+    assert.equal(adopted[0]?.counter, 7)
+
+    // Второй вход тем же ключом — уже как ключ HUB ID, без второй копии.
+    const again = await call(app, 'POST', '/v1/passkeys/login/options', { body: { contour: 'mafhub' } })
+    const second = await call(app, 'POST', '/v1/passkeys/login/verify', { body: { ...base, challengeId: again.json.challengeId, response: { id: 'panel-key' } } })
+    assert.equal(second.status, 200)
+    assert.equal(ctx.repo.passkeys.size, 1)
+  })
+
+  it('чужой ключ без привязки владельца — понятная ошибка, ничего не переносится', async () => {
+    const ctx = createContext()
+    const app = createApp(ctx)
+    ctx.repo.ownerPanelKeys.push({ superadminId: 'sa-unbound', credentialId: 'panel-key', publicKey: 'x', counter: 0, transports: [] })
+    const start = await call(app, 'POST', '/v1/passkeys/login/options', { body: { contour: 'mafboard' } })
+    const res = await call(app, 'POST', '/v1/passkeys/login/verify', {
+      body: { contour: 'mafboard', app: 'mafboard', deviceName: '', challengeId: start.json.challengeId, response: { id: 'panel-key' } },
+    })
+    assert.equal(res.status, 401)
+    assert.match(res.json.message ?? res.json.error_description ?? JSON.stringify(res.json), /не от HUB ID/)
+    assert.equal(ctx.repo.passkeys.size, 0)
+  })
+})
+
 describe('HUB ID по HTTP: панель владельца', () => {
   it('без токена владельца — 401', async () => {
     const res = await call(createApp(createContext()), 'GET', '/v1/admin/accounts')

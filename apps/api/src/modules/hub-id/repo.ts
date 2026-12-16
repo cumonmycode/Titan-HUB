@@ -72,6 +72,15 @@ export interface Ticket {
 
 export type TicketPatch = Partial<Pick<Ticket, 'status' | 'accountId' | 'tgId' | 'confirmedAt' | 'claimedAt'>>
 
+/** Ключ из другой системы входа, ещё не перенесённый в HUB ID. */
+export interface LegacyPasskey {
+  accountId: string
+  credentialId: string
+  publicKey: string
+  counter: number
+  transports: string[]
+}
+
 export interface StoredPasskey {
   id: string
   accountId: string
@@ -207,6 +216,11 @@ export interface HubIdRepo {
   /** Все ключи человека, старые первыми. */
   passkeysFor(accountId: string): Promise<StoredPasskey[]>
   passkeyByCredentialId(credentialId: string): Promise<StoredPasskey | null>
+  /**
+   * Ключ панели владельца (superadmin_passkeys, тот же домен mafhub.pro) того суперадмина,
+   * к которому привязан HUB ID. Им входят и в HUB ID: при первом входе ключ переносится в HUB ID.
+   */
+  ownerPanelPasskey(credentialId: string): Promise<LegacyPasskey | null>
   touchPasskey(id: string, counter: number, at: Date): Promise<void>
   deletePasskey(accountId: string, id: string): Promise<boolean>
 

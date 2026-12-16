@@ -9,7 +9,7 @@ import type { AuthenticatorTransportFuture } from '@simplewebauthn/server'
 import { isoBase64URL, isoUint8Array } from '@simplewebauthn/server/helpers'
 import type { AppKey, Contour } from './catalog.js'
 import { PASSKEY_CHALLENGE_TTL_SEC, type HubIdConfig } from './config.js'
-import type { Account, HubIdRepo } from './repo.js'
+import type { Account, HubIdRepo, StoredPasskey } from './repo.js'
 import { HubIdError, type IssuedSession, type HubIdService } from './service.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -42,6 +42,8 @@ export const simpleWebAuthn: WebAuthn = {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 }
+
+const NOT_HUB_ID_KEY = 'Этот ключ не от HUB ID. Войдите по паролю или через Telegram — и создайте Passkey в профиле'
 
 const regKey = (accountId: string) => `hid:pk:reg:${accountId}`
 const authKey = (challengeId: string) => `hid:pk:auth:${challengeId}`
@@ -150,9 +152,10 @@ export class HubIdPasskeys {
     if (saved.contour !== input.contour) throw new HubIdError('invalid_credentials', 'Ключ не подходит')
 
     const credentialId = (input.response as { id?: unknown } | null)?.id
-    const passkey = typeof credentialId === 'string' ? await this.repo.passkeyByCredentialId(credentialId) : null
-    if (!passkey) throw new HubIdError('invalid_credentials', 'Ключ не найден — войдите по паролю')
+    if (typeof credentialId !== 'string') throw new HubIdError('invalid_credentials', NOT_HUB_ID_KEY)
     const rp = this.config.passkey
+    const passkey = (await this.repo.passkeyByCredentialId(credentialId)) ?? (await this.importOwnerPanelKey(credentialId, input.contour))
+    if (!passkey) throw new HubIdError('invalid_credentials', NOT_HUB_ID_KEY)
     if (passkey.rpId !== rp.rpId) {
       throw new HubIdError('passkey_outdated', 'Этот ключ создан для mafboard.com и больше не подходит. Войдите по паролю или через Telegram и создайте ключ заново')
     }
@@ -175,13 +178,32 @@ export class HubIdPasskeys {
       throw new HubIdError('invalid_credentials', 'Ключ не прошёл проверку')
     }
     if (!verification.verified) throw new HubIdError('invalid_credentials', 'Ключ не прошёл проверку')
+    // Ключ панели владельца подписал вход — теперь он и ключ HUB ID (дальше находится сразу).
+    const storedId = passkey.id ?? (await this.adoptOwnerPanelKey(passkey, input.contour)).id
 
     const account = await this.repo.accountById(passkey.accountId)
     if (!account) throw new HubIdError('invalid_credentials', 'Ключ не найден — войдите по паролю')
     if (account.status === 'blocked') throw new HubIdError('blocked')
     if (account.status === 'pending' || account.status === 'unclaimed') throw new HubIdError('not_confirmed')
-    await this.repo.touchPasskey(passkey.id, verification.authenticationInfo.newCounter, this.now())
+    await this.repo.touchPasskey(storedId, verification.authenticationInfo.newCounter, this.now())
     return this.service.issueSession(account, input.contour, input.app, input.deviceName, 'passkey')
+  }
+
+  /**
+   * Ключ панели владельца (тот же домен mafhub.pro) — кандидат в ключи HUB ID. Без id: в HUB ID
+   * он появится, только если подпись пройдёт проверку.
+   */
+  private async importOwnerPanelKey(credentialId: string, contour: Contour): Promise<(Omit<StoredPasskey, 'id'> & { id: string | null }) | null> {
+    const legacy = await this.repo.ownerPanelPasskey(credentialId)
+    if (!legacy) return null
+    return { ...legacy, id: null, contour, rpId: this.config.passkey.rpId, name: 'Ключ панели владельца', createdAt: this.now(), lastUsedAt: null }
+  }
+
+  private async adoptOwnerPanelKey(candidate: Omit<StoredPasskey, 'id'>, contour: Contour): Promise<StoredPasskey> {
+    const { lastUsedAt: _unused, ...fresh } = candidate
+    const stored = await this.repo.addPasskey(fresh)
+    await this.repo.audit({ accountId: stored.accountId, actor: stored.accountId, action: 'passkey_added', details: { contour, from: 'owner_panel' } }, this.now())
+    return stored
   }
 
   async remove(account: Account, passkeyId: string): Promise<void> {

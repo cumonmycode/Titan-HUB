@@ -14,6 +14,7 @@ import {
   type StoredAuditEntry,
   type StoredEntitlement,
   type StoredHubAccess,
+  type LegacyPasskey,
   type StoredPasskey,
   type Ticket,
   type TicketPatch,
@@ -219,6 +220,17 @@ export class MemoryHubIdRepo implements HubIdRepo {
 
   async passkeyByCredentialId(credentialId: string) {
     return [...this.passkeys.values()].find((p) => p.credentialId === credentialId) ?? null
+  }
+
+  /** Ключи панели владельца: superadminId → ключ (как superadmin_passkeys). */
+  ownerPanelKeys: Array<Omit<LegacyPasskey, 'accountId'> & { superadminId: string }> = []
+
+  async ownerPanelPasskey(credentialId: string): Promise<LegacyPasskey | null> {
+    const key = this.ownerPanelKeys.find((k) => k.credentialId === credentialId)
+    const owner = key ? this.owners.find((o) => o.superadminId === key.superadminId) : undefined
+    if (!key || !owner) return null
+    const { superadminId: _superadmin, ...rest } = key
+    return { ...rest, accountId: owner.accountId }
   }
 
   async touchPasskey(id: string, counter: number, at: Date) {
