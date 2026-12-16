@@ -5,6 +5,8 @@ import { requireOptionalNativeModule } from 'expo';
 export type LockTaskState = 'none' | 'locked' | 'pinned';
 export type Orientation = 'landscape' | 'portrait' | 'auto';
 export type SettingsKind = 'settings' | 'wifi' | 'home';
+/** Итог проверки обновления: нет сети, уже последняя, ставится, не вышло. */
+export type UpdateCheck = 'offline' | 'current' | 'installing' | 'failed' | 'failed-recently' | 'unavailable';
 
 export interface KioskStatus {
   isDeviceOwner: boolean;
@@ -25,6 +27,7 @@ interface NativeKiosk {
   setOrientation(mode: Orientation): Promise<void>;
   openSettings(kind: SettingsKind): Promise<boolean>;
   reboot(): Promise<boolean>;
+  checkForUpdate?(): Promise<UpdateCheck>;
   setGestureExclusion(rects: number[][]): Promise<void>;
 }
 
@@ -48,6 +51,8 @@ export const Kiosk = {
   setOrientation: async (mode: Orientation) => native?.setOrientation(mode),
   openSettings: async (kind: SettingsKind): Promise<boolean> => (native ? native.openSettings(kind) : false),
   reboot: async (): Promise<boolean> => (native ? native.reboot() : false),
+  /** Скачать и поставить новую версию, если сервер её объявил. */
+  checkForUpdate: async (): Promise<UpdateCheck> => (native?.checkForUpdate ? native.checkForUpdate() : 'unavailable'),
   /** Здесь жест «Назад» от края не перехватывает касание; [] — снять. */
   setGestureExclusion: async (rects: DpRect[]) => native?.setGestureExclusion?.(rects),
 };

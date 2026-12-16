@@ -17,10 +17,13 @@ import ru.titan.tv.hub.MessageOverlay
 import ru.titan.tv.hub.Presence
 import ru.titan.tv.hub.RemoteControl
 import ru.titan.tv.inputs.TvInputs
+import ru.titan.tv.update.AppUpdater
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -73,7 +76,22 @@ class AppGraph(app: Application) {
         val remote = RemoteControl(app, scope, MessageOverlay(app))
         scope.launch { link.commands.collect(remote::run) }
     }
+
+    init {
+        // Over-the-air updates: first check shortly after start, then every half hour
+        scope.launch {
+            delay(UPDATE_FIRST_MS)
+            while (true) {
+                runCatching { withContext(Dispatchers.IO) { AppUpdater.check(app) } }
+                    .onFailure { Log.w("Titan", "Update check failed", it) }
+                delay(UPDATE_EVERY_MS)
+            }
+        }
+    }
 }
+
+private const val UPDATE_FIRST_MS = 90_000L
+private const val UPDATE_EVERY_MS = 30 * 60_000L
 
 val Context.graph: AppGraph
     get() = (applicationContext as TitanApp).graph

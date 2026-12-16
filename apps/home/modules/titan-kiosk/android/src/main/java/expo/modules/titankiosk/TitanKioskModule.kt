@@ -22,6 +22,9 @@ import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
+/** Где сервер объявляет последнюю версию Titan Home (scripts/publish-device-app.sh home). */
+private const val UPDATE_MANIFEST_URL = "https://mafhub.pro/apps/home/latest.json"
+
 /** Администратор устройства: через него владелец устройства получает права киоска. */
 class KioskAdminReceiver : DeviceAdminReceiver()
 
@@ -216,6 +219,11 @@ class TitanKioskModule : Module() {
     }.runOnQueue(Queues.MAIN)
 
     /** Перезагрузка — только у владельца устройства. */
+    // Обновление по воздуху: если на сервере версия новее — скачать и поставить (AppUpdater).
+    AsyncFunction("checkForUpdate") {
+      AppUpdater.check(context, UPDATE_MANIFEST_URL)
+    }
+
     AsyncFunction("reboot") {
       if (isDeviceOwner()) dpm.reboot(admin)
       isDeviceOwner()

@@ -16,6 +16,7 @@ import { hydrateSmartHome } from '@/data/smart-home';
 import { hydrateStateFromCache } from '@/data/sync';
 import { useGuestDriver } from '@/features/visit/driver';
 import { markActivity } from '@/lib/activity';
+import { useAppUpdates } from '@/lib/app-update';
 import { applyKioskWindow, usePrefs } from '@/lib/prefs';
 import { ErrorBoundary } from '@/ui/error-boundary';
 import { setScreenSize } from '@/ui/screen';
@@ -98,5 +99,6 @@ function Routes() {
 
 function SignedIn() {
   useGuestDriver();
+  useAppUpdates();
   return null;
 }

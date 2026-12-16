@@ -2,7 +2,7 @@
   "expo": {
     "name": "Titan Home",
     "slug": "titan-home",
-    "version": "2.0.1",
+    "version": "2.1.0",
     "orientation": "default",
     "scheme": "titanhome",
     "platforms": [
@@ -13,7 +13,7 @@
     "icon": "./assets/images/icon.png",
     "android": {
       "package": "ru.titan.home",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-foreground.png",
         "monochromeImage": "./assets/images/adaptive-monochrome.png",

@@ -1,5 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Обновление по воздуху (AppUpdater): у владельца устройства — молча. -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <application>
+    <receiver
+      android:name="expo.modules.titankiosk.KioskUpdateReceiver"
+      android:exported="false" />
     <!--
       Администратор устройства для режима киоска. Сам по себе ничего не включает:
       полный киоск работает, когда приложение назначено владельцем устройства
